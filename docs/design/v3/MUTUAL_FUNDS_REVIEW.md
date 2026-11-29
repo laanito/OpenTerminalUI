@@ -1,5 +1,9 @@
 # Mutual Funds: readable research and explicit legacy scope
 
+Post-merge correction: [holding ownership](MUTUAL_FUND_OWNERSHIP_REVIEW.md)
+isolates account data and provides explicit legacy recovery. Shared-store wording
+and captures below describe the original frontend slice, not the corrected API.
+
 Continues merged #335. Reviews all eight sections at `/equity/mutual-funds`,
 preserving its direct-route visibility and existing server permissions. Dedicated
 v3 coverage now reaches 52 render entries, all 32 primary tools and four shell-menu

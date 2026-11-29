@@ -55,7 +55,10 @@ routes and broader acceptance remain. The
 F&O/hidden presentation still need review. The
 [Mutual Funds review](MUTUAL_FUNDS_REVIEW.md) now covers its eight retained
 sections (52 render entries total); calculators and remaining F&O/hidden routes
-plus broader acceptance remain open.
+plus broader acceptance remain open. The separate
+[fund ownership correction](MUTUAL_FUND_OWNERSHIP_REVIEW.md) adds account isolation
+and explicit legacy recovery, pending merge/host acceptance. It does not add UI
+coverage or change route classifications.
 The counts and examples below describe the original audit baseline unless stated otherwise.
 The source ledger tracks current entry files; the 39 original browser probes and
 baseline screenshots stay unchanged.

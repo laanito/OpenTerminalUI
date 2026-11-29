@@ -1,5 +1,29 @@
 # External-agent project context
 
+#336 is merged. The separate mutual-fund ownership correction is implemented on
+`fix/mutual-fund-holding-ownership`, pending review/host acceptance. New holdings
+use the authenticated owner; reads/totals/deletes exclude other and unassigned
+rows, including for admins. Nullable migration 0024 adds owner/FK/index without
+rewriting or assigning legacy financial data. Old rows remain preserved and hidden
+until a trusted host operator explicitly assigns verified IDs through the packaged
+interactive command. No automatic first-user/admin assignment or HTTP claim route.
+Provider/output work now precedes create commit; network receipt loss is still not
+generally idempotent. Frontend caches/late delete effects are account-scoped.
+See `docs/wiki/Mutual-Fund-Ownership.md` and
+`docs/design/v3/MUTUAL_FUND_OWNERSHIP_REVIEW.md`. No production DB/legacy assignment
+or deployment. PostgreSQL contract execution remains in the guarded CI lane;
+its isolation guard is unchanged. Dedicated v3 UI coverage stays 52 render entries;
+calculators/F&O/hidden routes and broader acceptance remain. No release prep.
+Earlier handoffs below are historical.
+Validation: full backend 2,053 passed / four PostgreSQL-only skipped; after final
+nested-metadata JSON/UTF-8 encoding checks, 62 focused backend cases pass with the
+same skips (including two new regressions). All 1,034 frontend tests / 167 files,
+production build and 278 Chrome smoke journeys pass. API-reference, surface,
+production-mock, source, review-link/JSON and whitespace guards pass. Three
+synthetic UI scope captures accompany the review. The existing PostgreSQL CI
+contract now covers the migrated store; it was not run against a local DB.
+User-owned workspace dirt remains untouched.
+
 #335 is merged. Current v3 slice: Mutual Funds, covering all eight retained
 sections. Research leads; one collapsed labelled holding form supports existing
 units/cash conversion, captured confirmations and duplicate-save protection.
