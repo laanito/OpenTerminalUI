@@ -1062,7 +1062,10 @@ work to 47 render entries, all 32 primary tools and four shell-menu extras.
 Both About variants and three auth forms are included. Ordinary menu coverage
 is complete; other direct/secondary/hidden presentation, optional Mosaic and
 broader host acceptance remain. The separate [password security correction](Password-Management.md)
-is implemented; merge and host acceptance precede routine remaining-route work.
+is merged as #333; host acceptance remains separate. The
+[Dashboard/Data Quality review](../design/v3/DIRECT_DASHBOARD_REVIEW.md) adds two
+direct routes, bringing dedicated work to 49 entries with menu coverage unchanged.
+Other direct/F&O/hidden routes and broader acceptance remain.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2074,13 +2077,19 @@ Real but unscheduled; pull into a milestone when it fits.
   Monte Carlo is unseeded. Compare's legacy request omits timeframe. Audit
   lookahead, date alignment and mathematical validity independently of this
   frontend review; no live provider/model or execution certification is implied.
+  Direct Dashboard/Data Quality also need service verification: admin health and
+  backfill return fixed examples, not measured telemetry or jobs. The v3 UI labels
+  them explicitly; no re-sync controls are introduced. Legacy reports/events has
+  no live source, movers is unwired and bulk deals retains NSE/INR assumptions.
+  Verify native field/currency mappings, configured availability, quote freshness
+  and earnings/calendar coverage independently of deterministic layout tests.
   Account needs a later audit of browser-wide rather than per-user local records,
   credential retention/export semantics, sequential saves and the legacy broker/
   integration/security-preference fields. They are local metadata, not active
   connections or enforced policy. Registration now reflects server-enforced
   Viewer provisioning; no permissions/API/session redesign is included. Auth
-  recovery verification is addressed by a separate security correction, pending
-  merge and host acceptance; see [Password Management](Password-Management.md).
+  recovery verification is addressed by the merged #333 security correction;
+  host acceptance remains separate; see [Password Management](Password-Management.md).
   Broader auth assurance remains separate from frontend acceptance.
   Direct research workflows also need independent service/model verification:
   framework model/parameter bounds, fraction-labelled risk thresholds, simulation

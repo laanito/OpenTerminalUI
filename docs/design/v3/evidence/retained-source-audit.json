@@ -270,12 +270,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": null,
-      "source_hints": [
-        {
-          "line": 54,
-          "text": "<span className=\"text-[10px] text-terminal-muted\">{new Date(health.timestamp).toLocaleTimeString()}</span>"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/equity/screener",

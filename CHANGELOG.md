@@ -13,6 +13,9 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Direct Dashboard and Data Quality readability** — show returned index values,
+  readable report text and independent read failures. Label fixed admin responses
+  as examples, with explicit access/retry states and readable task progress.
 - **Mixed-market Correlation histories** — align daily UTC date labels across
   crypto and US/EU session timestamps, preserving each observed return’s date
   without filling missing prices. Conflicting daily closes remain unavailable;

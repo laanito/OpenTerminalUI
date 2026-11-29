@@ -1,7 +1,7 @@
 # Verified password changes
 
-Separate security correction authorized after merged #332. Implementation is
-pending PR review and host acceptance; no production accounts or database were
+Separate security correction authorized after merged #332 and merged as #333.
+Host acceptance remains separate; no production accounts or database were
 modified during development. The broader v3 frontend audit remains open.
 
 The old unauthenticated reset accepted an email and new password without ownership

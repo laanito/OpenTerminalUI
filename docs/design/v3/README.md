@@ -63,7 +63,10 @@ including both About variants and three auth forms. Dedicated work covers 47
 render entries, all 32 primary tools and four shell-menu extras. Ordinary menu
 coverage is complete; other direct/secondary/hidden presentation, optional Mosaic
 and wider acceptance remain. The separate [password security correction](PASSWORD_SECURITY_REVIEW.md)
-is implemented, pending merge and host acceptance before remaining route work.
+is merged as #333; host acceptance remains separate. The
+[direct Dashboard/Data Quality review](DIRECT_DASHBOARD_REVIEW.md) brings dedicated
+work to 49 render entries, with menu coverage unchanged. Other direct/F&O/hidden
+routes and broader acceptance remain.
 Broader populated/keyboard/zoom and maintainer acceptance
 remain open; the icon-rail pass does not cover the entire tool menu.
 See [current scope](SCOPE.md); do not propose release prep merely because
