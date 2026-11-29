@@ -17,6 +17,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Standalone calculator workflows** — readable Bond Analytics and Option Greeks
+  forms/results, captured assumptions, scoped pending/failure handling and explicit
+  review before applying estimated IV. Correct annual/full-unit Greek labels and
+  identify the retained bond current-yield field as a coupon-rate proxy.
 - **Mutual Funds readability and state handling** — label research and holding
   inputs, preserve full fund names and exact observations, show scoped failures,
   consolidate holding entry and disclose unwired analytics. Align existing search

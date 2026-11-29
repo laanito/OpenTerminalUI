@@ -1,5 +1,24 @@
 # External-agent project context
 
+#337 is merged. Current v3 slice: standalone Bond Analytics and Option Greeks
+at their existing direct routes. Persistent readable labels/units, compact results,
+captured submitted assumptions and scoped manual-run states replace the dense
+forms and blank placeholders. IV is independently estimated and explicitly applied
+to the volatility draft, never silently overwriting it or rerunning Greeks.
+Annual theta/full-decimal-unit vega/rho and the bond coupon-rate proxy are labelled
+from current backend behavior; pricing formulas are unchanged. Model verification
+is recorded for v5. See `docs/design/v3/CALCULATORS_REVIEW.md`.
+Dedicated coverage reaches 54 render entries; nine remaining F&O modules,
+17 hidden compatibility routes, optional Mosaic and broader host acceptance
+remain. No release prep. Mutual-fund host acceptance/explicit legacy assignment
+are separate from its merged ownership correction; no production data was changed.
+Validation: all 1,046 frontend tests / 168 files, production build and all 289
+installed-Chrome smoke journeys pass. API-reference, surface, production-mock,
+source, Markdown-link/JSON and whitespace guards pass. Sixteen synthetic captures
+accompany the review. Backend/model sources are unchanged; unrelated backend
+tests were not rerun. User-owned workspace dirt is untouched.
+Earlier handoffs below are historical.
+
 #336 is merged. The separate mutual-fund ownership correction is implemented on
 `fix/mutual-fund-holding-ownership`, pending review/host acceptance. New holdings
 use the authenticated owner; reads/totals/deletes exclude other and unassigned

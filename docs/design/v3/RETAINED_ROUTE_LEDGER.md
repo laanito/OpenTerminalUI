@@ -59,8 +59,8 @@ Direct entry-file hints identify small text, truncation, fixed widths or dense g
 | `/equity/compare` | [SplitComparisonPage](../../../frontend/src/pages/SplitComparison.tsx) | supported | 5 |
 | `/equity/market-context` | [MarketContextPage](../../../frontend/src/pages/MarketContextPage.tsx) | Other direct | 0 |
 | `/equity/yield-curve` | [YieldCurveDashboard](../../../frontend/src/pages/fixed-income/YieldCurveDashboard.tsx) | configuration-gated | 1 |
-| `/equity/bond-analytics` | [BondAnalyticsCalculator](../../../frontend/src/pages/fixed-income/BondAnalyticsCalculator.tsx) | Other direct | 1 |
-| `/equity/option-greeks` | [OptionGreeksCalculator](../../../frontend/src/pages/fixed-income/OptionGreeksCalculator.tsx) | Other direct | 3 |
+| `/equity/bond-analytics` | [BondAnalyticsCalculator](../../../frontend/src/pages/fixed-income/BondAnalyticsCalculator.tsx) | Other direct | 0 |
+| `/equity/option-greeks` | [OptionGreeksCalculator](../../../frontend/src/pages/fixed-income/OptionGreeksCalculator.tsx) | Other direct | 0 |
 | `/equity/economics` | [EconomicTerminal](../../../frontend/src/pages/economics/EconomicTerminal.tsx) | configuration-gated | 0 |
 | `/equity/sector-rotation` | [SectorRotationPage](../../../frontend/src/pages/SectorRotation.tsx) | supported | 0 |
 | `/equity/crypto` | [CryptoWorkspacePage](../../../frontend/src/pages/CryptoWorkspace.tsx) | supported | 5 |

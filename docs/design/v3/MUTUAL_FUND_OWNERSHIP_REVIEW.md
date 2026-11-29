@@ -1,5 +1,6 @@
 # Mutual-fund holding ownership
 
+Merged as #337; host acceptance and explicit legacy assignment remain separate.
 Separate security correction following merged #336. Normal fund-holding access
 was shared despite the rest of the application using owned portfolios. This
 change isolates those existing fund CRUD operations without redesigning research,
