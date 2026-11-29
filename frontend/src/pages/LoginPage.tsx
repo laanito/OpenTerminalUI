@@ -96,6 +96,7 @@ export function LoginPage() {
   };
 
   return <AuthFrame title="Authenticate" description="Sign in with the email and password registered on this terminal.">
+    {(location.state as { passwordChanged?: boolean } | null)?.passwordChanged && <p role="status" className="rounded border border-terminal-border p-3 text-sm text-terminal-pos">Password changed. Sign in with your new password.</p>}
     <form onSubmit={onSubmit} className="min-w-0 space-y-4" aria-busy={authenticating || isLoading}>
       <label className="block space-y-1"><span className="text-sm">USER ID</span><input id="ot-user-id" className={AUTH_INPUT_CLASS} placeholder="Enter user ID..." inputMode="email" autoCapitalize="none" spellCheck={false} value={userId} onChange={event => setUserId(event.target.value)} autoComplete="username" disabled={authenticating || isLoading} /></label>
       <label className="block space-y-1"><span className="text-sm">PASSWORD</span><input id="ot-password" className={AUTH_INPUT_CLASS} type={showPassword ? "text" : "password"} placeholder="Enter password..." value={password} onChange={event => setPassword(event.target.value)} autoComplete="current-password" disabled={authenticating || isLoading} /></label>

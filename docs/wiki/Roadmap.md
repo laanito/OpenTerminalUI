@@ -1061,8 +1061,8 @@ The [Account/About/auth review](../design/v3/ACCOUNT_AUTH_REVIEW.md) brings dedi
 work to 47 render entries, all 32 primary tools and four shell-menu extras.
 Both About variants and three auth forms are included. Ordinary menu coverage
 is complete; other direct/secondary/hidden presentation, optional Mosaic and
-broader host acceptance remain. A separately recorded recovery-hardening
-follow-up takes priority over routine remaining-route work.
+broader host acceptance remain. The separate [password security correction](Password-Management.md)
+is implemented; merge and host acceptance precede routine remaining-route work.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2079,8 +2079,9 @@ Real but unscheduled; pull into a milestone when it fits.
   integration/security-preference fields. They are local metadata, not active
   connections or enforced policy. Registration now reflects server-enforced
   Viewer provisioning; no permissions/API/session redesign is included. Auth
-  recovery verification has a separate urgent hardening follow-up; do not defer
-  it to the ordinary v5 functionality queue or infer safety from frontend tests.
+  recovery verification is addressed by a separate security correction, pending
+  merge and host acceptance; see [Password Management](Password-Management.md).
+  Broader auth assurance remains separate from frontend acceptance.
   Direct research workflows also need independent service/model verification:
   framework model/parameter bounds, fraction-labelled risk thresholds, simulation
   accounting currency, benchmark alignment and alpha's no-benchmark fallback.

@@ -1,11 +1,12 @@
 # Current project state and backlog
 
-- [ ] **Urgent auth recovery verification hardening.** A source-review finding
-      has been reported directly to the maintainer. Address the server recovery
-      trust/ownership boundary in a separate security change before routine
-      remaining-route work; do not bury it in the general v5 audit or treat
-      frontend acceptance as a security clearance. Current frontend work keeps
-      auth transport/server contracts unchanged.
+- [x] **Auth recovery verification hardening implemented; PR/host acceptance open.**
+      #332 is merged. Account password changes require Bearer auth and the current
+      password. The unverified reset returns 410 without account reads/writes.
+      Interactive trusted-host recovery requires independent owner verification.
+      Password replacement and refresh revocation are atomic; access JWTs retain
+      their normal 15-minute lifetime. No migration or production mutation.
+      See `docs/wiki/Password-Management.md` and the password security review.
 
 Maintainer sequencing update (2026-11-25): **v3 frontend overhaul; v4 LLM
 interface through a curated OTUI MCP; v5 retained-functionality audit and repair;
@@ -44,8 +45,8 @@ The direct Backtesting review brings coverage to 41 render entries, with the
 same 31 tools and three shell-menu extras. Account/About/auth brings this to
 47 render entries, all 32 tools and four shell-menu extras. Ordinary menu
 destinations are covered; other direct/secondary/hidden presentation, optional
-Mosaic and broader acceptance remain open. Prioritize the recovery hardening
-follow-up, then continue remaining routes. Provider/calculation repair stays on v5.
+Mosaic and broader acceptance remain open. Merge and host-test the password
+security correction before continuing remaining routes. Provider/calculation repair stays on v5.
 
 Maintainer confirmed #294 merged and working. The v3 release north star is
 **no wasted blank spaces and no unreadable labels**, with the accepted Equity

@@ -1,5 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
 import React from "react";
+import axios from "axios";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 
 import { AuthProvider, useAuth } from "../contexts/AuthContext";
@@ -86,4 +87,25 @@ describe("AuthContext", () => {
 
     expect(result.current.isAuthenticated).toBe(true);
   });
+});
+
+it("authenticates password changes explicitly without persisting the password fields", async () => {
+  localStorage.clear();
+  const { result } = renderHook(() => useAuth(), { wrapper: ({ children }: { children: React.ReactNode }) => <AuthProvider>{children}</AuthProvider> });
+  await act(async () => { await result.current.login("user@example.com", "password123"); });
+  const access = result.current.accessToken;
+  await act(async () => { await result.current.changePassword("current-secret", "new-secret-password"); });
+  expect(axios.create().post).toHaveBeenCalledWith("/auth/change-password", { current_password: "current-secret", new_password: "new-secret-password" }, { headers: { Authorization: `Bearer ${access}` } });
+  expect(JSON.stringify(localStorage)).not.toContain("new-secret-password");
+});
+
+it("cannot restore a logged-out session from an in-flight startup refresh", async () => {
+  localStorage.clear(); localStorage.setItem("ot-refresh-token", "pending-refresh");
+  const post = vi.mocked(axios.create().post);
+  let finish!: (value: unknown) => void;
+  post.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const { result } = renderHook(() => useAuth(), { wrapper: ({ children }: { children: React.ReactNode }) => <AuthProvider>{children}</AuthProvider> });
+  act(() => result.current.logout());
+  await act(async () => finish({ data: { access_token: "stale-access", refresh_token: "stale-refresh" } }));
+  expect(result.current.isAuthenticated).toBe(false); expect(result.current.accessToken).toBeNull(); expect(localStorage.getItem("ot-access-token")).toBeNull(); expect(localStorage.getItem("ot-refresh-token")).toBeNull();
 });

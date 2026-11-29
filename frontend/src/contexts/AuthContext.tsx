@@ -20,6 +20,7 @@ type AuthContextValue = {
   isInitializing: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, role?: AuthRole) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
   logout: () => void;
   hasRole: (required: AuthRole) => boolean;
 };
@@ -92,6 +93,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const [isInitializing, setIsInitializing] = useState(true);
   const refreshTimerRef = useRef<number | null>(null);
+  const sessionGeneration = useRef(0);
 
   const authApi = useMemo(
     () =>
@@ -110,6 +112,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    sessionGeneration.current++;
     clearRefreshTimer();
     setAccessToken(null);
     setRefreshToken(null);
@@ -120,10 +123,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const performRefresh = useCallback(async (): Promise<string | null> => {
     if (!refreshToken) return null;
+    const generation = sessionGeneration.current;
     try {
       const { data } = await authApi.post<{ access_token: string; refresh_token: string; token_type: string }>("/auth/refresh", {
         refresh_token: refreshToken,
       });
+      if (generation !== sessionGeneration.current) return null;
       setAccessToken(data.access_token);
       setRefreshToken(data.refresh_token);
       setUser(parseJwtUser(data.access_token));
@@ -131,7 +136,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh_token);
       return data.access_token;
     } catch {
-      logout();
+      if (generation === sessionGeneration.current) logout();
       return null;
     }
   }, [authApi, logout, refreshToken]);
@@ -178,11 +183,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
 
     setRefreshToken(storedRefreshToken);
+    const generation = sessionGeneration.current;
     void authApi
       .post<{ access_token: string; refresh_token: string; token_type: string }>("/auth/refresh", {
         refresh_token: storedRefreshToken,
       })
       .then(({ data }) => {
+        if (generation !== sessionGeneration.current) return;
         setAccessToken(data.access_token);
         setRefreshToken(data.refresh_token);
         setUser(parseJwtUser(data.access_token));
@@ -190,7 +197,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         localStorage.setItem(REFRESH_TOKEN_KEY, data.refresh_token);
       })
       .catch(() => {
-        logout();
+        if (generation === sessionGeneration.current) logout();
       })
       .finally(() => {
         setIsInitializing(false);
@@ -242,6 +249,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [authApi],
   );
 
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    if (!accessToken) throw new Error("Sign in before changing your password");
+    // Deliberately no refresh/replay of this credential-changing POST.
+    await authApi.post("/auth/change-password", { current_password: currentPassword, new_password: newPassword }, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  }, [accessToken, authApi]);
+
   const hasRole = useCallback(
     (required: AuthRole) => {
       if (!user) return false;
@@ -260,10 +275,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isInitializing,
       login,
       register,
+      changePassword,
       logout,
       hasRole,
     }),
-    [accessToken, hasRole, isInitializing, isLoading, login, logout, register, user],
+    [accessToken, changePassword, hasRole, isInitializing, isLoading, login, logout, register, user],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

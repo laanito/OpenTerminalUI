@@ -6,6 +6,12 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 
 ## [Unreleased]
 
+### Security
+- Require the current password and an authenticated session for Account password
+  changes. Retire unverified public password resets; provide interactive trusted-
+  host recovery. Revoke stored refresh tokens atomically with password replacement.
+  Existing access tokens retain their normal lifetime (up to 15 minutes).
+
 ### Fixed
 - **Mixed-market Correlation histories** — align daily UTC date labels across
   crypto and US/EU session timestamps, preserving each observed return’s date

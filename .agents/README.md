@@ -1,5 +1,20 @@
 # External-agent project context
 
+#332 is merged. The authorized password-security correction is implemented on
+`fix/verified-password-changes`, pending PR review and host acceptance. Account
+now requires the current password; the public unverified recovery mutation is
+retired with HTTP 410. Trusted operators have an interactive recovery command.
+Password replacement and stored refresh-token revocation commit together;
+existing access JWTs retain their normal lifetime (up to 15 minutes). No schema
+migration or production mutation. See `docs/wiki/Password-Management.md` and
+`docs/design/v3/PASSWORD_SECURITY_REVIEW.md`. Older handoffs below are historical.
+Validation: 34 backend auth/OpenAPI tests, all 997 frontend tests / 161 files,
+production build and all 242 Chrome smoke journeys pass. API-reference, surface,
+production-mock, retained-source, review-link and whitespace checks pass. Four
+synthetic captures document recovery guidance, masked failures and sign-out.
+Disposable SQLite exercised the mutation; no local Postgres/Docker acceptance
+was performed. User-owned workspace dirt remains untouched.
+
 #331 is merged. Current v3 slice: Account, both About variants and the three
 auth forms; see `docs/design/v3/ACCOUNT_AUTH_REVIEW.md`. Browser-local profile,
 storage/export/reset formats and auth transport remain. Labels/layout and

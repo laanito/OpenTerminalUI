@@ -3,6 +3,20 @@ from __future__ import annotations
 from backend.main import app
 
 
+def test_password_changes_require_bearer_and_unverified_recovery_is_retired() -> None:
+    schema = app.openapi()
+    change = schema["paths"]["/api/auth/change-password"]["post"]
+    assert change["security"] == [{"HTTPBearer": []}]
+    assert {"204", "400", "401", "403", "409"} <= set(change["responses"])
+    payload = schema["components"]["schemas"]["ChangePasswordRequest"]
+    assert payload["additionalProperties"] is False
+    assert set(payload["required"]) == {"current_password", "new_password"}
+    retired = schema["paths"]["/api/auth/forgot-access"]["post"]
+    assert retired["deprecated"] is True
+    assert "410" in retired["responses"]
+    assert "requestBody" not in retired
+
+
 def test_openapi_describes_middleware_bearer_auth() -> None:
     operation = app.openapi()["paths"]["/api/charts/volume-profile/{symbol}"]["get"]
 

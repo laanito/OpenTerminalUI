@@ -13,8 +13,8 @@ requirements are documented in [`wiki/Limitations.md`](wiki/Limitations.md).
 
 ## Contract summary
 
-- **496 operations** across **441 paths** and **87 families**.
-- Authentication: **451 bearer**, **5 read API-key**, **1 write API-key**, **39 unauthenticated** operations.
+- **497 operations** across **442 paths** and **87 families**.
+- Authentication: **452 bearer**, **5 read API-key**, **1 write API-key**, **39 unauthenticated** operations.
 - API keys are created and revoked by an authenticated user under `/api/settings/api-keys`.
 - `read_write` is required for `PUT /api/v1/notes/external`; market-data automation endpoints require `read` or `read_write`.
 
@@ -39,7 +39,7 @@ requirements are documented in [`wiki/Limitations.md`](wiki/Limitations.md).
 | `analytics` | `supported` | 2 |
 | `api-keys` | `supported` | 3 |
 | `audit` | `supported` | 1 |
-| `auth` | `supported` | 4 |
+| `auth` | `supported` | 5 |
 | `backtest` | `supported` | 1 |
 | `backtests` | `supported` | 17 |
 | `bonds` | `hidden` | 3 |
@@ -205,7 +205,8 @@ State: **supported**
 
 | Method | Path | Authentication | Summary |
 |---|---|---|---|
-| `POST` | `/api/auth/forgot-access` | None | Forgot Access |
+| `POST` | `/api/auth/change-password` | Bearer token | Change Password |
+| `POST` | `/api/auth/forgot-access` | None | Unverified password recovery is unavailable |
 | `POST` | `/api/auth/login` | None | Login |
 | `POST` | `/api/auth/refresh` | None | Refresh |
 | `POST` | `/api/auth/register` | None | Register |

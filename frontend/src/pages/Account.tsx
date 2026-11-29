@@ -1,6 +1,7 @@
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { PasswordChangeForm } from "../components/auth/PasswordChangeForm";
 import { ProfileCompletionRing } from "../components/home/ProfileCompletionRing";
 import { CountryFlag } from "../components/common/CountryFlag";
 import { TerminalButton } from "../components/terminal/TerminalButton";
@@ -669,6 +670,7 @@ export function AccountPage() {
         <details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer text-sm">Profile completion and session activity</summary><div className="mt-3 grid min-w-0 grid-cols-1 items-start gap-3 lg:grid-cols-[220px_minmax(0,1fr)]"><div><ProfileCompletionRing value={completionSummary.value} size={96} strokeWidth={6} label="Identity completion" missingFields={completionSummary.missingFields} /><p className="mt-2 text-xs text-terminal-muted">{completionSummary.completed}/{completionSummary.total} optional identity fields filled.</p></div><section aria-label="Session Activity" className="space-y-3"><h2 className="text-sm">Session Activity</h2>{sessionActivityItems.map(item => <div key={item.id} className="min-w-0 rounded border border-terminal-border p-3"><h3 className="text-xs text-terminal-muted">{item.label}</h3><p className="mt-1 text-sm">{item.value}</p><p className="mt-1 text-xs text-terminal-muted">{item.detail}</p></div>)}</section></div></details>
         <details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer text-sm">Export, reset and sign out</summary><p className="my-3 text-xs text-terminal-muted">Export downloads the current profile, routing labels and integration values. Reset clears the three Account browser records and restores defaults; it does not delete your server account.</p><div className="flex flex-wrap gap-2"><TerminalButton type="button" onClick={onExport} aria-label="Export profile bundle">Export profile bundle</TerminalButton><TerminalButton type="button" onClick={onResetDraft} aria-label="Reset account draft">Reset local profile</TerminalButton><TerminalButton type="button" variant="danger" onClick={() => { logout(); navigate("/login"); }} aria-label="Logout">Logout</TerminalButton></div></details>
       </form>
+      <PasswordChangeForm />
       <details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer text-sm">Shortcut Panel</summary><div className="mt-3">
             <div className="grid gap-2">
               {SHORTCUTS.map((shortcut) => (
