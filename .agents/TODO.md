@@ -1,5 +1,14 @@
 # Current project state and backlog
 
+- [ ] **Mutual-fund legacy store ownership/security review.** Source review during
+      v3 shows a shared fund-holdings store, separate from the owned main portfolio
+      ledger. Review its multi-user read/write/delete authority before treating it
+      as private account data; do not infer ownership safety from frontend tests.
+      The current UI labels the shared scope; no schema/ownership migration was
+      attempted. Also account for add committing before a later valuation lookup:
+      failed acknowledgements can follow a committed write. Drafts are retained
+      with explicit advice to inspect stored holdings before retrying.
+
 - [x] **Auth recovery verification hardening merged; host acceptance open.**
       #332 is merged. Account password changes require Bearer auth and the current
       password. The unverified reset returns 410 without account reads/writes.
@@ -22,9 +31,9 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#334 are merged. Current v3 slice: Factors and the direct Intelligence
-Timeline; see `docs/design/v3/DIRECT_RESEARCH_REVIEW.md`. Mutual Funds needs its
-own slice. Earlier direct-route reviews remain recorded separately.
+#331–#335 are merged. Current v3 slice: Mutual Funds' eight retained sections;
+see `docs/design/v3/MUTUAL_FUNDS_REVIEW.md`. Earlier direct-route reviews remain
+recorded separately. Calculators and other F&O/hidden routes remain next.
 After merged #322, host feedback exposed mixed-market daily joins failing on
 different session timestamps plus crypto calendar lookups trying .NS/.BO. A
 focused backend correction normalizes UTC date labels, preserves observation
@@ -48,8 +57,9 @@ same 31 tools and three shell-menu extras. Account/About/auth brings this to
 destinations are covered; other direct/secondary/hidden presentation, optional
 Mosaic and broader acceptance remain open. #333 is merged. The direct Dashboard/
 Data Quality slice brought dedicated work to 49 render entries without changing
-route visibility. Factors/direct Timeline brings this to 51; Mutual Funds,
-calculators and other F&O/hidden routes remain. Provider/model repair stays on v5.
+route visibility. Factors/direct Timeline brought this to 51; Mutual Funds now
+brings it to 52. Calculators and other F&O/hidden routes remain. Provider/model
+repair stays on v5; the separate legacy-store security finding is tracked above.
 
 Maintainer confirmed #294 merged and working. The v3 release north star is
 **no wasted blank spaces and no unreadable labels**, with the accepted Equity
@@ -2404,6 +2414,11 @@ ordered v1.7 milestone above.
             keyboard selection, readable exact evidence, scoped reads and Timeline
             source failures are covered; dedicated coverage is 51 entries. Host
             acceptance remains open. Mutual Funds needs a separate workflow review.
+            Mutual Funds' eight sections are now reviewed; see
+            `docs/design/v3/MUTUAL_FUNDS_REVIEW.md`. Readable research and captured
+            comparison/calculator results, one labelled holding form, safe draft/
+            acknowledgement presentation and explicit unwired sections. Coverage
+            is 52 entries; host acceptance remains open.
       - [ ] Broader frontend and maintainer/host acceptance, PR CI and release
             review after retained-page work; keep PostgreSQL/SQLite
             ownership, migration, currency and history safety. No production DB
@@ -2418,6 +2433,17 @@ ordered v1.7 milestone above.
       paper access. Preserve existing integrations. Select transport/SDK and
       implementation slices during v4 discovery, outside the v3 frontend gate.
 - [ ] **v5 — Audit and repair retained feature functionality.**
+      Mutual Funds: three retained analytical views were fixed frontend examples
+      (rankings, rolling returns, overlap), now honest availability notices.
+      Verify/wire their service contracts, remaining ids/codes and SIP verb/body
+      mismatches in unused helpers, AMFI/mfapi provider coverage, INR/display-FX
+      semantics, missing NAV falling back to cost, compare alignment/normalization,
+      return periods and timestamps. The local SIP formula is illustrative and
+      still requires positive rates; review zero/negative rate behavior, timing,
+      precision, costs/taxes and assumptions independently. Search/comparison q/
+      codes fixes are narrow frontend contract repairs, not provider acceptance.
+      Legacy-store ownership and ambiguous post-commit failures need the separate
+      review above; this screen does not enter the primary portfolio cash ledger.
       Factor source review: verify native signed score/rank/percentile semantics,
       requested quintile filtering (the GET route does not accept quintile),
       underlying universe/fundamentals/price coverage, low-volatility mapping,

@@ -13,7 +13,7 @@ import type {
 } from "../types";
 
 export async function fetchMutualFunds(params?: { category?: string; search?: string; limit?: number }): Promise<MutualFund[]> {
-  const { data } = await api.get<{ items: MutualFund[] }>("/mutual-funds/search", { params });
+  const { data } = await api.get<{ items: MutualFund[] }>("/mutual-funds/search", { params: { q: params?.search, category: params?.category, limit: params?.limit } });
   return Array.isArray(data?.items) ? data.items : [];
 }
 
@@ -40,7 +40,7 @@ export async function fetchMutualFundNavHistory(schemeCode: number | string, day
 
 export async function compareMutualFunds(codes: number[] | string[], period = "1y"): Promise<MutualFundCompareResponse> {
   const { data } = await api.get<MutualFundCompareResponse>("/mutual-funds/compare", {
-    params: { ids: codes.join(","), period },
+    params: { codes: codes.join(","), period },
   });
   return data;
 }

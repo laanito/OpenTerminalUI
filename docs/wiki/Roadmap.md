@@ -1068,7 +1068,10 @@ direct routes, bringing dedicated work to 49 entries with menu coverage unchange
 Other direct/F&O/hidden routes and broader acceptance remain. The
 [Factors/direct Timeline review](../design/v3/DIRECT_RESEARCH_REVIEW.md) brings
 dedicated work to 51 entries, preserving menu coverage. Mutual Funds, calculators,
-remaining F&O/hidden presentation and broader acceptance are still open.
+remaining F&O/hidden presentation and broader acceptance are still open. The
+[Mutual Funds review](../design/v3/MUTUAL_FUNDS_REVIEW.md) adds its eight sections
+(52 render entries total), without backend or navigation expansion. Calculators
+and remaining F&O/hidden presentation still need review.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2080,6 +2083,15 @@ Real but unscheduled; pull into a milestone when it fits.
   Monte Carlo is unseeded. Compare's legacy request omits timeframe. Audit
   lookahead, date alignment and mathematical validity independently of this
   frontend review; no live provider/model or execution certification is implied.
+  Mutual Funds needs independent service/model verification: rankings, rolling
+  returns and overlap were fixed frontend examples; their retained views now show
+  availability notices. Verify remaining helper/route contracts, AMFI/mfapi
+  coverage, return periods, NAV dates, normalization/alignment, INR/display-FX and
+  cost-as-current-NAV fallbacks. The local SIP formula is illustrative; review
+  rate boundaries, payment timing, rounding, costs and tax assumptions. A separate
+  ownership/security follow-up is recorded for its legacy shared holdings store,
+  including ambiguous failures after committed writes. It is separate from the
+  primary portfolio ledger and must not be assumed to hold private account data.
   Factors require independent verification of signed score/rank/percentile
   semantics, universe/fundamentals/price coverage, dates and explanation provenance.
   The GET ideas route does not declare the frontend request's quintile parameter;

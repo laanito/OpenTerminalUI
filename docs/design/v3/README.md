@@ -69,7 +69,10 @@ work to 49 render entries, with menu coverage unchanged. Other direct/F&O/hidden
 routes and broader acceptance remain. The
 [Factors/direct Timeline review](DIRECT_RESEARCH_REVIEW.md) adds two more entries
 (51 total), preserving menu coverage. Mutual Funds, calculators and remaining
-F&O/hidden presentation still need review.
+F&O/hidden presentation still need review. The
+[Mutual Funds review](MUTUAL_FUNDS_REVIEW.md) now covers its eight retained
+sections (52 render entries total); calculators and remaining F&O/hidden routes
+plus broader acceptance remain open.
 Broader populated/keyboard/zoom and maintainer acceptance
 remain open; the icon-rail pass does not cover the entire tool menu.
 See [current scope](SCOPE.md); do not propose release prep merely because

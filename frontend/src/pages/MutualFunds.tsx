@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
-
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { addMutualFundHolding } from "../api/client";
 import { CategoryRankings } from "../components/mutualFunds/CategoryRankings";
 import { FundOverlap } from "../components/mutualFunds/FundOverlap";
@@ -11,156 +10,36 @@ import { MutualFundSearch } from "../components/mutualFunds/MutualFundSearch";
 import { RollingReturns } from "../components/mutualFunds/RollingReturns";
 import { SIPCalculator } from "../components/mutualFunds/SIPCalculator";
 import { TopFundsPanel } from "../components/mutualFunds/TopFundsPanel";
-import { TerminalButton } from "../components/terminal/TerminalButton";
-import { TerminalInput } from "../components/terminal/TerminalInput";
+import { finite, fundButton, fundInput } from "../components/mutualFunds/FundUI";
 import type { MutualFund } from "../types";
-
-type Section = "search" | "top" | "compare" | "holdings" | "rankings" | "rolling" | "sip" | "overlap";
-
+const sections = [{ id: "search", label: "Search" }, { id: "top", label: "Top Funds" }, { id: "compare", label: "Compare" }, { id: "holdings", label: "Stored holdings" }, { id: "rankings", label: "Category Rankings" }, { id: "rolling", label: "Rolling Returns" }, { id: "sip", label: "SIP Calculator" }, { id: "overlap", label: "Fund Overlap" }];
 export function MutualFundsPage() {
-  const location = useLocation();
-  const [section, setSection] = useState<Section>("search");
-  const [selectedFund, setSelectedFund] = useState<MutualFund | null>(null);
-  const [compareFunds, setCompareFunds] = useState<MutualFund[]>([]);
-  const [refreshToken, setRefreshToken] = useState(0);
-  const [units, setUnits] = useState(10);
-  const [avgNav, setAvgNav] = useState(0);
-  const [headerError, setHeaderError] = useState<string | null>(null);
-  const [headerMessage, setHeaderMessage] = useState<string | null>(null);
-
-  const addForCompare = (fund: MutualFund) => {
-    setSelectedFund(fund);
-    setCompareFunds((prev) => {
-      if (prev.some((x) => x.scheme_code === fund.scheme_code)) return prev;
-      if (prev.length >= 5) return prev;
-      return [...prev, fund];
-    });
+  const location = useLocation(), navigate = useNavigate();
+  const [section, setSection] = useState("search"), [selectedFund, setSelectedFund] = useState<MutualFund | null>(null), [compareFunds, setCompareFunds] = useState<MutualFund[]>([]), [refreshToken, setRefreshToken] = useState(0);
+  const [units, setUnits] = useState("10"), [avgNav, setAvgNav] = useState(""), [amount, setAmount] = useState(""), [mode, setMode] = useState("units");
+  const [error, setError] = useState<string | null>(null), [message, setMessage] = useState<string | null>(null), [pending, setPending] = useState(false);
+  const busy = useRef(false), mounted = useRef(true), entry = useRef<HTMLDetailsElement>(null);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => { const hash = location.hash.slice(1).toLowerCase(); if (sections.some(s => s.id === hash)) setSection(hash); }, [location.hash]);
+  const chooseSection = (id: string) => { setSection(id); navigate({ hash: id }, { replace: true }); };
+  const select = (fund: MutualFund, compare = true) => { if (busy.current) return; setSelectedFund(fund); setAvgNav(finite(fund.nav) && fund.nav > 0 ? String(fund.nav) : ""); setAmount(""); setError(null); setMessage(null); if (compare && !compareFunds.some(f => f.scheme_code === fund.scheme_code)) { if (compareFunds.length < 5) setCompareFunds(prev => prev.some(row => row.scheme_code === fund.scheme_code) || prev.length >= 5 ? prev : [...prev, fund]); else setMessage("Comparison basket is full. Remove a fund in Compare to add another; selected details are still available."); } };
+  const save = async (event: React.FormEvent) => {
+    event.preventDefault(); if (busy.current) return; setError(null); setMessage(null);
+    const nav = Number(avgNav), quantity = mode === "cash" ? Number(amount) / nav : Number(units);
+    if (!selectedFund || !finite(nav) || nav <= 0 || !finite(quantity) || quantity <= 0) { setError("Select a fund and enter a positive trade size and average NAV."); return; }
+    const fund = selectedFund; busy.current = true; setPending(true);
+    try { await addMutualFundHolding({ scheme_code: fund.scheme_code, scheme_name: fund.scheme_name, fund_house: fund.fund_house, category: fund.scheme_sub_category || fund.scheme_category, units: quantity, avg_nav: nav, sip_transactions: [] }); if (mounted.current) { setMessage(`Holding saved: ${fund.scheme_name} · ${quantity} units at INR ${nav} average NAV.`); setRefreshToken(n => n + 1); chooseSection("holdings"); if (entry.current) entry.current.open = false; } }
+    catch { if (mounted.current) setError("Save was not confirmed. Your draft is kept; check Stored holdings before retrying."); }
+    finally { busy.current = false; if (mounted.current) setPending(false); }
   };
-
-  const compareLabel = useMemo(() => compareFunds.map((x) => x.scheme_name).join(" | "), [compareFunds]);
-
-  useEffect(() => {
-    const hash = (location.hash || "").replace("#", "").trim().toLowerCase();
-    const validSections: Section[] = ["search", "top", "compare", "holdings", "rankings", "rolling", "sip", "overlap"];
-    if (validSections.includes(hash as Section)) {
-      setSection(hash as Section);
-    }
-  }, [location.hash]);
-
-  useEffect(() => {
-    if (selectedFund?.nav && Number.isFinite(Number(selectedFund.nav))) {
-      setAvgNav(Number(selectedFund.nav));
-    }
-  }, [selectedFund]);
-
-  const addSelectedFundToPortfolio = async () => {
-    setHeaderError(null);
-    setHeaderMessage(null);
-    if (!selectedFund) {
-      setHeaderError("Select a mutual fund first from Search or Top Funds.");
-      return;
-    }
-    if (!Number.isFinite(units) || units <= 0 || !Number.isFinite(avgNav) || avgNav <= 0) {
-      setHeaderError("Enter valid Units and Avg NAV.");
-      return;
-    }
-    try {
-      await addMutualFundHolding({
-        scheme_code: selectedFund.scheme_code,
-        scheme_name: selectedFund.scheme_name,
-        fund_house: selectedFund.fund_house,
-        category: selectedFund.scheme_sub_category || selectedFund.scheme_category,
-        units,
-        avg_nav: avgNav,
-        sip_transactions: [],
-      });
-      setHeaderMessage("Mutual fund holding added to portfolio.");
-      setRefreshToken((n) => n + 1);
-      setSection("holdings");
-    } catch (e) {
-      setHeaderError(e instanceof Error ? e.message : "Failed to add mutual fund holding.");
-    }
-  };
-
-  return (
-    <div className="space-y-3 p-4">
-      <div className="rounded border border-terminal-border bg-terminal-panel p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-sm font-semibold uppercase tracking-wide text-terminal-accent">Add Mutual Fund Holding</div>
-          <span className="rounded border border-terminal-border bg-terminal-bg px-2 py-0.5 text-[11px] text-terminal-muted">
-            {selectedFund ? `Selected: ${selectedFund.scheme_name}` : "Select a fund from Search/Top Funds"}
-          </span>
-        </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <div>
-            <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Scheme Code</label>
-            <TerminalInput className="w-full text-xs" value={selectedFund?.scheme_code ?? ""} readOnly />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Units</label>
-            <TerminalInput className="w-full text-xs" type="number" value={units} onChange={(e) => setUnits(Number(e.target.value))} />
-          </div>
-          <div>
-            <label className="mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted">Avg NAV</label>
-            <TerminalInput className="w-full text-xs" type="number" value={avgNav} onChange={(e) => setAvgNav(Number(e.target.value))} />
-          </div>
-          <div className="flex items-end">
-            <TerminalButton variant="accent" className="w-full justify-center" onClick={() => void addSelectedFundToPortfolio()}>
-              Add Holding
-            </TerminalButton>
-          </div>
-        </div>
-        {headerError && <div className="mt-2 text-xs text-terminal-neg">{headerError}</div>}
-        {headerMessage && <div className="mt-2 text-xs text-terminal-pos">{headerMessage}</div>}
-      </div>
-
-      <div className="flex flex-wrap gap-1">
-        {[
-          { id: "search", label: "Search" },
-          { id: "top", label: "Top Funds" },
-          { id: "compare", label: "Compare" },
-          { id: "holdings", label: "My Holdings" },
-          { id: "rankings", label: "Category Rankings" },
-          { id: "rolling", label: "Rolling Returns" },
-          { id: "sip", label: "SIP Calculator" },
-          { id: "overlap", label: "Fund Overlap" },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            className={`rounded border px-2 py-1 text-xs ${
-              section === tab.id ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"
-            }`}
-            onClick={() => setSection(tab.id as Section)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {section === "search" && (
-        <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-          <MutualFundSearch onSelect={addForCompare} />
-          <MutualFundDetail fund={selectedFund} onAdded={() => setRefreshToken((n) => n + 1)} />
-        </div>
-      )}
-
-      {section === "top" && <TopFundsPanel onSelectFund={setSelectedFund} />}
-
-      {section === "compare" && (
-        <div className="space-y-2">
-          <div className="rounded border border-terminal-border bg-terminal-panel p-2 text-xs text-terminal-muted">
-            Selected ({compareFunds.length}/5): {compareLabel || "No funds selected yet"}
-          </div>
-          <MutualFundCompare selected={compareFunds} />
-        </div>
-      )}
-
-      {section === "holdings" && <MutualFundPortfolioSection refreshToken={refreshToken} />}
-
-      {section === "rankings" && <CategoryRankings />}
-      {section === "rolling" && <RollingReturns />}
-      {section === "sip" && <SIPCalculator />}
-      {section === "overlap" && <FundOverlap />}
-    </div>
-  );
+  return <main aria-label="Mutual Funds workspace" className="min-w-0 space-y-4 p-3 text-sm [overflow-wrap:anywhere] md:p-4"><header><h1 className="text-xl font-semibold text-terminal-accent">Mutual Funds</h1><p className="mt-2 text-terminal-muted">Indian fund research · NAV and cash inputs in INR. This page is independent of the toolbar market. Stored holdings use a legacy shared store separate from the main portfolio ledger.</p></header>
+    <nav aria-label="Mutual fund sections" className="flex flex-wrap gap-2">{sections.map(s => <button key={s.id} className={fundButton} aria-pressed={section === s.id} disabled={pending} onClick={() => chooseSection(s.id)}>{s.label}</button>)}</nav>
+    {message && <p role="status" className="rounded border border-terminal-border p-3">{message}</p>}
+    {error && <p role="alert" className="rounded border border-terminal-neg p-3 text-terminal-neg">{error}</p>}
+    <details ref={entry} className="rounded border border-terminal-border bg-terminal-panel p-3"><summary className="cursor-pointer">Record fund holding · {selectedFund?.scheme_name || "select a fund first"}</summary><form onSubmit={event => void save(event)} aria-busy={pending} className="mt-3 space-y-3"><p className="text-terminal-muted">Record a balance in the legacy shared fund store; this does not record a main-portfolio cash transaction.</p><label className="block space-y-1"><span>Selected scheme code</span><input className={fundInput} value={selectedFund?.scheme_code || ""} readOnly /></label><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3"><label className="space-y-1"><span>Trade size entry</span><select className={fundInput} value={mode} disabled={pending} onChange={e => setMode(e.target.value)}><option value="units">Fund units</option><option value="cash">Cash amount · INR</option></select></label><label className="space-y-1"><span>{mode === "units" ? "Fund units" : "Cash amount · INR"}</span><input className={fundInput} type="number" step="any" disabled={pending} value={mode === "units" ? units : amount} onChange={e => mode === "units" ? setUnits(e.target.value) : setAmount(e.target.value)} /></label><label className="space-y-1"><span>Average NAV · INR per unit</span><input className={fundInput} type="number" step="any" disabled={pending} value={avgNav} onChange={e => setAvgNav(e.target.value)} /></label></div>{mode === "cash" && <p className="text-terminal-muted">Cash is converted to units using your entered average NAV.</p>}<button className={fundButton} disabled={pending} type="submit">{pending ? "Saving holding…" : "Add fund holding"}</button></form></details>
+    {section === "search" && <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2"><MutualFundSearch onSelect={fund => select(fund)} /><MutualFundDetail fund={selectedFund} onAdd={() => { if (entry.current) { entry.current.open = true; entry.current.scrollIntoView({ block: "start" }); entry.current.querySelector<HTMLInputElement>('input[type="number"]')?.focus(); } }} /></div>}
+    {section === "top" && <TopFundsPanel onSelectFund={fund => { select(fund, false); chooseSection("search"); }} />}
+    {section === "compare" && <div className="space-y-3"><section aria-label="Comparison basket" className="rounded border border-terminal-border p-3"><h2 className="text-base">Comparison basket · {compareFunds.length}/5</h2><ul className="mt-3 space-y-2">{compareFunds.map(f => <li key={f.scheme_code} className="flex flex-wrap items-center justify-between gap-3 rounded border border-terminal-border p-3"><span className="min-w-0 flex-1">{f.scheme_name} · {f.scheme_code}</span><button className={fundButton} onClick={() => setCompareFunds(prev => prev.filter(row => row.scheme_code !== f.scheme_code))}>Remove {f.scheme_code}</button></li>)}</ul></section><MutualFundCompare selected={compareFunds} /></div>}
+    {section === "holdings" && <MutualFundPortfolioSection refreshToken={refreshToken} />}{section === "rankings" && <CategoryRankings />}{section === "rolling" && <RollingReturns />}{section === "sip" && <SIPCalculator />}{section === "overlap" && <FundOverlap />}
+  </main>;
 }

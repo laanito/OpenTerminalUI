@@ -1,59 +1,7 @@
 import { useState } from "react";
-import { TerminalInput } from "../terminal/TerminalInput";
-import { TerminalButton } from "../terminal/TerminalButton";
-
+import { FundPanel, fundButton, fundInput } from "./FundUI";
 export function SIPCalculator() {
-  const [monthlyAmount, setMonthlyAmount] = useState(5000);
-  const [years, setYears] = useState(10);
-  const [expectedReturn, setExpectedReturn] = useState(12);
-  const [totalValue, setTotalValue] = useState(0);
-
-  const calculateSIP = () => {
-    const i = expectedReturn / 100 / 12;
-    const n = years * 12;
-    const futureValue = monthlyAmount * ((Math.pow(1 + i, n) - 1) / i) * (1 + i);
-    setTotalValue(Math.round(futureValue));
-  };
-
-  return (
-    <div className="rounded border border-terminal-border bg-terminal-panel p-4">
-      <div className="mb-4 text-sm font-semibold uppercase tracking-wide text-terminal-accent">SIP Calculator</div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <div>
-          <label className="mb-1 block text-[11px] uppercase text-terminal-muted">Monthly SIP Amount</label>
-          <TerminalInput
-            type="number"
-            value={monthlyAmount}
-            onChange={(e) => setMonthlyAmount(Number(e.target.value))}
-            className="w-full"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] uppercase text-terminal-muted">Investment Period (Years)</label>
-          <TerminalInput
-            type="number"
-            value={years}
-            onChange={(e) => setYears(Number(e.target.value))}
-            className="w-full"
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-[11px] uppercase text-terminal-muted">Expected Return (%)</label>
-          <TerminalInput
-            type="number"
-            value={expectedReturn}
-            onChange={(e) => setExpectedReturn(Number(e.target.value))}
-            className="w-full"
-          />
-        </div>
-      </div>
-      <div className="mt-4 flex items-center justify-between">
-        <TerminalButton onClick={calculateSIP} variant="accent">Calculate</TerminalButton>
-        <div className="text-right">
-          <div className="text-[11px] uppercase text-terminal-muted">Estimated Future Value</div>
-          <div className="text-xl font-bold text-terminal-pos">INR {totalValue.toLocaleString()}</div>
-        </div>
-      </div>
-    </div>
-  );
+  const [monthlyAmount, setMonthlyAmount] = useState("5000"); const [years, setYears] = useState("10"); const [expectedReturn, setExpectedReturn] = useState("12");
+  const [result, setResult] = useState<{ amount: number; years: number; rate: number; value: number } | null>(null); const [error, setError] = useState(false);
+  return <FundPanel title="SIP Calculator"><p className="text-terminal-muted">Illustrative local monthly-contribution estimate in INR. It uses an assumed fixed return, not fund performance.</p><form onSubmit={e => { e.preventDefault(); const amount = Number(monthlyAmount), duration = Number(years), rate = Number(expectedReturn); const i = rate / 100 / 12, n = duration * 12; const futureValue = amount * ((Math.pow(1 + i, n) - 1) / i) * (1 + i); if (![amount, duration, rate].every(v => Number.isFinite(v) && v > 0) || !Number.isFinite(futureValue)) { setError(true); return; } setError(false); setResult({ amount, years: duration, rate, value: Math.round(futureValue) }); }} className="space-y-3"><div className="grid gap-3 md:grid-cols-3">{[["Monthly contribution · INR", monthlyAmount, setMonthlyAmount], ["Investment period · years", years, setYears], ["Assumed annual return · %", expectedReturn, setExpectedReturn]].map(([label, v, set]) => <label key={String(label)} className="min-w-0 space-y-1"><span className="block">{String(label)}</span><input className={fundInput} type="number" step="any" value={String(v)} onChange={e => (set as (v: string) => void)(e.target.value)} /></label>)}</div><button className={fundButton} type="submit">Calculate estimate</button></form>{error && <p role="alert" className="text-terminal-neg">Enter positive finite inputs. This retained calculator requires a positive return assumption.</p>}{result && <div role="status" className="rounded border border-terminal-border p-3"><p>Estimated future value · INR {result.value.toLocaleString()}</p><p className="mt-2 text-terminal-muted">Calculated from INR {result.amount} monthly · {result.years} years · {result.rate}% annual assumption. Draft edits do not change this result until recalculated.</p></div>}</FundPanel>;
 }
