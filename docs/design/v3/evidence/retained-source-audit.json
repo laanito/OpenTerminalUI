@@ -425,24 +425,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": null,
-      "source_hints": [
-        {
-          "line": 90,
-          "text": "<span className=\"rounded border border-terminal-border bg-terminal-bg px-2 py-0.5 text-[11px] text-terminal-muted\">"
-        },
-        {
-          "line": 96,
-          "text": "<label className=\"mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted\">Scheme Code</label>"
-        },
-        {
-          "line": 100,
-          "text": "<label className=\"mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted\">Units</label>"
-        },
-        {
-          "line": 104,
-          "text": "<label className=\"mb-1 block text-[11px] uppercase tracking-wide text-terminal-muted\">Avg NAV</label>"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/equity/bonds",

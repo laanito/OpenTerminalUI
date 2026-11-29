@@ -1,5 +1,28 @@
 # External-agent project context
 
+#335 is merged. Current v3 slice: Mutual Funds, covering all eight retained
+sections. Research leads; one collapsed labelled holding form supports existing
+units/cash conversion, captured confirmations and duplicate-save protection.
+Search/details/top/comparison/holdings have scoped read states and readable long
+names, charts and exact values. Three fixed-example analytical views now show
+availability notices; the local SIP formula is retained with explicit captured
+assumptions and invalid-input handling. Frontend search/comparison parameter names
+are aligned to the existing server q/codes contracts. No backend/schema/provider,
+dependency, permission or navigation expansion. Dedicated coverage is 52 render
+entries, all 32 primary tools/four shell-menu extras. Calculators, remaining F&O/
+hidden routes, optional Mosaic and broader host acceptance remain; no release prep.
+See `docs/design/v3/MUTUAL_FUNDS_REVIEW.md`. The legacy fund store is shared and
+separate from the main portfolio ledger; ownership/security review is a separate
+follow-up, not certified by this UI work. Earlier handoffs are historical.
+Validation: all 1,031 frontend tests / 167 files, build and 278 installed-Chrome
+smoke journeys pass. After final allocation-tooltip formatting, fifteen affected
+unit cases, production rebuild and fifteen affected browser journeys pass again,
+including a currency-label assertion. API-reference, surface, production-mock,
+source, review-link/JSON and whitespace guards pass. Twenty-seven synthetic
+captures cover all sections and native zoom. Backend/schema/model sources remain
+unchanged; unrelated backend tests were not rerun. No live provider/private
+corpus, production DB/deployment or real holding mutations. User dirt is untouched.
+
 #334 is merged. Current v3 slice: Factors and the direct Intelligence Timeline.
 Factor ideas/details use returned native fields and signed scores, exact missing/
 zero values, readable keyboard selection and scoped error states; the old

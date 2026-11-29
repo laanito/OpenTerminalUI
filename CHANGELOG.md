@@ -13,6 +13,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Mutual Funds readability and state handling** — label research and holding
+  inputs, preserve full fund names and exact observations, show scoped failures,
+  consolidate holding entry and disclose unwired analytics. Align existing search
+  and comparison query names with their server contracts.
 - **Factors and direct Intelligence Timeline readability** — preserve native signed
   scores and exact missing values, add keyboard idea selection and clear scoped
   failures. Show full Timeline sources/dates with explicit partial-source coverage.

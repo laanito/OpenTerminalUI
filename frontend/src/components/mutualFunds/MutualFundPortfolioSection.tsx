@@ -1,161 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
-
 import { deleteMutualFundHolding, fetchMutualFundPortfolio } from "../../api/client";
-import type { PortfolioMutualFund } from "../../types";
 import { useDisplayCurrency } from "../../hooks/useDisplayCurrency";
-
-const COLORS = ["#ff9f1a", "#00c176", "#4f91ff", "#ff4d4f", "#ffb74d", "#8e98a8"];
-
-type Props = {
-  refreshToken?: number;
-};
-
-export function MutualFundPortfolioSection({ refreshToken = 0 }: Props) {
-  // Indian mutual funds (AMFI) are denominated in INR; convert to display currency.
-  const { formatMoney } = useDisplayCurrency();
-  const [items, setItems] = useState<PortfolioMutualFund[]>([]);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    const run = async () => {
-      setLoading(true);
-      try {
-        const out = await fetchMutualFundPortfolio();
-        if (!alive) return;
-        setItems(out.items || []);
-      } catch {
-        if (alive) {
-          setItems([]);
-        }
-      } finally {
-        if (alive) setLoading(false);
-      }
-    };
-    void run();
-    return () => {
-      alive = false;
-    };
-  }, [refreshToken]);
-
-  const categoryData = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const row of items) {
-      const key = (row.category || "Other").trim() || "Other";
-      map[key] = (map[key] || 0) + Number(row.current_value || 0);
-    }
-    return Object.entries(map).map(([name, value]) => ({ name, value }));
-  }, [items]);
-
-  const summary = useMemo(() => {
-    const totalInvested = items.reduce((acc, row) => acc + Number(row.invested_amount || 0), 0);
-    const totalCurrent = items.reduce((acc, row) => acc + Number(row.current_value || 0), 0);
-    const totalPnl = totalCurrent - totalInvested;
-    const totalPnlPct = totalInvested > 0 ? (totalPnl / totalInvested) * 100 : 0;
-    return {
-      total_invested: totalInvested,
-      total_current_value: totalCurrent,
-      total_pnl: totalPnl,
-      total_pnl_pct: totalPnlPct,
-    };
-  }, [items]);
-
-  return (
-    <div className="space-y-3">
-      <div className="rounded border border-terminal-accent/40 bg-terminal-panel p-3 shadow-[0_0_0_1px_rgba(0,193,118,0.08)]">
-        <div className="mb-2 text-sm font-semibold">Mutual Fund Summary</div>
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-          <div className="rounded border border-terminal-accent/50 bg-terminal-bg px-3 py-2 text-xs">
-            <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Total Invested</div>
-            <div className="mt-1 text-sm font-semibold text-terminal-text">{formatMoney(summary.total_invested, "INR")}</div>
-          </div>
-          <div className="rounded border border-terminal-border/80 bg-terminal-bg px-3 py-2 text-xs">
-            <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Current Value</div>
-            <div className="mt-1 text-sm font-semibold text-terminal-text">{formatMoney(summary.total_current_value, "INR")}</div>
-          </div>
-          <div className={`rounded border bg-terminal-bg px-3 py-2 text-xs ${summary.total_pnl >= 0 ? "border-terminal-pos/60" : "border-terminal-neg/60"}`}>
-            <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Unrealized P&L</div>
-            <div className={`mt-1 text-sm font-semibold ${summary.total_pnl >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>
-              {formatMoney(summary.total_pnl, "INR")}
-            </div>
-          </div>
-          <div className={`rounded border bg-terminal-bg px-3 py-2 text-xs ${summary.total_pnl_pct >= 0 ? "border-terminal-pos/60" : "border-terminal-neg/60"}`}>
-            <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Total Return</div>
-            <div className={`mt-1 text-sm font-semibold ${summary.total_pnl_pct >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>
-              {summary.total_pnl_pct.toFixed(2)}%
-            </div>
-          </div>
-        </div>
-      </div>
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-12">
-        <div className="rounded border border-terminal-border bg-terminal-panel p-3 xl:col-span-8">
-          <div className="mb-2 text-sm font-semibold">Mutual Fund Holdings</div>
-          <div className="overflow-auto">
-            {loading ? (
-              <div className="text-xs text-terminal-muted">Loading mutual fund holdings...</div>
-            ) : items.length === 0 ? (
-              <div className="text-xs text-terminal-muted">No mutual fund holdings yet.</div>
-            ) : (
-              <table className="min-w-full text-xs">
-                <thead>
-                  <tr className="border-b border-terminal-border text-terminal-muted">
-                    <th className="px-2 py-1 text-left">Scheme</th>
-                    <th className="px-2 py-1 text-right">Units</th>
-                    <th className="px-2 py-1 text-right">Avg NAV</th>
-                    <th className="px-2 py-1 text-right">Current NAV</th>
-                    <th className="px-2 py-1 text-right">Invested</th>
-                    <th className="px-2 py-1 text-right">Current</th>
-                    <th className="px-2 py-1 text-right">P&L</th>
-                    <th className="px-2 py-1 text-right">P&L%</th>
-                    <th className="px-2 py-1 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((row) => (
-                    <tr key={row.id} className="border-b border-terminal-border/40">
-                      <td className="px-2 py-1">{row.scheme_name}</td>
-                      <td className="px-2 py-1 text-right">{row.units.toFixed(2)}</td>
-                      <td className="px-2 py-1 text-right">{row.avg_nav.toFixed(2)}</td>
-                      <td className="px-2 py-1 text-right">{row.current_nav.toFixed(2)}</td>
-                      <td className="px-2 py-1 text-right">{formatMoney(row.invested_amount, "INR")}</td>
-                      <td className="px-2 py-1 text-right">{formatMoney(row.current_value, "INR")}</td>
-                      <td className={`px-2 py-1 text-right ${row.pnl >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>{formatMoney(row.pnl, "INR")}</td>
-                      <td className={`px-2 py-1 text-right ${row.pnl_pct >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>{row.pnl_pct.toFixed(2)}%</td>
-                      <td className="px-2 py-1 text-right">
-                        <button
-                          className="rounded border border-terminal-neg px-2 py-1 text-[10px] text-terminal-neg"
-                          onClick={async () => {
-                            await deleteMutualFundHolding(row.id);
-                            setItems((prev) => prev.filter((x) => x.id !== row.id));
-                          }}
-                        >
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
-        </div>
-        <div className="rounded border border-terminal-border bg-terminal-panel p-3 xl:col-span-4">
-          <div className="mb-2 text-sm font-semibold">Allocation by Category</div>
-          <div className="h-72 rounded border border-terminal-border bg-terminal-bg p-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie data={categoryData} dataKey="value" nameKey="name" outerRadius={100}>
-                  {categoryData.map((entry, idx) => (
-                    <Cell key={entry.name} fill={COLORS[idx % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+import { cell, finite, FundPanel, FundTable, fundButton, num, pct } from "./FundUI";
+export function MutualFundPortfolioSection({ refreshToken = 0 }: { refreshToken?: number }) {
+  const { formatMoney } = useDisplayCurrency(); const [confirm, setConfirm] = useState<string | null>(null);
+  const query = useQuery({ queryKey: ["mf-legacy-holdings", refreshToken], gcTime: 0, staleTime: 0, queryFn: fetchMutualFundPortfolio });
+  const items = query.isError ? [] : query.data?.items || [];
+  const deletion = useMutation({ mutationFn: deleteMutualFundHolding, retry: false, onSuccess: () => { setConfirm(null); void query.refetch(); } });
+  const invested = items.every(r => finite(r.invested_amount)) ? items.reduce((s, r) => s + r.invested_amount, 0) : null;
+  const current = items.every(r => finite(r.current_value)) ? items.reduce((s, r) => s + r.current_value, 0) : null;
+  const pnl = invested !== null && current !== null ? current - invested : null;
+  const categories = Object.entries(items.reduce<Record<string, number>>((m, r) => { if (finite(r.current_value) && r.current_value > 0) m[r.category || "Other"] = (m[r.category || "Other"] || 0) + r.current_value; return m; }, {})).map(([name, value]) => ({ name, value }));
+  return <div className="min-w-0 space-y-4"><FundPanel title="Stored fund holdings"><p className="text-terminal-muted">Legacy shared fund store · separate from the main portfolio transaction ledger. There is no portfolio selector here.</p><button className={fundButton} disabled={query.isFetching} onClick={() => void query.refetch()}>Refresh holdings</button>{deletion.isSuccess && <p role="status">Deletion confirmed. Holdings are refreshed separately.</p>}{deletion.isError && <p role="alert" className="text-terminal-neg">Deletion was not confirmed. Refresh holdings to check before retrying.</p>}{query.isError ? <p role="alert" className="text-terminal-neg">Holdings unavailable. No previous balances are shown.</p> : query.isPending ? <p role="status">Loading stored fund holdings…</p> : !items.length ? <p>No stored fund holdings returned.</p> : <><dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{[["Recorded cost", formatMoney(invested, "INR")], ["Current value", formatMoney(current, "INR")], ["Unrealized P&L", formatMoney(pnl, "INR")], ["Return on cost", invested && pnl !== null ? pct(pnl / invested * 100) : "Not supplied"]].map(([label, v]) => <div key={label} className="min-w-0 rounded border border-terminal-border p-3"><dt className="text-terminal-muted">{label}</dt><dd className="mt-2">{v}</dd></div>)}</dl><p className="text-terminal-muted">Money values use the display currency when FX is available; average/current NAV columns retain native INR per unit.</p><FundTable title="Stored mutual fund holdings" headers={["Scheme", "Units", "Average NAV · INR", "Current NAV · INR", "Recorded cost", "Current value", "P&L", "P&L %", "Action"]}>{items.map(r => <tr key={r.id}><th scope="row" className={`${cell} min-w-72 text-left font-normal`}>{r.scheme_name}</th>{[num(r.units), num(r.avg_nav), num(r.current_nav), formatMoney(r.invested_amount, "INR"), formatMoney(r.current_value, "INR"), formatMoney(r.pnl, "INR"), pct(r.pnl_pct)].map((v, i) => <td key={i} className={`${cell} whitespace-nowrap`}>{v}</td>)}<td className={`${cell} min-w-52`}>{confirm === r.id ? <div className="space-y-2"><p>Delete {r.scheme_name} from the shared fund store?</p><button disabled={deletion.isPending} className={fundButton} onClick={() => deletion.mutate(r.id)}>Confirm deletion</button><button disabled={deletion.isPending} className={fundButton} onClick={() => setConfirm(null)}>Cancel deletion</button></div> : <button disabled={deletion.isPending} className={fundButton} aria-label={`Delete ${r.scheme_name}`} onClick={() => setConfirm(r.id)}>Delete holding</button>}</td></tr>)}</FundTable></>}</FundPanel>{items.length > 0 && !query.isError && !query.isPending && <FundPanel title="Allocation by Category"><div className="grid min-w-0 gap-3 md:grid-cols-2"><div className="h-72 min-w-0"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={categories} dataKey="value" nameKey="name" outerRadius={95} isAnimationActive={false}>{categories.map((r, i) => <Cell key={r.name} fill={["#ff9f1a", "#00c176", "#4f91ff", "#ffb74d"][i % 4]} />)}</Pie><Tooltip formatter={value => formatMoney(finite(value) ? value : undefined, "INR")} contentStyle={{ backgroundColor: "var(--ot-color-surface-1)", color: "var(--ot-color-text-primary)", whiteSpace: "normal", overflowWrap: "anywhere", maxWidth: 260 }} itemStyle={{ color: "var(--ot-color-text-primary)" }} /></PieChart></ResponsiveContainer></div><dl className="space-y-3">{categories.map(r => <div key={r.name} className="rounded border border-terminal-border p-3"><dt>{r.name}</dt><dd>{formatMoney(r.value, "INR")}</dd></div>)}</dl></div></FundPanel>}</div>;
 }
