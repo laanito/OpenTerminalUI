@@ -46,7 +46,10 @@ variants and the three auth forms. Dedicated work covers 47 render entries, all
 32 primary tools and four shell-menu extras. Ordinary menu destinations are
 covered. Other direct/secondary/hidden presentation, optional Mosaic and wider
 acceptance remain. The separate [password security correction](PASSWORD_SECURITY_REVIEW.md)
-is implemented; merge and host acceptance precede routine remaining-route work.
+is merged as #333; host acceptance remains separate. The
+[direct Dashboard/Data Quality review](DIRECT_DASHBOARD_REVIEW.md) brings dedicated
+work to 49 render entries, with menu coverage unchanged. Other direct/F&O/hidden
+routes and broader acceptance remain.
 The counts and examples below describe the original audit baseline unless stated otherwise.
 The source ledger tracks current entry files; the 39 original browser probes and
 baseline screenshots stay unchanged.
@@ -145,7 +148,8 @@ now covers its main workflow (#330 merged), followed by the
 [direct research review](BACKTESTING_RESEARCH_REVIEW.md) for governance/algorithm/
 optimizer subpages. The [Account/About/auth review](ACCOUNT_AUTH_REVIEW.md) covers
 row 7, including F&O About. The separate [password security correction](PASSWORD_SECURITY_REVIEW.md)
-is implemented, pending merge/host acceptance; then review remaining direct/secondary/hidden presentation.
+is merged as #333. The [Dashboard/Data Quality review](DIRECT_DASHBOARD_REVIEW.md)
+adds two direct entries; continue with other direct/F&O/hidden presentation.
 
 | Order | Retained area/routes | Acceptance focus |
 |---|---|---|
@@ -156,7 +160,7 @@ is implemented, pending merge/host acceptance; then review remaining direct/seco
 | 5 · implemented | MTA `/equity/mta`; DOM `/equity/dom` | Useful chart/depth space, readable instrument/interval controls, keyboard/zoom and configured versus unavailable markets. Preserve existing route/provider contracts. |
 | 6 · implemented | Backtesting `/backtesting`; direct Model governance, Algorithm framework, Portfolio optimizer | Readable setup and dated run/results, bounded inspection, busy/error/draft states. Include direct subpages without expanding their capabilities or promoting experimental tools. |
 | 7 · implemented | Account, About, Login/Register/Forgot access | Shared auth/account fields, long names, status/error text and keyboard/zoom. No broker/account/security-feature redesign. |
-| 8 | Remaining secondary/direct and hidden compatibility routes | Confirm visibility classification, readable retained content or configuration/unavailable notices and bookmarks. Do not restore retired product promises. |
+| 8 · in progress | Remaining secondary/direct and hidden compatibility routes; Dashboard/Data Quality implemented | Confirm visibility classification, readable retained content or configuration/unavailable notices and bookmarks. Do not restore retired product promises. |
 
 Rows 1–7 cover the 19 unreconciled `PRIMARY_NAV_ITEMS` entries plus Account.
 The complete list of those 19 is: Commodities, Forex, About, Heatmap, Dividends,

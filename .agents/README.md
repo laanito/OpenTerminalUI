@@ -1,5 +1,25 @@
 # External-agent project context
 
+#333 is merged; the verified password-change fix is no longer awaiting merge.
+Host acceptance remains separate. Current v3 slice: the direct Dashboard and
+Data Quality routes, preserving their visibility and existing GET contracts.
+Dashboard shows actual returned index values, bounded readable NSE bulk deals,
+calendar coverage limits and independent pending/failed/empty reads. Data Quality
+explicitly labels its fixed server responses as examples rather than measured
+health, with independent retry and cancelled reads. No backend/provider/auth,
+schema, dependency or navigation expansion. Dedicated work covers 49 render
+entries, all 32 primary tools and four shell-menu extras. Other direct/F&O/hidden
+routes, optional Mosaic and broader host acceptance remain; no release prep.
+See `docs/design/v3/DIRECT_DASHBOARD_REVIEW.md`. Prior handoffs are historical.
+Validation: all 1,006 frontend tests / 163 files pass; after final table/cache
+refinements, nine affected unit cases pass again. Production build and all 252
+installed-Chrome smoke journeys pass on final source. API-reference, surface,
+production-mock, source, review-link/JSON and whitespace guards pass. Fourteen
+synthetic captures cover desktop/narrow inspection, access failure and native
+zoom. Backend/API/auth source is unchanged; unrelated backend tests were not
+rerun. No live provider/private corpus/production DB/deployment or account writes.
+User-owned workspace dirt remains untouched.
+
 #332 is merged. The authorized password-security correction is implemented on
 `fix/verified-password-changes`, pending PR review and host acceptance. Account
 now requires the current password; the public unverified recovery mutation is

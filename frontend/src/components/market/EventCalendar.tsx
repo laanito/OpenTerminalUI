@@ -1,31 +1,11 @@
-import React from "react";
-
 import { useEvents } from "../../hooks/useStocks";
-import type { MarketEvent } from "../../types";
 
-export const EventCalendar: React.FC = () => {
-    const { data, isLoading } = useEvents();
-
-    if (isLoading) return <div className="h-64 animate-pulse rounded border border-terminal-border bg-terminal-panel"></div>;
-
-    return (
-        <div className="rounded border border-terminal-border bg-terminal-panel p-4">
-            <h3 className="mb-4 text-sm font-semibold uppercase tracking-wide text-terminal-accent">Upcoming Events</h3>
-            <div className="space-y-4">
-                {data && data.map((evt: MarketEvent, idx: number) => (
-                    <div key={idx} className="flex items-start space-x-3 border-l-2 border-terminal-accent pl-3">
-                        <div className="flex-shrink-0 w-12 text-center">
-                            <div className="text-xs uppercase text-terminal-muted">{new Date(evt.date).toLocaleString("default", { month: "short" })}</div>
-                            <div className="text-xl font-bold text-terminal-text">{new Date(evt.date).getDate()}</div>
-                        </div>
-                        <div>
-                            <div className="font-medium text-terminal-text">{evt.ticker}</div>
-                            <div className="text-sm text-terminal-muted">{evt.event}</div>
-                        </div>
-                    </div>
-                ))}
-                {!data?.length && <div className="text-sm text-terminal-muted">No upcoming events found.</div>}
-            </div>
-        </div>
-    );
-};
+export function EventCalendar() {
+  const query = useEvents();
+  const rows = Array.isArray(query.data) ? query.data.filter(row => row && typeof row.date === "string" && typeof row.ticker === "string" && typeof row.event === "string") : [];
+  return <section aria-label="Legacy event calendar" className="min-w-0 rounded border border-terminal-border bg-terminal-panel p-3">
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base">Upcoming Events</h2><button className="min-h-11 rounded border border-terminal-border px-3 text-sm disabled:opacity-50" disabled={query.isFetching} onClick={() => void query.refetch()}>{query.isFetching ? "Checking events…" : "Refresh events"}</button></div>
+    <p className="my-3 text-sm text-terminal-muted">The retained calendar endpoint has no connected live source. Use the separate earnings panel for returned earnings dates.</p>
+    {query.isError ? <p role="alert" className="text-terminal-neg">Legacy calendar unavailable. Refresh to retry; no previous events are shown.</p> : query.isPending ? <p role="status">Loading calendar response…</p> : !rows.length ? <p className="text-terminal-muted">No events returned. This does not establish that no events are scheduled.</p> : <ul className="max-h-[32rem] space-y-2 overflow-auto">{rows.map((row, i) => <li key={i} className="min-w-0 rounded border border-terminal-border p-3"><h3>{row.ticker}</h3><p className="mt-1">{row.event}</p><p className="mt-1 text-terminal-muted">{row.date} · returned calendar entry</p></li>)}</ul>}
+  </section>;
+}

@@ -1,12 +1,13 @@
 # Current project state and backlog
 
-- [x] **Auth recovery verification hardening implemented; PR/host acceptance open.**
+- [x] **Auth recovery verification hardening merged; host acceptance open.**
       #332 is merged. Account password changes require Bearer auth and the current
       password. The unverified reset returns 410 without account reads/writes.
       Interactive trusted-host recovery requires independent owner verification.
       Password replacement and refresh revocation are atomic; access JWTs retain
       their normal 15-minute lifetime. No migration or production mutation.
       See `docs/wiki/Password-Management.md` and the password security review.
+      #333 is now merged; host acceptance remains separate.
 
 Maintainer sequencing update (2026-11-25): **v3 frontend overhaul; v4 LLM
 interface through a curated OTUI MCP; v5 retained-functionality audit and repair;
@@ -21,9 +22,9 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331 is merged. Current v3 slice: Account, both About variants and the three auth
-forms; see `docs/design/v3/ACCOUNT_AUTH_REVIEW.md`. The direct Backtesting review
-remains `docs/design/v3/BACKTESTING_RESEARCH_REVIEW.md`.
+#331/#332/#333 are merged. Current v3 slice: direct Dashboard and Data Quality;
+see `docs/design/v3/DIRECT_DASHBOARD_REVIEW.md`. The Account/About/auth and direct
+Backtesting reviews remain recorded in their separate review documents.
 After merged #322, host feedback exposed mixed-market daily joins failing on
 different session timestamps plus crypto calendar lookups trying .NS/.BO. A
 focused backend correction normalizes UTC date labels, preserves observation
@@ -45,8 +46,9 @@ The direct Backtesting review brings coverage to 41 render entries, with the
 same 31 tools and three shell-menu extras. Account/About/auth brings this to
 47 render entries, all 32 tools and four shell-menu extras. Ordinary menu
 destinations are covered; other direct/secondary/hidden presentation, optional
-Mosaic and broader acceptance remain open. Merge and host-test the password
-security correction before continuing remaining routes. Provider/calculation repair stays on v5.
+Mosaic and broader acceptance remain open. #333 is merged. The direct Dashboard/
+Data Quality slice brings dedicated work to 49 render entries without changing
+route visibility. Other direct/F&O/hidden routes remain. Provider/calculation repair stays on v5.
 
 Maintainer confirmed #294 merged and working. The v3 release north star is
 **no wasted blank spaces and no unreadable labels**, with the accepted Equity
@@ -2391,6 +2393,11 @@ ordered v1.7 milestone above.
             Each remaining slice needs populated/long content, 1440/1024/390,
             actual 200% zoom, keyboard/focus and error/draft/late-read checks as
             specified in the audit. Source metrics alone are not acceptance.
+            Dashboard/Data Quality implemented; see
+            `docs/design/v3/DIRECT_DASHBOARD_REVIEW.md`. Actual index snapshots,
+            readable long deal/event text, independent read failures and explicit
+            fixed-example admin responses; host acceptance open. Dedicated
+            coverage is 49 entries, with menu/visibility classifications unchanged.
       - [ ] Broader frontend and maintainer/host acceptance, PR CI and release
             review after retained-page work; keep PostgreSQL/SQLite
             ownership, migration, currency and history safety. No production DB
@@ -2405,6 +2412,14 @@ ordered v1.7 milestone above.
       paper access. Preserve existing integrations. Select transport/SDK and
       implementation slices during v4 discovery, outside the v3 frontend gate.
 - [ ] **v5 — Audit and repair retained feature functionality.**
+      Direct Dashboard/Data Quality source review: admin data-quality health and
+      backfill endpoints return fixed examples, not measured telemetry or jobs.
+      Audit/replace those contracts independently; the v3 UI labels them honestly
+      and adds no re-sync/write controls. Legacy reports/events has no live source;
+      movers has no source, bulk deals is NSE-only and assumes native INR. Verify
+      actual report fields/currency/coverage and configured NSE availability;
+      earnings provider/window completeness and timestamp freshness also need
+      functional review. Frontend fixtures do not certify those services.
       Host feedback after #315 (2026-11-25; frontend accepted):
       - [ ] F&O appears mainly hardcoded to Indian values; content may be stale.
             Audit static/seeded versus provider-backed values, observation dates,

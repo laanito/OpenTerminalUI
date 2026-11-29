@@ -43,7 +43,10 @@ work to 47 render entries, all 32 primary tools and four shell-menu extras,
 including both About variants and three auth forms. Ordinary menu destinations
 are covered; other direct/secondary/hidden presentation, optional Mosaic and
 broader acceptance remain open. The separate [password security correction](PASSWORD_SECURITY_REVIEW.md)
-is implemented; merge and host acceptance precede routine remaining-route work.
+is merged as #333; host acceptance remains separate. The
+[direct Dashboard/Data Quality review](DIRECT_DASHBOARD_REVIEW.md) brings dedicated
+work to 49 render entries, with menu coverage unchanged. Other direct/F&O/hidden
+routes and broader acceptance remain.
 Initial probes and source hints do not replace the
 populated, keyboard/zoom and maintainer checks below. Hidden compatibility and
 configuration classifications remain unchanged; no new features are added.
