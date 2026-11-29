@@ -1,13 +1,16 @@
 # Current project state and backlog
 
-- [ ] **Mutual-fund legacy store ownership/security review.** Source review during
-      v3 shows a shared fund-holdings store, separate from the owned main portfolio
-      ledger. Review its multi-user read/write/delete authority before treating it
-      as private account data; do not infer ownership safety from frontend tests.
-      The current UI labels the shared scope; no schema/ownership migration was
-      attempted. Also account for add committing before a later valuation lookup:
-      failed acknowledgements can follow a committed write. Drafts are retained
-      with explicit advice to inspect stored holdings before retrying.
+- [x] **Mutual-fund holding isolation implemented; merge/host acceptance open.**
+      #336 is merged. Explicit authenticated CRUD binds/filter owners; admins do
+      not bypass isolation. Additive nullable migration 0024 preserves unassigned
+      legacy rows without rewriting/assigning financial data. They remain hidden
+      until an independently verified host operator assigns selected IDs using
+      `python -m scripts.assign_legacy_mutual_funds`. No production assignment or
+      DB mutation performed. Provider/output work precedes create commit; network
+      receipt loss remains ambiguous without general idempotency. Account cache/
+      late-action isolation is covered. See `docs/wiki/Mutual-Fund-Ownership.md`
+      and `docs/design/v3/MUTUAL_FUND_OWNERSHIP_REVIEW.md`. The existing PostgreSQL
+      test guard remains unchanged; its live contracts run only in disposable CI.
 
 - [x] **Auth recovery verification hardening merged; host acceptance open.**
       #332 is merged. Account password changes require Bearer auth and the current
@@ -31,9 +34,10 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#335 are merged. Current v3 slice: Mutual Funds' eight retained sections;
-see `docs/design/v3/MUTUAL_FUNDS_REVIEW.md`. Earlier direct-route reviews remain
-recorded separately. Calculators and other F&O/hidden routes remain next.
+#331–#336 are merged. Current correction: Mutual Funds' account ownership and
+explicit legacy recovery, separately reviewed from its eight frontend sections.
+Earlier direct-route reviews remain recorded separately. Calculators and other
+F&O/hidden routes remain next after merge/host acceptance; no release preparation.
 After merged #322, host feedback exposed mixed-market daily joins failing on
 different session timestamps plus crypto calendar lookups trying .NS/.BO. A
 focused backend correction normalizes UTC date labels, preserves observation

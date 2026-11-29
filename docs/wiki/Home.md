@@ -44,6 +44,8 @@ Portfolio-first frontend overhaul after v2 close-out.
 
 ## Quick Links
 
+- [Mutual-fund ownership and upgrade recovery](Mutual-Fund-Ownership.md)
+
 - [Password changes and operator recovery](Password-Management.md)
 
 - [Getting Started](Getting-Started)

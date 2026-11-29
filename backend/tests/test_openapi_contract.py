@@ -75,3 +75,12 @@ def test_comparison_briefing_generation_and_stream_contracts() -> None:
     statement = schema["components"]["schemas"]["BriefingStatement"]
     assert statement["additionalProperties"] is False
     assert set(statement["required"]) == {"text", "citation_ids"}
+
+
+def test_mutual_fund_private_routes_require_bearer_and_reject_owner_injection() -> None:
+    schema = app.openapi()
+    for path, method in [("/api/mutual-funds/portfolio", "get"), ("/api/mutual-funds/portfolio/add", "post"), ("/api/mutual-funds/portfolio/{holding_id}", "delete")]:
+        assert schema["paths"][path][method]["security"] == [{"HTTPBearer": []}]
+    request = schema["components"]["schemas"]["PortfolioMutualFundCreate"]
+    assert request["additionalProperties"] is False
+    assert "user_id" not in request["properties"]

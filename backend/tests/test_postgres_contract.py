@@ -196,3 +196,44 @@ def test_comparison_capture_json_ownership_and_delete_on_postgres() -> None:
                 assert failure.value.status_code == 404
         finally:
             transaction.rollback()
+
+
+def test_mutual_fund_ownership_and_assignment_on_postgres(monkeypatch) -> None:
+    import asyncio
+    from uuid import uuid4
+    from fastapi import HTTPException
+    from sqlalchemy.orm import Session
+    from backend.models import User, PortfolioMutualFundHolding as Holding
+    from backend.equity.routes import mutual_funds as routes
+    from scripts.assign_legacy_mutual_funds import assign_legacy
+
+    inspector = inspect(engine)
+    column = next(c for c in inspector.get_columns("portfolio_mutual_funds") if c["name"] == "user_id")
+    assert column["nullable"] is True and column["default"] is None
+    assert any(fk["constrained_columns"] == ["user_id"] and fk["referred_table"] == "users" for fk in inspector.get_foreign_keys("portfolio_mutual_funds"))
+    async def nav(code): return type("Performance", (), {"current_nav": 120.0})()
+    monkeypatch.setattr(routes.mutual_fund_service, "get_fund_performance", nav)
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            with Session(bind=connection, join_transaction_mode="create_savepoint") as db:
+                alice, bob = [User(id=str(uuid4()), email=f"{uuid4()}@example.test", hashed_password="") for _ in range(2)]
+                db.add_all([alice, bob]); db.flush()
+                legacy_id, other_id = str(uuid4()), str(uuid4())
+                db.add_all([Holding(id=id, user_id=owner, scheme_code=101, scheme_name="Original fund", fund_house="Original house", category="Original category", units=1.125, avg_nav=100.25, sip_transactions='[{"original":true}]', added_at="2026-11-29") for id, owner in [(legacy_id, None), (other_id, bob.id)]]); db.flush()
+                result = asyncio.run(routes.add_fund_to_portfolio(routes.PortfolioMutualFundCreate(scheme_code=101, scheme_name="Owned fund", units=.125, avg_nav=100), current_user=alice, db=db))
+                owned_id = result["holding"]["id"]
+                assert [r["id"] for r in asyncio.run(routes.get_portfolio_funds(current_user=alice, db=db))["items"]] == [owned_id]
+                for id in [legacy_id, other_id]:
+                    with pytest.raises(HTTPException) as failure:
+                        asyncio.run(routes.remove_fund_from_portfolio(id, current_user=alice, db=db))
+                    assert failure.value.status_code == 404
+                with pytest.raises(ValueError): assign_legacy(db, alice.id, [legacy_id, other_id])
+                assert db.get(Holding, legacy_id).user_id is None
+                assert assign_legacy(db, alice.id, [legacy_id]) == 1
+                original = db.get(Holding, legacy_id)
+                assert original.units == 1.125 and original.avg_nav == 100.25 and original.sip_transactions == '[{"original":true}]'
+                asyncio.run(routes.remove_fund_from_portfolio(owned_id, current_user=alice, db=db))
+                assert db.get(Holding, other_id).user_id == bob.id
+        finally:
+            transaction.rollback()

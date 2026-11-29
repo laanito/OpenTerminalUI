@@ -280,6 +280,9 @@ class NseFnoBhavcopy(Base):
 class PortfolioMutualFundHolding(Base):
     __tablename__ = "portfolio_mutual_funds"
 
+    # NULL preserves legacy shared rows without inventing an owner.
+    user_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
+
     id: Mapped[str] = mapped_column(String(64), primary_key=True, index=True)
     scheme_code: Mapped[int] = mapped_column(Integer, index=True)
     scheme_name: Mapped[str] = mapped_column(String(256), index=True)

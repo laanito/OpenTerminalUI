@@ -17233,6 +17233,7 @@
         "type": "object"
       },
       "PortfolioMutualFundCreate": {
+        "additionalProperties": false,
         "properties": {
           "avg_nav": {
             "exclusiveMinimum": 0.0,
@@ -17242,6 +17243,7 @@
           "category": {
             "anyOf": [
               {
+                "maxLength": 128,
                 "type": "string"
               },
               {
@@ -17253,6 +17255,7 @@
           "fund_house": {
             "anyOf": [
               {
+                "maxLength": 128,
                 "type": "string"
               },
               {
@@ -17262,10 +17265,13 @@
             "title": "Fund House"
           },
           "scheme_code": {
+            "exclusiveMinimum": 0.0,
             "title": "Scheme Code",
             "type": "integer"
           },
           "scheme_name": {
+            "maxLength": 256,
+            "minLength": 1,
             "title": "Scheme Name",
             "type": "string"
           },
@@ -38469,6 +38475,7 @@
     },
     "/api/mutual-funds/portfolio": {
       "get": {
+        "description": "List only the signed-in account's holdings; unassigned legacy rows stay hidden.",
         "operationId": "get_portfolio_funds_api_mutual_funds_portfolio_get",
         "responses": {
           "200": {
@@ -38504,6 +38511,7 @@
     },
     "/api/mutual-funds/portfolio/add": {
       "post": {
+        "description": "Create a holding owned only by the signed-in account.",
         "operationId": "add_fund_to_portfolio_api_mutual_funds_portfolio_add_post",
         "requestBody": {
           "content": {
@@ -38559,6 +38567,7 @@
     },
     "/api/mutual-funds/portfolio/{holding_id}": {
       "delete": {
+        "description": "Delete only an owned row; missing, foreign and unassigned IDs all return 404.",
         "operationId": "remove_fund_from_portfolio_api_mutual_funds_portfolio__holding_id__delete",
         "parameters": [
           {

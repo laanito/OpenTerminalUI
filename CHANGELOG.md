@@ -7,6 +7,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 ## [Unreleased]
 
 ### Security
+- Scope mutual-fund holdings to the signed-in owner, preserve unassigned legacy
+  rows behind explicit trusted-host recovery, and prepare valuation responses
+  before committing new holdings. Isolate frontend balance caches and late actions
+  across account changes.
 - Require the current password and an authenticated session for Account password
   changes. Retire unverified public password resets; provide interactive trusted-
   host recovery. Revoke stored refresh tokens atomically with password replacement.
