@@ -19,6 +19,7 @@ COPY backend/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 COPY backend/ ./backend/
+COPY scripts/reset_password.py ./scripts/reset_password.py
 COPY models/ ./models/
 COPY nlp/ ./nlp/
 COPY data/ ./data/

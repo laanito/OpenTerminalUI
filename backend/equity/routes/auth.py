@@ -6,10 +6,11 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from passlib.context import CryptContext
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, SecretStr
 from sqlalchemy.orm import Session
 
 from backend.api.deps import get_db
+from backend.auth.deps import get_current_user
 from backend.auth.jwt import create_access_token, create_refresh_token, decode_token, refresh_expiry_utc
 from backend.models.user import RefreshToken, User, UserRole
 
@@ -35,9 +36,11 @@ class RefreshRequest(BaseModel):
     refresh_token: str
 
 
-class ForgotAccessRequest(BaseModel):
-    email: str
-    new_password: str
+class ChangePasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: SecretStr
+    new_password: SecretStr
 
 
 class UserResponse(BaseModel):
@@ -67,7 +70,11 @@ def _validate_password(password: str) -> None:
     if len(password) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
     # bcrypt only supports up to 72 bytes of input.
-    if len(password.encode("utf-8")) > 72:
+    try:
+        byte_length = len(password.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise HTTPException(status_code=400, detail="Password must be valid UTF-8") from exc
+    if byte_length > 72:
         raise HTTPException(status_code=400, detail="Password must be at most 72 bytes")
 
 
@@ -161,21 +168,60 @@ def refresh(payload: RefreshRequest, db: Session = Depends(get_db)) -> TokenPair
     return _build_token_pair(db, user)
 
 
-@router.post("/forgot-access", status_code=204)
-def forgot_access(payload: ForgotAccessRequest, db: Session = Depends(get_db)) -> None:
-    email = _normalize_email(payload.email)
-    _validate_email(email)
-    _validate_password(payload.new_password)
+@router.post(
+    "/forgot-access",
+    deprecated=True,
+    status_code=410,
+    summary="Unverified password recovery is unavailable",
+    responses={410: {"description": "Recovery retired; no account reads or writes"}},
+)
+def forgot_access() -> None:
+    # Fail closed even for old clients: no body parsing, account lookup or write.
+    raise HTTPException(status_code=410, detail="Self-service password recovery is unavailable. Contact the host administrator.")
 
-    user = db.query(User).filter(User.email == email).first()
-    if not user:
-        # Keep response generic to avoid leaking whether an account exists.
-        return None
 
-    user.hashed_password = pwd_context.hash(payload.new_password)
+@router.post("/change-password", status_code=204, responses={
+    400: {"description": "New password does not meet the password policy"},
+    401: {"description": "A valid access token is required"},
+    403: {"description": "Current password verification failed"},
+    409: {"description": "Another password change invalidated this request"},
+})
+def change_password(
+    payload: ChangePasswordRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """Change only the authenticated account after current-password verification."""
+    current_password = payload.current_password.get_secret_value()
+    new_password = payload.new_password.get_secret_value()
+    stored_hash = current_user.hashed_password
+    try:
+        verified = bool(stored_hash) and len(current_password.encode("utf-8")) <= 72 and pwd_context.verify(current_password, stored_hash)
+    except (ValueError, TypeError):
+        verified = False
+    if not verified:
+        raise HTTPException(status_code=403, detail="Current password is incorrect")
+    _validate_password(new_password)
+
+    replace_password(db, current_user, new_password)
+
+
+def replace_password(db: Session, user: User, new_password: str) -> None:
+    """Transactional mutation shared by verified HTTP changes and trusted-host recovery.
+
+    This is not an HTTP route. Callers must establish authority before calling.
+    """
+    _validate_password(new_password)
+    stored_hash = user.hashed_password
+    # Compare-and-set prevents a stale request overwriting a newer password.
+    changed = db.query(User).filter(User.id == user.id, User.hashed_password == stored_hash).update(
+        {User.hashed_password: pwd_context.hash(new_password)}, synchronize_session=False,
+    )
+    if changed != 1:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Password changed during this request. Sign in again.")
     db.query(RefreshToken).filter(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None)).update(
         {RefreshToken.revoked_at: datetime.now(timezone.utc).replace(tzinfo=None)},
         synchronize_session=False,
     )
     db.commit()
-    return None

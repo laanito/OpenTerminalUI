@@ -31,9 +31,6 @@ it("preserves role registration and automatic sign-in contracts", async () => {
 it("distinguishes an account created before automatic login failed", async () => {
   mocks.login.mockRejectedValueOnce(new Error("Denied")); mount(<RegisterPage />); change("Email", "new@example.test"); change("Password", "password-123"); change("Confirm password", "password-123"); await act(async () => submit()); expect(screen.getByRole("alert")).toHaveTextContent("Account created, but automatic sign-in failed"); expect(screen.getByRole("button", { name: "Account created", exact: true })).toBeDisabled(); expect(screen.getByRole("link", { name: "Access terminal", exact: true })).toHaveAttribute("href", "/login");
 });
-it("retains failed recovery drafts and keeps the existing reset payload", async () => {
-  mocks.post.mockRejectedValueOnce(new Error("Denied")); mount(<ForgotAccessPage />); change("Email", " new@example.test "); change("New password", "password-123"); change("Confirm new password", "password-123"); await act(async () => submit()); expect(screen.getByRole("alert")).toHaveTextContent("Could not reset access"); expect(screen.getByLabelText("New password")).toHaveValue("password-123"); expect(mocks.post).toHaveBeenCalledWith("/auth/forgot-access", { email: "new@example.test", new_password: "password-123" });
-});
-it("cancels recovery navigation when the user leaves its success message", async () => {
-  vi.useFakeTimers(); const view = mount(<ForgotAccessPage />); change("Email", "new@example.test"); change("New password", "password-123"); change("Confirm new password", "password-123"); await act(async () => submit()); expect(screen.getByRole("status")).toHaveTextContent("Request completed"); view.unmount(); await act(async () => vi.advanceTimersByTimeAsync(1000)); expect(mocks.navigate).not.toHaveBeenCalled();
+it("offers administrator recovery without collecting or posting passwords", () => {
+  mount(<ForgotAccessPage />); expect(screen.getByText(/Self-service password recovery is unavailable/)).toBeInTheDocument(); expect(screen.queryByRole("textbox")).not.toBeInTheDocument(); expect(screen.getByRole("link", { name: "Open Account", exact: true })).toHaveAttribute("href", "/account"); expect(mocks.post).not.toHaveBeenCalled();
 });

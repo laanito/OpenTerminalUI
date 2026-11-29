@@ -42,8 +42,8 @@ The [Account/About/auth implementation](ACCOUNT_AUTH_REVIEW.md) brings dedicated
 work to 47 render entries, all 32 primary tools and four shell-menu extras,
 including both About variants and three auth forms. Ordinary menu destinations
 are covered; other direct/secondary/hidden presentation, optional Mosaic and
-broader acceptance remain open. The separately recorded recovery-hardening
-follow-up takes priority over routine remaining-route work.
+broader acceptance remain open. The separate [password security correction](PASSWORD_SECURITY_REVIEW.md)
+is implemented; merge and host acceptance precede routine remaining-route work.
 Initial probes and source hints do not replace the
 populated, keyboard/zoom and maintainer checks below. Hidden compatibility and
 configuration classifications remain unchanged; no new features are added.

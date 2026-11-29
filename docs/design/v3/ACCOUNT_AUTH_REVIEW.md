@@ -1,5 +1,9 @@
 # Account, About and auth: readable identity and honest local state
 
+Post-merge correction: the separate [password security review](PASSWORD_SECURITY_REVIEW.md)
+replaces the unverified recovery flow with current-password verification and
+trusted-host recovery. The original frontend review and captures below are historical.
+
 Continues merged #331. This slice covers `/account`, `/equity/stocks/about`,
 `/fno/about`, `/login`, `/register` and `/forgot-access`. Both About variants are
 reviewed; their shared component does not imply review of other F&O tools.

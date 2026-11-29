@@ -45,8 +45,8 @@ The [Account/About/auth review](ACCOUNT_AUTH_REVIEW.md) adds Account, both About
 variants and the three auth forms. Dedicated work covers 47 render entries, all
 32 primary tools and four shell-menu extras. Ordinary menu destinations are
 covered. Other direct/secondary/hidden presentation, optional Mosaic and wider
-acceptance remain. Prioritize the separately recorded recovery hardening follow-up
-before routine remaining-route work.
+acceptance remain. The separate [password security correction](PASSWORD_SECURITY_REVIEW.md)
+is implemented; merge and host acceptance precede routine remaining-route work.
 The counts and examples below describe the original audit baseline unless stated otherwise.
 The source ledger tracks current entry files; the 39 original browser probes and
 baseline screenshots stay unchanged.
@@ -144,8 +144,8 @@ the [DOM review](DOM_REVIEW.md) follows. The [Backtesting console review](BACKTE
 now covers its main workflow (#330 merged), followed by the
 [direct research review](BACKTESTING_RESEARCH_REVIEW.md) for governance/algorithm/
 optimizer subpages. The [Account/About/auth review](ACCOUNT_AUTH_REVIEW.md) covers
-row 7, including F&O About. Prioritize the separate recovery-hardening follow-up,
-then review the remaining direct/secondary/hidden presentation.
+row 7, including F&O About. The separate [password security correction](PASSWORD_SECURITY_REVIEW.md)
+is implemented, pending merge/host acceptance; then review remaining direct/secondary/hidden presentation.
 
 | Order | Retained area/routes | Acceptance focus |
 |---|---|---|

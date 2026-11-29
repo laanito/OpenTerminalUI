@@ -44,6 +44,8 @@ Portfolio-first frontend overhaul after v2 close-out.
 
 ## Quick Links
 
+- [Password changes and operator recovery](Password-Management.md)
+
 - [Getting Started](Getting-Started)
 - [Features](Features)
 - [Research Workflows](Research-Workflows) — comparisons/SEC checks, dated notes, saved answers and external ingestion

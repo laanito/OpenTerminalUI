@@ -3123,6 +3123,29 @@
         "title": "CentralBanksResponse",
         "type": "object"
       },
+      "ChangePasswordRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "current_password": {
+            "format": "password",
+            "title": "Current Password",
+            "type": "string",
+            "writeOnly": true
+          },
+          "new_password": {
+            "format": "password",
+            "title": "New Password",
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "current_password",
+          "new_password"
+        ],
+        "title": "ChangePasswordRequest",
+        "type": "object"
+      },
       "ChartDrawingCreate": {
         "properties": {
           "coordinates": {
@@ -8592,24 +8615,6 @@
           "rate"
         ],
         "title": "ForexQuote",
-        "type": "object"
-      },
-      "ForgotAccessRequest": {
-        "properties": {
-          "email": {
-            "title": "Email",
-            "type": "string"
-          },
-          "new_password": {
-            "title": "New Password",
-            "type": "string"
-          }
-        },
-        "required": [
-          "email",
-          "new_password"
-        ],
-        "title": "ForgotAccessRequest",
         "type": "object"
       },
       "FrameworkBacktestRequest": {
@@ -26508,14 +26513,15 @@
         }
       }
     },
-    "/api/auth/forgot-access": {
+    "/api/auth/change-password": {
       "post": {
-        "operationId": "forgot_access_api_auth_forgot_access_post",
+        "description": "Change only the authenticated account after current-password verification.",
+        "operationId": "change_password_api_auth_change_password_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ForgotAccessRequest"
+                "$ref": "#/components/schemas/ChangePasswordRequest"
               }
             }
           },
@@ -26524,6 +26530,18 @@
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "400": {
+            "description": "New password does not meet the password policy"
+          },
+          "401": {
+            "description": "A valid access token is required"
+          },
+          "403": {
+            "description": "Current password verification failed"
+          },
+          "409": {
+            "description": "Another password change invalidated this request"
           },
           "422": {
             "content": {
@@ -26536,8 +26554,40 @@
             "description": "Validation Error"
           }
         },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change Password",
+        "tags": [
+          "auth"
+        ],
+        "x-openterminalui-auth": {
+          "permission": "user",
+          "scheme": "bearer"
+        },
+        "x-openterminalui-feature-state": {
+          "auth": "supported"
+        }
+      }
+    },
+    "/api/auth/forgot-access": {
+      "post": {
+        "deprecated": true,
+        "operationId": "forgot_access_api_auth_forgot_access_post",
+        "responses": {
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Recovery retired; no account reads or writes"
+          }
+        },
         "security": [],
-        "summary": "Forgot Access",
+        "summary": "Unverified password recovery is unavailable",
         "tags": [
           "auth"
         ],
