@@ -49,7 +49,10 @@ acceptance remain. The separate [password security correction](PASSWORD_SECURITY
 is merged as #333; host acceptance remains separate. The
 [direct Dashboard/Data Quality review](DIRECT_DASHBOARD_REVIEW.md) brings dedicated
 work to 49 render entries, with menu coverage unchanged. Other direct/F&O/hidden
-routes and broader acceptance remain.
+routes and broader acceptance remain. The
+[Factors/direct Timeline review](DIRECT_RESEARCH_REVIEW.md) adds two more entries
+(51 total), preserving menu coverage. Mutual Funds, calculators and remaining
+F&O/hidden presentation still need review.
 The counts and examples below describe the original audit baseline unless stated otherwise.
 The source ledger tracks current entry files; the 39 original browser probes and
 baseline screenshots stay unchanged.
@@ -160,7 +163,7 @@ adds two direct entries; continue with other direct/F&O/hidden presentation.
 | 5 · implemented | MTA `/equity/mta`; DOM `/equity/dom` | Useful chart/depth space, readable instrument/interval controls, keyboard/zoom and configured versus unavailable markets. Preserve existing route/provider contracts. |
 | 6 · implemented | Backtesting `/backtesting`; direct Model governance, Algorithm framework, Portfolio optimizer | Readable setup and dated run/results, bounded inspection, busy/error/draft states. Include direct subpages without expanding their capabilities or promoting experimental tools. |
 | 7 · implemented | Account, About, Login/Register/Forgot access | Shared auth/account fields, long names, status/error text and keyboard/zoom. No broker/account/security-feature redesign. |
-| 8 · in progress | Remaining secondary/direct and hidden compatibility routes; Dashboard/Data Quality implemented | Confirm visibility classification, readable retained content or configuration/unavailable notices and bookmarks. Do not restore retired product promises. |
+| 8 · in progress | Remaining secondary/direct and hidden compatibility routes; Dashboard/Data Quality and Factors/direct Timeline implemented | Confirm visibility classification, readable retained content or configuration/unavailable notices and bookmarks. Do not restore retired product promises. |
 
 Rows 1–7 cover the 19 unreconciled `PRIMARY_NAV_ITEMS` entries plus Account.
 The complete list of those 19 is: Commodities, Forex, About, Heatmap, Dividends,

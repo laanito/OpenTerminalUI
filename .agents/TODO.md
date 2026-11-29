@@ -22,9 +22,9 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331/#332/#333 are merged. Current v3 slice: direct Dashboard and Data Quality;
-see `docs/design/v3/DIRECT_DASHBOARD_REVIEW.md`. The Account/About/auth and direct
-Backtesting reviews remain recorded in their separate review documents.
+#331–#334 are merged. Current v3 slice: Factors and the direct Intelligence
+Timeline; see `docs/design/v3/DIRECT_RESEARCH_REVIEW.md`. Mutual Funds needs its
+own slice. Earlier direct-route reviews remain recorded separately.
 After merged #322, host feedback exposed mixed-market daily joins failing on
 different session timestamps plus crypto calendar lookups trying .NS/.BO. A
 focused backend correction normalizes UTC date labels, preserves observation
@@ -47,8 +47,9 @@ same 31 tools and three shell-menu extras. Account/About/auth brings this to
 47 render entries, all 32 tools and four shell-menu extras. Ordinary menu
 destinations are covered; other direct/secondary/hidden presentation, optional
 Mosaic and broader acceptance remain open. #333 is merged. The direct Dashboard/
-Data Quality slice brings dedicated work to 49 render entries without changing
-route visibility. Other direct/F&O/hidden routes remain. Provider/calculation repair stays on v5.
+Data Quality slice brought dedicated work to 49 render entries without changing
+route visibility. Factors/direct Timeline brings this to 51; Mutual Funds,
+calculators and other F&O/hidden routes remain. Provider/model repair stays on v5.
 
 Maintainer confirmed #294 merged and working. The v3 release north star is
 **no wasted blank spaces and no unreadable labels**, with the accepted Equity
@@ -2398,6 +2399,11 @@ ordered v1.7 milestone above.
             readable long deal/event text, independent read failures and explicit
             fixed-example admin responses; host acceptance open. Dedicated
             coverage is 49 entries, with menu/visibility classifications unchanged.
+            Factors/direct Timeline implemented next; see
+            `docs/design/v3/DIRECT_RESEARCH_REVIEW.md`. Native signed factor values,
+            keyboard selection, readable exact evidence, scoped reads and Timeline
+            source failures are covered; dedicated coverage is 51 entries. Host
+            acceptance remains open. Mutual Funds needs a separate workflow review.
       - [ ] Broader frontend and maintainer/host acceptance, PR CI and release
             review after retained-page work; keep PostgreSQL/SQLite
             ownership, migration, currency and history safety. No production DB
@@ -2412,6 +2418,18 @@ ordered v1.7 milestone above.
       paper access. Preserve existing integrations. Select transport/SDK and
       implementation slices during v4 discovery, outside the v3 frontend gate.
 - [ ] **v5 — Audit and repair retained feature functionality.**
+      Factor source review: verify native signed score/rank/percentile semantics,
+      requested quintile filtering (the GET route does not accept quintile),
+      underlying universe/fundamentals/price coverage, low-volatility mapping,
+      computation dates, methodological validity and explanation provenance.
+      v3 renders returned fields directly rather than assuming 0–100 percentages.
+      Timeline combines different event/publication timestamps, scheduled future
+      entries and account-wide alert history with symbol reads. Verify market/
+      ownership/limit/window mappings, missing IDs/timestamps, duplicate ordering,
+      malformed/embedded unavailable responses and coverage. Current aggregation
+      has six source buckets, not model signals/validated runs. Transport failure
+      disclosure does not certify successful source completeness or durable news
+      evidence retention. Home/Cockpit's embedded presentation is unchanged.
       Direct Dashboard/Data Quality source review: admin data-quality health and
       backfill endpoints return fixed examples, not measured telemetry or jobs.
       Audit/replace those contracts independently; the v3 UI labels them honestly

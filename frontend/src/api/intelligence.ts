@@ -114,12 +114,15 @@ export async function fetchFnoSignal(symbol: string): Promise<Record<string, unk
   }
 }
 
-export async function fetchIntelligenceTimeline(params: {
-  market?: MarketCode;
-  symbol?: string;
-  symbols?: string[];
-  limit?: number;
-}): Promise<IntelligenceTimelineItem[]> {
+export type TimelineParams = { market?: MarketCode; symbol?: string; symbols?: string[]; limit?: number; signal?: AbortSignal };
+export type TimelineReport = { items: IntelligenceTimelineItem[]; failedSources: string[] };
+
+// Existing embedded widgets retain the array contract and projection.
+export async function fetchIntelligenceTimeline(params: TimelineParams): Promise<IntelligenceTimelineItem[]> {
+  return (await fetchIntelligenceTimelineReport(params)).items;
+}
+
+export async function fetchIntelligenceTimelineReport(params: TimelineParams): Promise<TimelineReport> {
   const limit = params.limit ?? 30;
   const symbol = params.symbol?.trim().toUpperCase();
   const symbols = Array.from(new Set([symbol, ...(params.symbols ?? [])].filter(Boolean).map((item) => item!.trim().toUpperCase()))).slice(0, 12);
@@ -132,39 +135,39 @@ export async function fetchIntelligenceTimeline(params: {
   const calls: Array<Promise<{ bucket: string; rows: RawRow[] }>> = [
     api
       .get(primarySymbol ? `/news/by-ticker/${encodeURIComponent(primarySymbol)}` : "/news/latest", {
-        params: { limit: Math.min(limit, 40), market },
+        signal: params.signal, params: { limit: Math.min(limit, 40), market },
       })
       .then((res) => ({ bucket: "news", rows: asArray(res.data, ["items", "results", "news"]) })),
-    api.get("/alerts/history", { params: { page: 1, page_size: Math.min(limit, 40) } }).then((res) => ({
+    api.get("/alerts/history", { signal: params.signal, params: { page: 1, page_size: Math.min(limit, 40) } }).then((res) => ({
       bucket: "alert",
       rows: asArray(res.data, ["history", "items", "alerts"]),
     })),
     primarySymbol
-      ? api.get(`/events/${encodeURIComponent(primarySymbol)}/upcoming`, { params: { days: 45 } }).then((res) => ({
+      ? api.get(`/events/${encodeURIComponent(primarySymbol)}/upcoming`, { signal: params.signal, params: { days: 45 } }).then((res) => ({
           bucket: "event",
           rows: asArray(res.data, ["items", "events"]),
         }))
       : Promise.resolve({ bucket: "event", rows: [] }),
     primarySymbol
-      ? api.get(`/earnings/${encodeURIComponent(primarySymbol)}/next`).then((res) => ({
+      ? api.get(`/earnings/${encodeURIComponent(primarySymbol)}/next`, { signal: params.signal }).then((res) => ({
           bucket: "earnings",
           rows: asArray(res.data, ["items", "earnings"]).concat(res.data?.item ? [res.data.item as RawRow] : []),
         }))
-      : api.get("/earnings/calendar", { params: { from_date: fromDate, to_date: toDate, symbols } }).then((res) => ({
+      : api.get("/earnings/calendar", { signal: params.signal, params: { from_date: fromDate, to_date: toDate, symbols } }).then((res) => ({
           bucket: "earnings",
           rows: asArray(res.data, ["items", "earnings"]),
         })),
     primarySymbol
-      ? api.get(`/insider/stock/${encodeURIComponent(primarySymbol)}`, { params: { days: 180 } }).then((res) => ({
+      ? api.get(`/insider/stock/${encodeURIComponent(primarySymbol)}`, { signal: params.signal, params: { days: 180 } }).then((res) => ({
           bucket: "insider",
           rows: asArray(res.data, ["trades", "items"]),
         }))
-      : api.get("/insider/recent", { params: { days: 30, limit: Math.min(limit, 40) } }).then((res) => ({
+      : api.get("/insider/recent", { signal: params.signal, params: { days: 30, limit: Math.min(limit, 40) } }).then((res) => ({
           bucket: "insider",
           rows: asArray(res.data, ["trades", "items"]),
         })),
     primarySymbol
-      ? api.get(`/stocks/${encodeURIComponent(primarySymbol)}/corporate-actions`).then((res) => ({
+      ? api.get(`/stocks/${encodeURIComponent(primarySymbol)}/corporate-actions`, { signal: params.signal }).then((res) => ({
           bucket: "corporate_action",
           rows: asArray(res.data, ["items", "actions", "corporate_actions", "results"]),
         }))
@@ -214,5 +217,6 @@ export async function fetchIntelligenceTimeline(params: {
     });
   }
 
-  return sortTimeline(items).slice(0, limit);
+  const sources = ["News", "Alerts", "Events", "Earnings", "Insider activity", "Corporate actions"];
+  return { items: sortTimeline(items).slice(0, limit), failedSources: settled.flatMap((result, index) => result.status === "rejected" ? [sources[index]] : []) };
 }

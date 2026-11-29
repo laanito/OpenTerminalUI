@@ -291,20 +291,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": null,
-      "source_hints": [
-        {
-          "line": 86,
-          "text": "<table className=\"min-w-full text-[11px]\">"
-        },
-        {
-          "line": 102,
-          "text": "{factorChips(row).slice(0, 4).map((chip) => <span key={`${row.symbol}-${chip}`} className=\"rounded border border-terminal-border px-1 py-0.5 text-[10px] text-terminal-muted\">{chip}"
-        },
-        {
-          "line": 126,
-          "text": "{factorChips(activeIdea, activeFactors).map((chip) => <span key={chip} className=\"rounded border border-terminal-accent/50 bg-terminal-accent/10 px-2 py-0.5 text-[10px] text-termin"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/equity/intelligence-timeline",

@@ -66,7 +66,10 @@ and wider acceptance remain. The separate [password security correction](PASSWOR
 is merged as #333; host acceptance remains separate. The
 [direct Dashboard/Data Quality review](DIRECT_DASHBOARD_REVIEW.md) brings dedicated
 work to 49 render entries, with menu coverage unchanged. Other direct/F&O/hidden
-routes and broader acceptance remain.
+routes and broader acceptance remain. The
+[Factors/direct Timeline review](DIRECT_RESEARCH_REVIEW.md) adds two more entries
+(51 total), preserving menu coverage. Mutual Funds, calculators and remaining
+F&O/hidden presentation still need review.
 Broader populated/keyboard/zoom and maintainer acceptance
 remain open; the icon-rail pass does not cover the entire tool menu.
 See [current scope](SCOPE.md); do not propose release prep merely because

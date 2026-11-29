@@ -1065,7 +1065,10 @@ broader host acceptance remain. The separate [password security correction](Pass
 is merged as #333; host acceptance remains separate. The
 [Dashboard/Data Quality review](../design/v3/DIRECT_DASHBOARD_REVIEW.md) adds two
 direct routes, bringing dedicated work to 49 entries with menu coverage unchanged.
-Other direct/F&O/hidden routes and broader acceptance remain.
+Other direct/F&O/hidden routes and broader acceptance remain. The
+[Factors/direct Timeline review](../design/v3/DIRECT_RESEARCH_REVIEW.md) brings
+dedicated work to 51 entries, preserving menu coverage. Mutual Funds, calculators,
+remaining F&O/hidden presentation and broader acceptance are still open.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2077,6 +2080,16 @@ Real but unscheduled; pull into a milestone when it fits.
   Monte Carlo is unseeded. Compare's legacy request omits timeframe. Audit
   lookahead, date alignment and mathematical validity independently of this
   frontend review; no live provider/model or execution certification is implied.
+  Factors require independent verification of signed score/rank/percentile
+  semantics, universe/fundamentals/price coverage, dates and explanation provenance.
+  The GET ideas route does not declare the frontend request's quintile parameter;
+  verify filtering before claiming top-quintile selection. v3 shows native signed
+  values instead of a 0–100 radar/percentage interpretation. Timeline combines
+  scheduled and publication timestamps, account-wide alerts and symbol reads;
+  verify market/ownership/date-window mappings, IDs, duplication, malformed or
+  embedded unavailable responses and source completeness. Its six current source
+  buckets do not include model signals or validated runs. Read-failure disclosure
+  is separate from durable news evidence or live integration acceptance.
   Direct Dashboard/Data Quality also need service verification: admin health and
   backfill return fixed examples, not measured telemetry or jobs. The v3 UI labels
   them explicitly; no re-sync controls are introduced. Legacy reports/events has

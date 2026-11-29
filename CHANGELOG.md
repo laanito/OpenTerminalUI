@@ -13,6 +13,9 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Factors and direct Intelligence Timeline readability** — preserve native signed
+  scores and exact missing values, add keyboard idea selection and clear scoped
+  failures. Show full Timeline sources/dates with explicit partial-source coverage.
 - **Direct Dashboard and Data Quality readability** — show returned index values,
   readable report text and independent read failures. Label fixed admin responses
   as examples, with explicit access/retry states and readable task progress.
