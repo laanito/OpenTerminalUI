@@ -1,5 +1,26 @@
 # External-agent project context
 
+#334 is merged. Current v3 slice: Factors and the direct Intelligence Timeline.
+Factor ideas/details use returned native fields and signed scores, exact missing/
+zero values, readable keyboard selection and scoped error states; the old
+0–100 radar/percentage display and inferred ranking explanations are removed.
+Direct Timeline has labelled applied scope, full dated sources and partial/all-
+source failure states. Its shared adapter retains the existing embedded array
+contract; Home/Cockpit presentation is unchanged. No backend/provider/model,
+schema, dependency, permission or navigation expansion. Dedicated work covers
+51 render entries, all 32 primary tools and four shell-menu extras. Mutual Funds
+needs its own slice; calculators, remaining F&O/hidden routes, optional Mosaic
+and broader host acceptance remain open. No release prep. See
+`docs/design/v3/DIRECT_RESEARCH_REVIEW.md`. Earlier handoffs are historical.
+Validation: all 1,016 frontend tests / 165 files, build and 263 installed-Chrome
+smoke journeys pass. After final tooltip/date refinements, ten affected unit cases,
+production rebuild and eleven affected browser journeys pass again, including
+tooltip contrast ≥4.5:1. API-reference, surface, production-mock, source, review-
+link/JSON and whitespace guards pass. Eighteen synthetic captures cover long
+content, scoped states and native zoom. No live provider/model/private corpus,
+production DB/deployment or account writes. Backend routes/models unchanged;
+unrelated backend tests not rerun. User-owned dirt remains untouched.
+
 #333 is merged; the verified password-change fix is no longer awaiting merge.
 Host acceptance remains separate. Current v3 slice: the direct Dashboard and
 Data Quality routes, preserving their visibility and existing GET contracts.

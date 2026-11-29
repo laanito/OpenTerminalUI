@@ -7,12 +7,18 @@ export type FactorScores = {
   momentum?: number;
   quality?: number;
   low_vol?: number;
+  low_volatility?: number;
+  rank?: number;
+  percentile?: number;
   composite?: number;
 };
 
 export type StockIdea = {
   symbol: string;
   name?: string;
+  company_name?: string;
+  as_of?: string;
+  scores?: FactorScores;
   market?: string;
   sector?: string;
   rank?: number;
@@ -30,6 +36,7 @@ export type FactorIdeaResponse = {
 
 export type SymbolFactorResponse = {
   symbol: string;
+  as_of?: string;
   market?: string;
   sector?: string;
   scores?: FactorScores;

@@ -25,7 +25,7 @@ Direct entry-file hints identify small text, truncation, fixed widths or dense g
 | `/equity/rs` | [RelativeStrengthPage](../../../frontend/src/pages/RelativeStrengthPage.tsx) | Hidden compatibility | 1 |
 | `/equity/data-quality` | [DataQualityDashboard](../../../frontend/src/pages/DataQualityDashboard.tsx) | Other direct | 0 |
 | `/equity/screener` | [ScreenerPage](../../../frontend/src/pages/Screener.tsx) | supported | 0 |
-| `/equity/factors` | [FactorDashboardPage](../../../frontend/src/pages/FactorDashboard.tsx) | Other direct | 3 |
+| `/equity/factors` | [FactorDashboardPage](../../../frontend/src/pages/FactorDashboard.tsx) | Other direct | 0 |
 | `/equity/intelligence-timeline` | [IntelligenceTimelinePage](../../../frontend/src/pages/IntelligenceTimelinePage.tsx) | Other direct | 0 |
 | `/equity/portfolio` | [PortfolioPage](../../../frontend/src/pages/Portfolio.tsx) | supported | 11 |
 | `/equity/portfolio/lab` | [PortfolioLabPage](../../../frontend/src/pages/PortfolioLab.tsx) | Hidden compatibility | 2 |
