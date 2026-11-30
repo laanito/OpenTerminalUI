@@ -1,5 +1,24 @@
 # External-agent project context
 
+#345 is merged; Futures' NSE/NFO-only implementation is explicitly on v5.
+Current v3 slice: Strategy Builder. Readable labelled leg cards retain decimal/
+blank/zero inputs and expose the legacy 50-unit default. Presets and unscoped
+queued legs require explicit review; no automatic queue consumption/calculation.
+Payoffs capture submitted inputs and native scope, clear on edit/scope changes
+and reject late/malformed/mismatched runs. Drafts survive failures/scope changes.
+Exact samples remain inspectable; sampled bounds and multiplier assumptions are
+qualified. Backend/formulas/schema/provider/dependency/permissions are unchanged.
+Coverage reaches 62 render entries; Flow, 17 hidden entries, optional Mosaic and
+broader acceptance remain. No release prep. See `docs/design/v3/FNO_STRATEGY_REVIEW.md`.
+v5 must verify preset lot sizes/missing premiums, sampled grid/tails/breakevens,
+strategy naming, currency/multiplier/ratio conventions and queued-leg identity.
+All 1,147 frontend tests / 178 files, build and fifteen affected/adjacent CI-mode
+Chrome journeys pass; the final native-zoom capture framing passes separately.
+API/surface/mock/source, local Markdown-link/JSON and whitespace guards pass.
+Ten synthetic captures accompany the review. User-owned dirt stays
+untouched. No production/provider access; broad browser execution stays in CI.
+Earlier handoffs below are historical.
+
 #344 is merged. Maintainer confirms Futures is still hardcoded to NSE/NFO.
 This is an explicit v5 functionality/provider repair item: replace hardwired
 market assumptions with verified US/EU futures routing, contract identity,
