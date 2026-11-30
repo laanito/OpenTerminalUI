@@ -1,5 +1,17 @@
 # Current project state and backlog
 
+- [ ] **v5 — rebuild PCR for explicit US/EU provider coverage.** #341 is merged;
+      maintainer feedback identifies a backend/data gap beyond its UI. US basket/
+      adapter code exists, but non-US chains fall through to NSE; Europe needs
+      explicit options routing/provider identity. The attempted FMP options path
+      contradicts its official FAQ; do not count it as working coverage or suggest
+      upgrading FMP for options. Audit the yfinance path and evaluate provider/
+      entitlement samples (Tradier US; IBKR with non-US caveats; venue-specific
+      Euronext/Eurex EOD candidates). Define OI/volume PCR, expiry/strike/universe
+      scope, completeness and dates, then rebuild durable attributable history
+      with additive migrations and legacy preservation. No provider purchase or
+      runtime implementation in v3. See `docs/design/v5/PCR_US_EU_REBUILD.md`.
+
 - [x] **Mutual-fund holding isolation merged as #337; host acceptance open.**
       Explicit authenticated CRUD binds/filter owners; admins do
       not bypass isolation. Additive nullable migration 0024 preserves unassigned

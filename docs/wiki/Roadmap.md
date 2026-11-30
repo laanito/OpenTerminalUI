@@ -171,6 +171,15 @@ or expansion of endpoint permissions is part of v3.
 
 ### v5 direction: make the retained application work
 
+Maintainer feedback after merged #341 makes the
+[US/EU PCR provider rebuild](../design/v5/PCR_US_EU_REBUILD.md) an explicit v5
+workstream. A US basket/adapter exists, but non-US derivatives still route through
+NSE and no EU options provider is wired. Provider selection, ratio/contract scope
+and trustworthy history need rebuilding; this is not satisfied by the v3 UI pass.
+The attempted FMP options path conflicts with its current official FAQ. Candidate
+providers and their unverified access/granularity limits are recorded in that plan.
+No v3 gate or v4 MCP implementation is added.
+
 Inventory supported workflows and verify frontend → API → service/provider →
 persistence → displayed outcome, including configured real-provider checks where
 appropriate. Start from the recorded Workstation and other legacy gaps; distinguish
@@ -2115,6 +2124,11 @@ Real but unscheduled; pull into a milestone when it fits.
   boundaries, expiry/time units, dividend/rate assumptions, implied-volatility
   convergence/no-arbitrage bounds and contract/currency scaling. v3 labels the
   current annual theta and full-decimal-unit vega/rho; it does not certify models.
+  The [dedicated US/EU PCR rebuild](../design/v5/PCR_US_EU_REBUILD.md) records
+  the maintainer’s #341 follow-up, current routing defects and a source-backed
+  provider shortlist. Replace non-US-to-NSE fallback with explicit capabilities,
+  audit the unsupported FMP attempt and validate venue/expiry/strike completeness
+  before claiming US/EU coverage.
   PCR/heatmap follow-up: basket responses omit per-row time/expiry/degraded
   metadata and normalize errors into zeros. PCR current can fall back to latest
   snapshots/neutral zeros; zero denominators become zero ratios. History has no
