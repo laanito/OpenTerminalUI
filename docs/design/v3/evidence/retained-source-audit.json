@@ -988,72 +988,8 @@
       "hidden_compatibility_reason": null,
       "source_hints": [
         {
-          "line": 135,
-          "text": "<div className=\"text-[10px] uppercase tracking-wide text-terminal-muted\">Total Premium</div>"
-        },
-        {
-          "line": 139,
-          "text": "<div className=\"flex items-center justify-between text-[10px] uppercase tracking-wide text-terminal-muted\">"
-        },
-        {
-          "line": 149,
-          "text": "<div className=\"text-[10px] uppercase tracking-wide text-terminal-muted\">Most Active</div>"
-        },
-        {
-          "line": 156,
-          "text": "<div className=\"text-[10px] uppercase tracking-wide text-terminal-muted\">Flow Count</div>"
-        },
-        {
-          "line": 164,
-          "text": "<label className=\"text-[11px]\">"
-        },
-        {
-          "line": 174,
-          "text": "<div className=\"text-[11px]\">"
-        },
-        {
-          "line": 193,
-          "text": "<label className=\"text-[11px]\">"
-        },
-        {
-          "line": 208,
-          "text": "<label className=\"text-[11px]\">"
-        },
-        {
-          "line": 231,
-          "text": "<label className=\"text-[11px]\">"
-        },
-        {
-          "line": 290,
-          "text": "<div className=\"mb-1 flex items-center justify-between text-[10px] text-terminal-muted\">"
-        },
-        {
-          "line": 311,
-          "text": "<div className=\"mb-2 text-[10px] uppercase tracking-wide text-terminal-muted\">Option Chain Context</div>"
-        },
-        {
-          "line": 314,
-          "text": "<div className=\"text-[10px] uppercase tracking-wide text-terminal-muted\">Spot / ATM</div>"
-        },
-        {
-          "line": 320,
-          "text": "<div className=\"text-[10px] uppercase tracking-wide text-terminal-muted\">PCR</div>"
-        },
-        {
-          "line": 326,
-          "text": "<div className=\"text-[10px] uppercase tracking-wide text-terminal-muted\">Call Leg</div>"
-        },
-        {
-          "line": 332,
-          "text": "<div className=\"text-[10px] uppercase tracking-wide text-terminal-muted\">Put Leg</div>"
-        },
-        {
-          "line": 340,
-          "text": "<div className=\"mb-2 text-[10px] uppercase tracking-wide text-terminal-muted\">Signal Read</div>"
-        },
-        {
-          "line": 384,
-          "text": "className={`rounded border px-2 py-1 text-[11px] ${chartWindow === window ? \"border-terminal-accent text-terminal-accent\" : \"border-terminal-border text-terminal-muted\"}`}"
+          "line": 50,
+          "text": "<div className=\"grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-5\">"
         }
       ]
     },

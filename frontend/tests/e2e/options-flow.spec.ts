@@ -1,191 +1,47 @@
-import { expect, test } from "@playwright/test";
-
-function makeJwt(payload: Record<string, unknown>): string {
-  const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  return `x.${encoded}.y`;
-}
-
-test("options flow page renders summary, filters, heat bars, and row expansion", async ({ page }) => {
-  const accessToken = makeJwt({
-    sub: "e2e-user",
-    email: "e2e@example.com",
-    role: "trader",
-    exp: Math.floor(Date.now() / 1000) + 3600,
-  });
-  const refreshToken = makeJwt({ exp: Math.floor(Date.now() / 1000) + 7200 });
-  await page.addInitScript(
-    ([at, rt]) => {
-      localStorage.setItem("ot-access-token", at);
-      localStorage.setItem("ot-refresh-token", rt);
-    },
-    [accessToken, refreshToken],
-  );
-
-  const unusual = {
-    count: 3,
-    flows: [
-      {
-        timestamp: "2026-04-05T10:30:00+00:00",
-        symbol: "NIFTY",
-        expiry: "2026-04-30",
-        strike: 22500,
-        option_type: "CE",
-        volume: 25000,
-        avg_volume: 8200,
-        volume_ratio: 3.05,
-        oi: 150000,
-        oi_change: 4800,
-        premium_value: 412500000,
-        implied_vol: 18.4,
-        sentiment: "bullish",
-        heat_score: 82.4,
-        spot_price: 22495,
-        chain_context: {
-          atm_strike: 22500,
-          pcr_oi: 1.08,
-          pcr_volume: 0.94,
-          strike_row: {
-            strike_price: 22500,
-            ce: { oi: 150000, oi_change: 4800, volume: 25000, iv: 18.4, ltp: 165, bid: 164, ask: 166, greeks: { delta: 0.5, gamma: 0.1, theta: -0.1, vega: 0.2, rho: 0.1 } },
-            pe: { oi: 142000, oi_change: 2100, volume: 9000, iv: 19.8, ltp: 152, bid: 151, ask: 153, greeks: { delta: -0.5, gamma: 0.1, theta: -0.1, vega: 0.2, rho: -0.1 } },
-          },
-        },
-      },
-      {
-        timestamp: "2026-04-05T10:20:00+00:00",
-        symbol: "NIFTY",
-        expiry: "2026-04-30",
-        strike: 22400,
-        option_type: "PE",
-        volume: 23000,
-        avg_volume: 7600,
-        volume_ratio: 3.02,
-        oi: 132000,
-        oi_change: 5100,
-        premium_value: 368000000,
-        implied_vol: 20.1,
-        sentiment: "bearish",
-        heat_score: 79.2,
-        spot_price: 22495,
-        chain_context: {
-          atm_strike: 22500,
-          pcr_oi: 1.08,
-          pcr_volume: 0.94,
-          strike_row: {
-            strike_price: 22400,
-            ce: { oi: 118000, oi_change: 1900, volume: 7000, iv: 17.1, ltp: 201, bid: 200, ask: 202, greeks: { delta: 0.6, gamma: 0.1, theta: -0.1, vega: 0.2, rho: 0.1 } },
-            pe: { oi: 132000, oi_change: 5100, volume: 23000, iv: 20.1, ltp: 160, bid: 159, ask: 161, greeks: { delta: -0.4, gamma: 0.1, theta: -0.1, vega: 0.2, rho: -0.1 } },
-          },
-        },
-      },
-      {
-        timestamp: "2026-04-05T10:10:00+00:00",
-        symbol: "BANKNIFTY",
-        expiry: "2026-05-07",
-        strike: 48500,
-        option_type: "CE",
-        volume: 14000,
-        avg_volume: 5200,
-        volume_ratio: 2.69,
-        oi: 104000,
-        oi_change: 3100,
-        premium_value: 289000000,
-        implied_vol: 16.2,
-        sentiment: "bullish",
-        heat_score: 71.3,
-        spot_price: 48420,
-        chain_context: {
-          atm_strike: 48500,
-          pcr_oi: 0.92,
-          pcr_volume: 0.88,
-          strike_row: {
-            strike_price: 48500,
-            ce: { oi: 104000, oi_change: 3100, volume: 14000, iv: 16.2, ltp: 206.4, bid: 206, ask: 207, greeks: { delta: 0.5, gamma: 0.1, theta: -0.1, vega: 0.2, rho: 0.1 } },
-            pe: { oi: 97000, oi_change: 1800, volume: 8000, iv: 17.4, ltp: 188.2, bid: 188, ask: 189, greeks: { delta: -0.5, gamma: 0.1, theta: -0.1, vega: 0.2, rho: -0.1 } },
-          },
-        },
-      },
-    ],
-  };
-
-  const summary1d = {
-    total_premium: 1069500000,
-    bullish_premium: 701500000,
-    bearish_premium: 368000000,
-    bullish_pct: 65.59,
-    bearish_pct: 34.41,
-    top_symbols: [
-      { symbol: "NIFTY", premium: 780500000, flow_count: 2 },
-      { symbol: "BANKNIFTY", premium: 289000000, flow_count: 1 },
-    ],
-    premium_by_hour: [
-      { hour: "2026-04-05T09:00:00+00:00", bullish: 120000000, bearish: 64000000 },
-      { hour: "2026-04-05T10:00:00+00:00", bullish: 581500000, bearish: 304000000 },
-    ],
-  };
-
-  const summary5d = {
-    ...summary1d,
-    premium_by_hour: [
-      { hour: "2026-04-01T09:00:00+00:00", bullish: 145000000, bearish: 55000000 },
-      { hour: "2026-04-02T09:00:00+00:00", bullish: 182000000, bearish: 74000000 },
-      { hour: "2026-04-03T09:00:00+00:00", bullish: 210000000, bearish: 96000000 },
-      { hour: "2026-04-04T09:00:00+00:00", bullish: 250000000, bearish: 101000000 },
-      { hour: "2026-04-05T09:00:00+00:00", bullish: 281500000, bearish: 118000000 },
-    ],
-  };
-
-  await page.context().route(new RegExp(String.raw`http://127\.0\.0\.1:\d+/api/(?:fno/chain/[^/]+/expiries|fno/flow/unusual|fno/flow/summary)(?:\?.*)?$`), async (route) => {
-    const url = new URL(route.request().url());
-    const pathname = url.pathname;
-
-    if (pathname.includes("/fno/chain/") && pathname.endsWith("/expiries")) {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ symbol: "NIFTY", expiries: ["2026-04-30", "2026-05-07"] }),
-      });
-      return;
-    }
-
-    if (pathname === "/api/fno/flow/unusual") {
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(unusual) });
-      return;
-    }
-
-    if (pathname === "/api/fno/flow/summary") {
-      const period = url.searchParams.get("period");
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(period === "5d" ? summary5d : summary1d),
-      });
-      return;
-    }
-
-    await route.fallback();
-  });
-
-  await page.goto("/fno/flow");
-
-  const demoButton = page.getByRole("button", { name: />\s*DEMO ACCESS/i });
-  if (await demoButton.isVisible().catch(() => false)) {
-    await demoButton.click();
-    await page.goto("/fno/flow");
+import { expect, test, type Page } from "@playwright/test";
+import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+const expiry = "2026-12-18", serviceLabel = "A full returned service classification with no inferred intent";
+async function fixture(page: Page) {
+ const state = { tape: "valid", summary: "valid", requests: [] as string[] };
+ await page.context().routeWebSocket("**/*", s => s.close());
+ await page.context().route("**/api/**", async route => {
+  const u = new URL(route.request().url()), p = u.pathname;
+  if (route.request().method() !== "GET") return route.fulfill({ status: 405, json: {} });
+  if (p.endsWith("/notifications/unread-count")) return route.fulfill({ json: { count: 0 } });
+  if (p.endsWith("/expiries")) return route.fulfill({ json: { expiries: [expiry, "2027-01-15"] } });
+  if (p.endsWith("/flow/unusual")) {
+   state.requests.push(p + u.search);
+   if (state.tape === "failed") return route.fulfill({ status: 503, json: { detail: "PRIVATE_DETAILS" } });
+   const base = { symbol: "SPY", expiry, option_type: "CE", strike: 450.125678, timestamp: "2026-12-01T10:00:00Z", volume: 0, avg_volume: 0, volume_ratio: 0, oi: 0, oi_change: 0, premium_value: 1234567.123456, implied_vol: 0, heat_score: 0, sentiment: serviceLabel, spot_price: 0, chain_context: { atm_strike: 0, pcr_oi: 0, pcr_volume: null, strike_row: { ce: { volume: 0, oi: 0 }, pe: null } } };
+   const selected = u.searchParams.get("symbol"), flows = state.tape === "empty" ? [] : Array.from({ length: 15 }, (_, i) => ({ ...base, symbol: state.tape === "mismatch" ? "OTHER" : selected || (i === 0 ? "SPY" : i === 1 ? "QQQ" : `SYMBOL_${i}`), option_type: i % 2 ? "PE" : "CE", expiry: i % 2 ? "2027-01-15" : expiry, timestamp: i ? `2026-11-${String(30 - i).padStart(2, "0")}T10:00:00Z` : base.timestamp, heat_score: i ? 125.125678 : 0 }));
+   return route.fulfill({ json: { flows: state.tape === "malformed" ? null : flows, count: flows.length } });
   }
-
-  await expect(page.getByText("Options Flow", { exact: true })).toBeVisible();
-  await expect(page.getByText("Total Premium")).toBeVisible();
-  await expect(page.getByText("$1069.50M", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Calls" })).toBeVisible();
-  await expect(page.locator("[data-testid='flow-row']")).toHaveCount(3);
-
-  await page.getByRole("button", { name: "Calls" }).click();
-  await expect(page.locator("[data-testid='flow-row']")).toHaveCount(2);
-
-  await expect(page.locator("[data-testid='heat-score-bar']")).toHaveCount(2);
-
-  await page.locator("[data-testid='flow-row']").first().click();
-  await expect(page.getByText("Option Chain Context")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Open Full Chain" })).toBeVisible();
+  if (p.endsWith("/flow/summary")) {
+   state.requests.push(p + u.search);
+   if (state.summary === "failed") return route.fulfill({ status: 503, json: {} });
+   return route.fulfill({ json: state.summary === "partial" ? {} : { total_premium: 0, bullish_premium: 0, bearish_premium: null, bullish_pct: 0, bearish_pct: null, flow_count: 0, premium_by_hour: [{ hour: "2026-12-01T10:00:00Z", bullish: 0, bearish: null }, { hour: "2026-12-01T11:00:00Z", bullish: 10.125678, bearish: 0 }], top_symbols: [{ symbol: "A_FULL_RETURNED_SYMBOL_LABEL", premium: 0, flow_count: 0 }] } });
+  }
+  return route.fulfill({ json: { items: [], data: [], results: [], alerts: [] } });
+ }); return state;
+}
+async function bounded(page: Page) {
+ const main = page.getByRole("main", { name: "F&O Flow workspace", exact: true }); expect(await main.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+ expect(await main.evaluate(el => [...el.querySelectorAll("button, select, input, summary")].filter(n => n.getClientRects().length && !n.closest("table")).filter(n => { for (let p = n.parentElement; p; p = p.parentElement) if (p instanceof HTMLDetailsElement && !p.open && !p.querySelector("summary")?.contains(n)) return false; return true; }).flatMap(n => { const r = n.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 ? [n.textContent] : []; }))).toEqual([]);
+}
+for (const width of [1440, 1024, 390]) test(`@smoke Options Flow readable native records, keyboard context and independent model summary at ${width}px`, async ({ page }, info) => {
+ await page.setViewportSize({ width, height: 1000 }); const state = await fixture(page), errors: string[] = []; page.on("pageerror", e => errors.push(e.message)); await page.goto("/fno/flow?symbol=SPY"); const main = page.getByRole("main", { name: "F&O Flow workspace", exact: true }), table = main.getByRole("region", { name: "Scrollable flow records", exact: true }); await expect(table.getByRole("row")).toHaveCount(16); await expect(table.getByRole("columnheader", { name: "Model premium · native", exact: true })).toHaveCSS("font-size", "14px"); await bounded(page); await page.screenshot({ path: info.outputPath("flow-records.png"), fullPage: true, animations: "disabled" });
+ const inspect = table.getByRole("button", { name: "Inspect record 1 SPY", exact: true }); await expect(inspect).toBeVisible(); expect((await inspect.boundingBox())!.height).toBeLessThan(60); await inspect.focus(); await page.keyboard.press("Enter"); const detail = main.getByRole("region", { name: "Selected flow record", exact: true }); await expect(detail).toBeFocused(); await expect(detail.getByText("Put/call OI ratio", { exact: true }).locator("..")).toContainText("0"); await expect(detail.getByText("Put volume", { exact: true }).locator("..")).toContainText("Not supplied"); await expect(detail.getByRole("link", { name: "Open symbol in option chain", exact: true })).toHaveAttribute("href", "/fno?symbol=SPY"); await bounded(page); if (width === 1440 || width === 390) await page.screenshot({ path: info.outputPath("flow-context.png"), fullPage: true, animations: "disabled" }); await detail.getByRole("button", { name: "Close record", exact: true }).click(); await expect(inspect).toBeFocused();
+ await main.getByRole("combobox", { name: "Option side · local", exact: true }).selectOption("PE"); await expect(table.getByRole("row")).toHaveCount(8); await main.getByRole("combobox", { name: "Expiry · local", exact: true }).selectOption(expiry); await expect(main.getByText("No readable returned records match the local side/expiry filters.", { exact: true })).toBeVisible(); expect(state.requests.filter(p => p.includes("/unusual"))).toHaveLength(1); await main.getByRole("combobox", { name: "Option side · local", exact: true }).selectOption("ALL"); await main.getByRole("combobox", { name: "Expiry · local", exact: true }).selectOption("ALL");
+ await main.getByRole("textbox", { name: "Tape symbol · optional", exact: true }).fill("SPY"); await main.getByRole("spinbutton", { name: "Minimum model premium", exact: true }).fill("0.125678"); await expect(main.getByText(/Unapplied symbol\/minimum edits/)).toBeVisible(); expect(state.requests.filter(p => p.includes("/unusual"))).toHaveLength(1); await main.getByRole("button", { name: "Apply tape scope", exact: true }).click(); await expect.poll(() => state.requests.filter(p => p.includes("/unusual")).length).toBe(2); await expect(table.getByRole("row")).toHaveCount(16); expect(state.requests.find(p => p.includes("symbol=SPY"))).toContain("min_premium=0.125678"); expect(state.requests.filter(p => p.includes("/summary"))).toHaveLength(1);
+ await main.getByText("Independent modeled basket summary", { selector: "summary", exact: true }).click(); const summary = main.getByRole("region", { name: "Returned model summary", exact: true }); await expect(summary).toBeVisible(); await expect(summary.getByText("Total model premium · native", { exact: true }).locator("..")).toContainText("0"); await expect(summary.getByText("Put-side label share · %", { exact: true }).locator("..")).toContainText("Not supplied"); await main.getByRole("combobox", { name: "Model aggregation period", exact: true }).selectOption("5d"); await expect.poll(() => state.requests.some(p => p.includes("period=5d"))).toBe(true); await expect(summary.locator('svg.recharts-surface[role="application"]')).toBeVisible(); await summary.scrollIntoViewIfNeeded(); await bounded(page); await page.screenshot({ path: info.outputPath("flow-summary.png"), fullPage: true, animations: "disabled" }); await summary.getByText("Exact model bins and ranked symbols", { selector: "summary", exact: true }).click(); await expect(summary.getByRole("region", { name: "Ranked flow symbols", exact: true })).toContainText("A_FULL_RETURNED_SYMBOL_LABEL"); await expect(summary.getByRole("region", { name: "Exact flow model bins", exact: true })).toContainText("10.125678"); expect(errors).toEqual([]);
+});
+test("@smoke Options Flow clears independently failed records and summary without losing drafts", async ({ page }, info) => {
+ const state = await fixture(page); await page.goto("/fno/flow?symbol=SPY"); const main = page.getByRole("main", { name: "F&O Flow workspace", exact: true }); await main.getByRole("button", { name: "Inspect record 1 SPY", exact: true }).click(); await main.getByText("Independent modeled basket summary", { selector: "summary", exact: true }).click(); await expect(main.getByRole("region", { name: "Returned model summary", exact: true })).toBeVisible(); state.tape = "failed"; await main.getByRole("button", { name: "Refresh activity", exact: true }).click(); await expect(main.getByText(/Activity retrieval failed/)).toBeVisible(); await expect(main.getByRole("region", { name: "Scrollable flow records", exact: true })).toHaveCount(0); await expect(main.getByRole("region", { name: "Selected flow record", exact: true })).toHaveCount(0); await expect(main.getByRole("region", { name: "Returned model summary", exact: true })).toBeVisible(); await page.screenshot({ path: info.outputPath("flow-failed.png"), fullPage: true, animations: "disabled" }); state.tape = "empty"; await main.getByRole("button", { name: "Refresh activity", exact: true }).click(); await expect(main.getByText("No derived activity records returned for this applied scope.", { exact: true })).toBeVisible(); state.tape = "malformed"; await main.getByRole("button", { name: "Refresh activity", exact: true }).click(); await expect(main.getByText(/Activity retrieval failed/)).toBeVisible(); state.tape = "valid"; await main.getByRole("button", { name: "Refresh activity", exact: true }).click(); await expect(main.getByRole("region", { name: "Scrollable flow records", exact: true })).toBeVisible(); state.summary = "failed"; await main.getByRole("button", { name: "Refresh basket summary", exact: true }).click(); await expect(main.getByText(/Basket summary is unavailable/)).toBeVisible(); await expect(main.getByRole("region", { name: "Returned model summary", exact: true })).toHaveCount(0); await expect(main.getByRole("region", { name: "Scrollable flow records", exact: true })).toBeVisible(); state.summary = "partial"; await main.getByRole("button", { name: "Refresh basket summary", exact: true }).click(); await expect(main.getByText("No numeric model bins returned for plotting.", { exact: true })).toBeVisible(); await main.getByRole("spinbutton", { name: "Minimum model premium", exact: true }).fill(""); await expect(main.getByRole("button", { name: "Apply tape scope", exact: true })).toBeDisabled(); await expect(main.getByText(/Blank is not zero/)).toBeVisible(); await main.getByRole("spinbutton", { name: "Minimum model premium", exact: true }).fill("0"); await expect(main.getByRole("button", { name: "Apply tape scope", exact: true })).toBeEnabled();
+});
+test("@smoke Options Flow reflows at native 200% Chrome zoom", async ({ playwright, baseURL }, info) => {
+ const profile = await mkdtemp(join(tmpdir(), "fno-flow-zoom-")); await mkdir(join(profile, "Default")); const zoom = Math.log(2) / Math.log(1.2); await writeFile(join(profile, "Default", "Preferences"), JSON.stringify({ partition: { default_zoom_level: { x: zoom } }, profile: { default_zoom_level: zoom } })); const context = await playwright.chromium.launchPersistentContext(profile, { channel: "chromium", headless: true, viewport: null, deviceScaleFactor: undefined, isMobile: undefined, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined, args: ["--window-size=1440,1000", "--disable-gpu"], reducedMotion: "reduce" });
+ try { await context.addInitScript(() => { const token = `x.${btoa(JSON.stringify({ sub: "flow-review", email: "zoom@example.test", role: "trader", exp: Math.floor(Date.now() / 1000) + 3600 }))}.y`; localStorage.setItem("ot-access-token", token); localStorage.setItem("ot-refresh-token", token); }); const page = await context.newPage(); await fixture(page); await page.goto(`${baseURL}/fno/flow?symbol=SPY`); const main = page.getByRole("main", { name: "F&O Flow workspace", exact: true }); await main.getByRole("button", { name: "Inspect record 1 SPY", exact: true }).click(); const selected = main.getByRole("region", { name: "Selected flow record", exact: true }); await expect(selected).toBeFocused(); await bounded(page); const metrics = await page.evaluate(() => ({ width: innerWidth, outer: outerWidth, scale: visualViewport?.scale })); expect(metrics.outer / metrics.width).toBeCloseTo(2, 1); expect(metrics.scale).toBe(1); await selected.getByRole("heading").scrollIntoViewIfNeeded(); const cdp = await context.newCDPSession(page), shot = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false }); await writeFile(info.outputPath("flow-zoom.png"), Buffer.from(shot.data, "base64")); }
+ finally { await context.close(); }
 });

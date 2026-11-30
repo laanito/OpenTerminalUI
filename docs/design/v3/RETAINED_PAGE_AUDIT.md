@@ -76,7 +76,10 @@ entries. The [Futures review](FNO_FUTURES_REVIEW.md) separates underlying histor
 option markers and independent NFO lookup (61 reviewed entries), leaving Strategy,
 Flow, 17 hidden entries, optional Mosaic and broader acceptance. The
 [Strategy review](FNO_STRATEGY_REVIEW.md) adds explicit reviewed drafts and captured
-payoffs (62 reviewed entries), leaving Flow and those remaining acceptance tasks.
+payoffs (62 reviewed entries). The [Flow review](FNO_FLOW_REVIEW.md) makes derived
+activity, native records and independently modeled summaries explicit (63 reviewed
+entries). All retained F&O entry pages have dedicated slices; 17 hidden entries,
+optional Mosaic and broader acceptance remain.
 The counts and examples below describe the original audit baseline unless stated otherwise.
 The source ledger tracks current entry files; the 39 original browser probes and
 baseline screenshots stay unchanged.

@@ -1,5 +1,25 @@
 # External-agent project context
 
+#346 is merged. Current v3 slice: Options Flow, explicitly chain-derived activity
+rather than an execution tape. Applied symbol/minimum drafts are separate from
+local side/expiry/sort filters and the independent default-basket summary. Full
+native records have keyboard context inspection; zeros/missing/read failures and
+scopes remain explicit. Summary periods are modeled, with the 5-day weighted
+repetition disclosed as not observed history. No backend/schema/provider/formula/
+dependency/permission changes. All retained F&O entry pages now have dedicated
+slices (63 render entries); 17 hidden entries, optional Mosaic and broader
+acceptance remain. No release prep. See `docs/design/v3/FNO_FLOW_REVIEW.md`.
+v5 must repair Flow's India-led universe, current-chain baseline, fixed 100
+premium multiplier, side-only labels, artificial timestamps/repeated history and
+lost degraded/currency provenance before any live/historical flow claim. No
+live-provider/production access. User-owned dirt stays untouched. All 1,164
+frontend tests / 180 files, build and ten affected/adjacent Chrome journeys pass.
+After final table-action wrapping refinement, seventeen affected unit/adapter
+cases pass again, alongside five Flow journeys with CI settings. API/surface/mock/source,
+local documentation-link/JSON and whitespace guards pass. Ten synthetic captures
+accompany the review; broad browser execution stays in CI's unchanged three shards.
+Earlier handoffs below are historical.
+
 #345 is merged; Futures' NSE/NFO-only implementation is explicitly on v5.
 Current v3 slice: Strategy Builder. Readable labelled leg cards retain decimal/
 blank/zero inputs and expose the legacy 50-unit default. Presets and unscoped

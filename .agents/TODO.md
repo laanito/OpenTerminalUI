@@ -56,15 +56,15 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#345 are merged, including the Futures NSE/NFO-only v5 clarification.
-Current v3 slice: Strategy Builder. Labelled fractional leg drafts expose editable
-lot/multiplier assumptions; presets/queued legs are explicitly reviewed and
-payoffs run only on request. Captured results use native units and sampled-bound
-qualifiers, with exact inputs/samples and failed/late/scope handling. Drafts are
-kept on failures or workspace changes. No provider/model repair or execution.
-Coverage reaches 62 entries; Flow is the remaining F&O module, alongside 17 hidden
-compatibility routes, optional Mosaic and broader acceptance remain. No release
-preparation. See `docs/design/v3/FNO_STRATEGY_REVIEW.md`. Pricing/model verification
+#331–#346 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: Flow's derived activity and independently modeled summary.
+Readable native records/keyboard context, explicit applied/local/workspace scope,
+missing/zero fields and independent failures replace fake live/history/currency
+implications. The 5-day summary is explicitly a weighted projection, not observed
+history. No provider/model repair or execution. Coverage reaches 63 entries;
+all retained F&O entry pages have dedicated slices. The 17 hidden compatibility
+entries, optional Mosaic and broader acceptance remain. No release preparation.
+See `docs/design/v3/FNO_FLOW_REVIEW.md`. Pricing/model verification
 stays on v5: bond current yield is currently a coupon-rate proxy; audit fractional
 periods, yield-solver bounds/convergence, duration/convexity and DV01. Also verify
 Black-Scholes boundaries/time units, IV convergence/no-arbitrage, contract/currency
@@ -99,6 +99,14 @@ sampled/interpolated breakevens, name detection and reward/risk conventions.
 Calendar-spread time value/costs and broker margin are not established. The
 unscoped queued-leg schema still needs symbol/expiry/market identity; explicit
 frontend review does not repair that provenance. Backend formulas stay unchanged.
+Flow v5 follow-up: the default basket is India-led; its advertised 20-day baseline
+is actually a current-chain/OI proxy. Verify premium volume × last × fixed 100,
+native units/multipliers, heat/classification and chain degraded provenance.
+Record times add artificial row offsets (bad/missing time can become now), and
+5-day summaries copy weighted current activity into earlier dates/counts/totals.
+Replace those assumptions with attributable observations/durable history before
+claiming a trade tape, live intent or repeatable historical flow. Preserve NSE
+support while establishing explicit US/EU provider availability. No v3/v4 repair.
 After merged #322, host feedback exposed mixed-market daily joins failing on
 different session timestamps plus crypto calendar lookups trying .NS/.BO. A
 focused backend correction normalizes UTC date labels, preserves observation
