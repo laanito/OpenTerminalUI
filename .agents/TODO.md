@@ -34,16 +34,23 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#337 are merged. Current v3 slice: standalone Bond Analytics and Option
-Greeks, with readable units, captured manual inputs, scoped run states and explicit
-review before applying estimated IV. Dedicated coverage reaches 54 render entries;
-nine remaining F&O modules, 17 hidden compatibility routes, optional Mosaic and
-broader acceptance remain. No release preparation. Pricing/model verification
+#331–#338 are merged. Current v3 slice: F&O entry/chain and shared shell, with
+readable module/scope controls, immediate URL symbol initialization, symbol-bound
+expiries, native returned units and explicit strategy-draft review. Dedicated
+coverage reaches 55 render entries; eight other F&O modules, 17 hidden
+compatibility routes, optional Mosaic and broader acceptance remain. No release
+preparation. See `docs/design/v3/FNO_CHAIN_REVIEW.md`. Pricing/model verification
 stays on v5: bond current yield is currently a coupon-rate proxy; audit fractional
 periods, yield-solver bounds/convergence, duration/convexity and DV01. Also verify
 Black-Scholes boundaries/time units, IV convergence/no-arbitrage, contract/currency
 scaling and Greek conventions. No model formulas were changed in this UI slice.
 See `docs/design/v3/CALCULATORS_REVIEW.md`.
+F&O v5 follow-up: verify configured provider/provenance and India-first routing,
+zero normalization of missing legs/fields, OI/volume units, IV/rank/percentile,
+max pain and expiry/ATM handling. The separate chain Greek engine uses a fixed
+7.1% rate, optional Mibian and zero-on-failure behavior; independently verify its
+units. The pending browser strategy-leg payload lacks symbol/expiry/market
+identity and needs scoping/integration review. v3 preserves that legacy contract.
 After merged #322, host feedback exposed mixed-market daily joins failing on
 different session timestamps plus crypto calendar lookups trying .NS/.BO. A
 focused backend correction normalizes UTC date labels, preserves observation

@@ -79,7 +79,10 @@ It does not add UI coverage or change route classifications. The
 [standalone calculator review](CALCULATORS_REVIEW.md) covers Bond Analytics and
 Option Greeks, bringing dedicated work to 54 render entries. Nine remaining F&O
 modules, 17 hidden compatibility routes, optional Mosaic and broader acceptance
-remain open; calculator model verification stays on v5.
+remain open; calculator model verification stays on v5. The
+[F&O chain review](FNO_CHAIN_REVIEW.md) adds the entry route and shared shell
+(55 reviewed render entries). Eight other F&O modules and 17 hidden compatibility
+entries remain; optional Mosaic and broader acceptance are still open.
 Broader populated/keyboard/zoom and maintainer acceptance
 remain open; the icon-rail pass does not cover the entire tool menu.
 See [current scope](SCOPE.md); do not propose release prep merely because

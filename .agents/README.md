@@ -1,5 +1,25 @@
 # External-agent project context
 
+#338 is merged, including scoped zero assertions and concurrent CI browser shards.
+Current v3 slice: F&O entry (`/fno`) and its shared shell. Readable module links/
+scope controls, immediate URL symbol initialization, symbol-bound expiry choices,
+exact native-unit chain values and explicit browser strategy-draft review replace
+tiny labels, default-first fetches and hardwired INR conversion. Activity columns,
+Greeks, summary and OI plot are disclosed; mobile module navigation is collapsed.
+The shared Launchpad chain passes returned market/contract context. No backend,
+schema, financial formula, dependency or permission changes. Separate F&O module
+implementations remain for later slices; model/provider work stays on v5.
+Dedicated coverage reaches 55 render entries. Eight other F&O modules, 17 hidden
+compatibility entries, optional Mosaic and broader acceptance remain. No release
+prep. See `docs/design/v3/FNO_CHAIN_REVIEW.md` for boundaries/validation/captures.
+Existing user-owned workspace dirt is preserved; no production mutation.
+Validation: all 1,062 frontend tests / 169 files, production build and all 294
+installed-Chrome smoke journeys pass. After the last layout refinement, seventeen
+affected unit/performance cases pass again. API-reference, surface, production-
+mock, source, Markdown-link/JSON and whitespace guards pass. Eleven synthetic
+captures accompany the review; unrelated backend suites were not rerun.
+Earlier handoffs below are historical.
+
 PR #338 CI follow-up: page-wide `0` matched both model price and the unread-alert
 badge. Calculator assertions now target Bond results; the fixture explicitly
 supplies count zero and the regression requires the shell badge to be visible.

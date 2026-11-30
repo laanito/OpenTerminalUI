@@ -182,7 +182,7 @@ export function LaunchpadOptionChainPanel({ panel }: PanelProps) {
         </select>
       </div>
       <div className="min-h-0 min-w-0 flex-1 overflow-auto [&_th]:!text-xs [&_td]:!text-xs">
-        <OptionChainTable rows={(chain?.strikes || []) as any} atmStrike={chain?.atm_strike || 0} />
+        <OptionChainTable key={`${symbol}:${expiry}`} scopeKey={`${symbol}:${expiry}`} market={chain?.market} rows={(chain?.strikes || []) as any} atmStrike={chain?.atm_strike || 0} />
       </div>
     </div>
   );

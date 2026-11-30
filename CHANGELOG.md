@@ -17,6 +17,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **F&O entry and option-chain readability** — expose coherent module navigation,
+  scope expiry selection to its symbol, label retrieval honestly, and give calls/
+  puts readable native-unit columns, exact values, accessible sorting and explicit
+  strategy-draft review. Distinguish failed, unavailable, missing and zero values.
 - **Standalone calculator workflows** — readable Bond Analytics and Option Greeks
   forms/results, captured assumptions, scoped pending/failure handling and explicit
   review before applying estimated IV. Correct annual/full-unit Greek labels and
