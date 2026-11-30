@@ -180,6 +180,16 @@ The attempted FMP options path conflicts with its current official FAQ. Candidat
 providers and their unverified access/granularity limits are recorded in that plan.
 No v3 gate or v4 MCP implementation is added.
 
+**Futures follow-up after merged #344:** the maintainer confirms that the
+implementation remains hardcoded to NSE/NFO. Rebuilding it for verified US/EU
+futures is an explicit v5 item, alongside PCR. Replace hardwired market routing,
+resolve actual exchange/contract identities and expiries, connect contract history
+and preserve native currency, lot/tick units and quote provenance/freshness.
+Preserve intentional NSE support. Unsupported markets must report unavailable;
+underlying-stock candles do not establish futures-contract coverage. Provider
+selection and real-provider acceptance remain open. The v3 layout acceptance
+does not complete this functionality work or expand v4's MCP scope.
+
 Inventory supported workflows and verify frontend → API → service/provider →
 persistence → displayed outcome, including configured real-provider checks where
 appropriate. Start from the recorded Workstation and other legacy gaps; distinguish

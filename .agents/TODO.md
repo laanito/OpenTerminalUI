@@ -1,5 +1,15 @@
 # Current project state and backlog
 
+- [ ] **v5 — rebuild Futures beyond hardcoded NSE/NFO.** After merging #344,
+      the maintainer explicitly confirms the remaining NSE-only implementation.
+      The v3 presentation pass does not resolve market/provider wiring. Replace
+      hardwired routing with explicit verified US/EU futures capabilities while
+      preserving intentional NSE support. Resolve exchange/contract identity,
+      expiry-aware contract history, native currency, lot/tick metadata and quote
+      freshness/provenance. Underlying-stock history is not contract history.
+      Unsupported markets must remain explicitly unavailable. Provider selection
+      and live acceptance are still open; no runtime work is added to v3/v4.
+
 - [ ] **v5 — rebuild PCR for explicit US/EU provider coverage.** #341 is merged;
       maintainer feedback identifies a backend/data gap beyond its UI. US basket/
       adapter code exists, but non-US chains fall through to NSE; Europe needs

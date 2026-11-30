@@ -1,5 +1,10 @@
 # Futures research frontend review
 
+Maintainer follow-up after merging #344: Futures remains hardcoded to NSE/NFO.
+An explicit US/EU futures routing/provider and contract-history rebuild is tracked
+in the [v5 roadmap](../../wiki/Roadmap.md#v5-direction-make-the-retained-application-work)
+and `.agents/TODO.md`. This layout review does not close that functionality gap.
+
 Following merged #343, this slice covers `/fno/futures` and the shared contract
 lookup also rendered in Indian Equity context. Dedicated v3 coverage reaches
 61 render entries. Strategy, Flow, 17 hidden compatibility entries, optional
