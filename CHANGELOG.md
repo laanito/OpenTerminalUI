@@ -17,6 +17,11 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Options Flow readability and scope** — label chain-derived activity and
+  modeled summary periods honestly, separate applied tape filters from the
+  independent basket, and expose keyboard record context with full native values.
+  Distinguish missing/zero and failed/empty responses without fabricated live,
+  currency, sentiment or historical-data claims.
 - **Strategy Builder readability** — label fractional leg inputs and editable
   contract-size assumptions, review queued legs before assigning scope, and
   calculate payoffs explicitly. Preserve drafts through failures/scope changes,

@@ -178,14 +178,13 @@ export async function fetchOptionsFlow(params: {
       limit: params.limit ?? 100,
     },
   });
-  return {
-    flows: Array.isArray(data?.flows) ? data.flows : [],
-    count: Number(data?.count || 0),
-  };
+  if (!Array.isArray(data?.flows)) throw new Error("Unreadable activity records");
+  return data;
 }
 
 export async function fetchOptionsFlowSummary(period: "1d" | "5d" = "1d"): Promise<OptionsFlowSummary> {
   const { data } = await api.get<OptionsFlowSummary>("/fno/flow/summary", { params: { period } });
+  if (!data || typeof data !== "object" || Array.isArray(data) || ("premium_by_hour" in data && !Array.isArray(data.premium_by_hour)) || ("top_symbols" in data && !Array.isArray(data.top_symbols))) throw new Error("Unreadable activity summary");
   return data;
 }
 

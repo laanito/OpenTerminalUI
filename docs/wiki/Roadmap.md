@@ -1112,8 +1112,11 @@ Flow, hidden-route review and broader acceptance. The
 option markers and independent NFO lookup (61 reviewed entries), leaving Strategy,
 Flow, 17 hidden entries, optional Mosaic and broader acceptance. The
 [Strategy review](../design/v3/FNO_STRATEGY_REVIEW.md) adds readable reviewed drafts,
-explicit calculation and captured results (62 reviewed entries), leaving Flow and
-those remaining acceptance tasks.
+explicit calculation and captured results (62 reviewed entries). The
+[Flow review](../design/v3/FNO_FLOW_REVIEW.md) makes derived activity, native
+records and independently modeled summaries explicit (63 reviewed entries).
+All retained F&O entry pages have dedicated slices; 17 hidden entries, optional
+Mosaic and broader acceptance remain.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2162,6 +2165,14 @@ Real but unscheduled; pull into a milestone when it fits.
   calendar spreads or execution costs. Its approximate margin is not validated
   broker margin. The v3 UI makes these inputs/results reviewable but certifies
   neither provider nor model accuracy; queued leg identity still needs repair.
+  Flow is chain-derived activity, not trade prints: its baseline is a current-
+  chain/OI proxy despite a 20-day-average docstring, premiums use a fixed 100
+  multiplier, call/put determines bullish/bearish labels, and event times add
+  artificial offsets (invalid/missing times can become now). The 5-day summary
+  repeats weighted current observations into earlier dates, not durable history.
+  v5 must replace these time/history assumptions, verify actual provider/universe/
+  contract/multiplier/currency/baseline/classification coverage and preserve
+  degraded/observation provenance before claiming live or historical flow.
   PCR/heatmap follow-up: basket responses omit per-row time/expiry/degraded
   metadata and normalize errors into zeros. PCR current can fall back to latest
   snapshots/neutral zeros; zero denominators become zero ratios. History has no

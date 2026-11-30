@@ -50,6 +50,11 @@ Because those requests are fully
 intercepted, the smoke command runs the built frontend without starting backend
 jobs or contacting upstream providers.
 
+The rewritten `options-flow` smoke journeys cover derived activity with explicit
+scope, native records, keyboard context and independently modeled basket summaries
+at desktop/narrow widths and native 200% zoom. Its fixtures do not establish
+trade-print provenance, observed five-day history or live provider coverage.
+
 ### Use an installed browser locally
 
 The runner supports `PLAYWRIGHT_EXECUTABLE_PATH` when a compatible Chrome is
@@ -78,8 +83,8 @@ whether its product surface is supported.
 
 | Class | Specs | Next action |
 |---|---|---|
-| CI smoke | `auth-smoke`, `critical-shell-smoke`, `backtesting-tabs`, `comparison-briefing`, `crypto-stock-detail` | Keep deterministic and small. |
-| Mocked journey candidates | `alerts-v2`, `chart-workstation`, `correlation-dashboard`, `custom-formula-screener`, `factor-attribution`, `fno-option-chain`, `hotkey-trading`, `market-heatmap`, `model-lab-flow`, `notification-center`, `options-flow`, `portfolio-lab-flow`, `position-sizer`, `risk-oms-ops`, `screener-scanner`, `stress-test`, `time-and-sales`, `trade-journal`, `workspace-templates` | Reconcile fixtures and assertions with current contracts, then promote valuable journeys individually. |
+| CI smoke | `auth-smoke`, `critical-shell-smoke`, `backtesting-tabs`, `comparison-briefing`, `crypto-stock-detail`, `options-flow` | Keep deterministic and small. |
+| Mocked journey candidates | `alerts-v2`, `chart-workstation`, `correlation-dashboard`, `custom-formula-screener`, `factor-attribution`, `fno-option-chain`, `hotkey-trading`, `market-heatmap`, `model-lab-flow`, `notification-center`, `portfolio-lab-flow`, `position-sizer`, `risk-oms-ops`, `screener-scanner`, `stress-test`, `time-and-sales`, `trade-journal`, `workspace-templates` | Reconcile fixtures and assertions with current contracts, then promote valuable journeys individually. |
 | Provider/live-data dependent | `dom-ladder`, `insider-activity`, `multi-timeframe`, `pair-trading-lab`, `statlab-v2-tabs`, `terminal-shell-go-bar` | Replace upstream dependencies and pre-v1 defaults with explicit fixtures before gating. |
 | Mobile-only | `mobile-interactions` and the mobile case in `terminal-shell-go-bar` | Run only in the scoped `mobile-chromium` project; update fixtures before promotion. |
 | Visual capture | `screenshots` | Keep manual; it produces review artifacts rather than pass/fail product contracts. |

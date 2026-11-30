@@ -93,7 +93,10 @@ entries. The [Futures review](FNO_FUTURES_REVIEW.md) separates underlying histor
 option markers and independent NFO lookup (61 reviewed entries), leaving Strategy,
 Flow, 17 hidden entries, optional Mosaic and broader acceptance. The
 [Strategy review](FNO_STRATEGY_REVIEW.md) adds explicit reviewed drafts and captured
-payoffs (62 reviewed entries), leaving Flow and those remaining acceptance tasks.
+payoffs (62 reviewed entries). The [Flow review](FNO_FLOW_REVIEW.md) makes derived
+activity, native records and independently modeled summaries explicit (63 reviewed
+entries). All retained F&O entry pages have dedicated slices; 17 hidden entries,
+optional Mosaic and broader acceptance remain.
 Broader populated/keyboard/zoom and maintainer acceptance
 remain open; the icon-rail pass does not cover the entire tool menu.
 See [current scope](SCOPE.md); do not propose release prep merely because

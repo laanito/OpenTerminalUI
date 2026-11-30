@@ -1,421 +1,83 @@
-import { Fragment, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-
-import { TerminalBadge } from "../../components/terminal/TerminalBadge";
-import { TerminalPanel } from "../../components/terminal/TerminalPanel";
+import { Area, AreaChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fetchOptionsFlow, fetchOptionsFlowSummary } from "../api/fnoApi";
-import { formatIndianCompact, type OptionsFlowItem } from "../types/fno";
+import { useFnoContext } from "../FnoLayout";
+import { fnoControl, fnoNumber, isFiniteValue } from "../components/FnoUI";
+import { FnoPanel, FnoRefresh, fnoTable } from "../components/FnoReadUI";
+import type { OptionsFlowItem, OptionsFlowSummary } from "../types/fno";
 
 type SortKey = "time" | "heat" | "premium";
-type TypeFilter = "ALL" | "CE" | "PE";
-type ChartWindow = "1d" | "5d";
-
-function formatPremium(value: number): string {
-  if (!Number.isFinite(value)) return "-";
-  if (Math.abs(value) >= 1_000_000) return `$${(value / 1_000_000).toFixed(2)}M`;
-  return `${formatIndianCompact(value)}`;
-}
-
-function formatTs(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
-
-function chartLabel(value: string, window: ChartWindow): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return window === "1d"
-    ? date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-    : date.toLocaleDateString([], { month: "short", day: "numeric", hour: "2-digit" });
-}
-
-function heatBarColor(score: number): string {
-  if (score >= 80) return "from-orange-500 to-red-500";
-  if (score >= 55) return "from-cyan-400 to-orange-500";
-  return "from-sky-500 to-cyan-300";
-}
-
-function rowId(flow: OptionsFlowItem): string {
-  return `${flow.symbol}:${flow.expiry}:${flow.strike}:${flow.option_type}:${flow.timestamp}`;
-}
-
+function text(value: unknown) { return typeof value === "string" && value.trim() ? value : "Not supplied"; }
+function timestamp(value: unknown) { const date = typeof value === "string" && value.trim() ? new Date(value) : null; return date && Number.isFinite(date.getTime()) ? date.toISOString() : "Not supplied"; }
+function readable(value: unknown): value is OptionsFlowItem { const row = value as OptionsFlowItem | null; return Boolean(row && typeof row === "object" && typeof row.symbol === "string" && row.symbol.trim() && (row.option_type === "CE" || row.option_type === "PE") && isFiniteValue(row.strike)); }
 export function OptionsFlowPage() {
-  const [symbolInput, setSymbolInput] = useState("");
-  const deferredSymbol = useDeferredValue(symbolInput.trim().toUpperCase());
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>("ALL");
-  const [expiryFilter, setExpiryFilter] = useState("ALL");
-  const [minPremium, setMinPremium] = useState(100_000);
-  const [sortKey, setSortKey] = useState<SortKey>("time");
-  const [chartWindow, setChartWindow] = useState<ChartWindow>("1d");
-  const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
-  const [highlightedIds, setHighlightedIds] = useState<string[]>([]);
-  const previousIdsRef = useRef<Set<string>>(new Set());
-
-  const flowQuery = useQuery({
-    queryKey: ["fno-flow", deferredSymbol, minPremium],
-    queryFn: () => fetchOptionsFlow({ symbol: deferredSymbol || undefined, minPremium, limit: 100 }),
-    staleTime: 30_000,
-    refetchInterval: 60_000,
-  });
-
-  const summaryQuery = useQuery({
-    queryKey: ["fno-flow-summary", chartWindow],
-    queryFn: () => fetchOptionsFlowSummary(chartWindow),
-    staleTime: 30_000,
-    refetchInterval: 60_000,
-  });
-
-  useEffect(() => {
-    const flows = flowQuery.data?.flows ?? [];
-    const currentIds = new Set(flows.map(rowId));
-    if (previousIdsRef.current.size > 0) {
-      const nextHighlights = flows.map(rowId).filter((id) => !previousIdsRef.current.has(id));
-      if (nextHighlights.length) {
-        setHighlightedIds(nextHighlights);
-        window.setTimeout(() => setHighlightedIds([]), 2_500);
-      }
-    }
-    previousIdsRef.current = currentIds;
-  }, [flowQuery.data?.flows]);
-
-  const expiryOptions = useMemo(() => {
-    const items = new Set<string>();
-    for (const flow of flowQuery.data?.flows ?? []) {
-      if (flow.expiry) items.add(flow.expiry);
-    }
-    return ["ALL", ...Array.from(items).sort()];
-  }, [flowQuery.data?.flows]);
-
-  const flows = useMemo(() => {
-    const list = (flowQuery.data?.flows ?? []).filter((flow) => {
-      if (typeFilter !== "ALL" && flow.option_type !== typeFilter) return false;
-      if (expiryFilter !== "ALL" && flow.expiry !== expiryFilter) return false;
-      return true;
-    });
-
-    list.sort((a, b) => {
-      if (sortKey === "heat") return b.heat_score - a.heat_score;
-      if (sortKey === "premium") return b.premium_value - a.premium_value;
-      return new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime();
-    });
-    return list;
-  }, [expiryFilter, flowQuery.data?.flows, sortKey, typeFilter]);
-
-  const summary = summaryQuery.data;
-  const chartData = useMemo(
-    () =>
-      (summary?.premium_by_hour ?? []).map((point) => ({
-        label: chartLabel(point.hour, chartWindow),
-        bullish: point.bullish,
-        bearish: point.bearish,
-      })),
-    [chartWindow, summary?.premium_by_hour],
-  );
-
-  const bullishPct = summary?.bullish_pct ?? 0;
-  const bearishPct = summary?.bearish_pct ?? 0;
-  const mostActive = summary?.top_symbols?.[0];
-
-  return (
-    <div className="space-y-3">
-      <TerminalPanel title="Options Flow" subtitle="Unusual activity tracker" bodyClassName="space-y-3">
-        <div className="grid gap-3 lg:grid-cols-4">
-          <div className="rounded border border-terminal-border bg-terminal-bg px-3 py-2">
-            <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Total Premium</div>
-            <div className="mt-1 text-xl font-semibold text-terminal-text">{formatPremium(summary?.total_premium ?? 0)}</div>
-          </div>
-          <div className="rounded border border-terminal-border bg-terminal-bg px-3 py-2">
-            <div className="flex items-center justify-between text-[10px] uppercase tracking-wide text-terminal-muted">
-              <span>Sentiment Split</span>
-              <span>{bullishPct.toFixed(1)} / {bearishPct.toFixed(1)}</span>
-            </div>
-            <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-terminal-panel">
-              <div className="h-full bg-emerald-500" style={{ width: `${Math.max(0, Math.min(100, bullishPct))}%` }} />
-              <div className="h-full bg-red-500" style={{ width: `${Math.max(0, Math.min(100, bearishPct))}%` }} />
-            </div>
-          </div>
-          <div className="rounded border border-terminal-border bg-terminal-bg px-3 py-2">
-            <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Most Active</div>
-            <div className="mt-1 flex items-center gap-2">
-              <TerminalBadge variant="accent" size="md">{mostActive?.symbol ?? "N/A"}</TerminalBadge>
-              <span className="text-xs text-terminal-muted">{mostActive ? formatPremium(mostActive.premium) : "-"}</span>
-            </div>
-          </div>
-          <div className="rounded border border-terminal-border bg-terminal-bg px-3 py-2">
-            <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Flow Count</div>
-            <div className="mt-1 text-xl font-semibold text-terminal-text">{flowQuery.data?.count ?? 0}</div>
-          </div>
-        </div>
-      </TerminalPanel>
-
-      <TerminalPanel title="Flow Tape" subtitle="Live every 60s" bodyClassName="space-y-3">
-        <div className="grid gap-2 xl:grid-cols-[1.3fr_0.9fr_0.9fr_1.1fr_1fr]">
-          <label className="text-[11px]">
-            <span className="mb-1 block uppercase tracking-wide text-terminal-muted">Symbol</span>
-            <input
-              value={symbolInput}
-              onChange={(event) => setSymbolInput(event.target.value)}
-              placeholder="Search symbol"
-              className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs outline-none focus:border-terminal-accent"
-            />
-          </label>
-
-          <div className="text-[11px]">
-            <span className="mb-1 block uppercase tracking-wide text-terminal-muted">Type</span>
-            <div className="flex gap-1">
-              {([
-                ["ALL", "All"],
-                ["CE", "Calls"],
-                ["PE", "Puts"],
-              ] as const).map(([value, label]) => (
-                <button
-                  key={value}
-                  className={`rounded border px-2 py-1 text-xs ${typeFilter === value ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
-                  onClick={() => setTypeFilter(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <label className="text-[11px]">
-            <span className="mb-1 block uppercase tracking-wide text-terminal-muted">Expiry</span>
-            <select
-              value={expiryFilter}
-              onChange={(event) => setExpiryFilter(event.target.value)}
-              className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs outline-none focus:border-terminal-accent"
-            >
-              {expiryOptions.map((item) => (
-                <option key={item} value={item}>
-                  {item === "ALL" ? "All expiries" : item}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="text-[11px]">
-            <span className="mb-1 block uppercase tracking-wide text-terminal-muted">Min Premium</span>
-            <div className="space-y-1">
-              <input
-                type="range"
-                min={0}
-                max={2_000_000}
-                step={50_000}
-                value={minPremium}
-                onChange={(event) => setMinPremium(Number(event.target.value))}
-                className="w-full"
-              />
-              <input
-                type="number"
-                min={0}
-                step={50_000}
-                value={minPremium}
-                onChange={(event) => setMinPremium(Number(event.target.value) || 0)}
-                className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs outline-none focus:border-terminal-accent"
-              />
-            </div>
-          </label>
-
-          <label className="text-[11px]">
-            <span className="mb-1 block uppercase tracking-wide text-terminal-muted">Sort</span>
-            <select
-              value={sortKey}
-              onChange={(event) => setSortKey(event.target.value as SortKey)}
-              className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs outline-none focus:border-terminal-accent"
-            >
-              <option value="time">Time</option>
-              <option value="heat">Heat Score</option>
-              <option value="premium">Premium</option>
-            </select>
-          </label>
-        </div>
-
-        {flowQuery.isLoading ? <div className="text-sm text-terminal-muted">Loading options flow...</div> : null}
-        {flowQuery.isError ? <div className="text-sm text-terminal-neg">Failed to load options flow.</div> : null}
-
-        {!flowQuery.isLoading && !flowQuery.isError ? (
-          <div className="overflow-x-auto rounded border border-terminal-border">
-            <table className="min-w-full text-left text-xs">
-              <thead className="bg-terminal-bg text-terminal-muted">
-                <tr>
-                  {["Time", "Symbol", "Expiry", "Strike", "Type", "Volume", "OI Chg", "Premium", "IV", "Heat Score", "Sentiment"].map((label) => (
-                    <th key={label} className="px-3 py-2 font-medium uppercase tracking-wide">
-                      {label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {flows.map((flow) => {
-                  const id = rowId(flow);
-                  const expanded = expandedRowId === id;
-                  const bullish = flow.sentiment === "bullish";
-                  const highlight = highlightedIds.includes(id);
-                  return (
-                    <Fragment key={id}>
-                      <tr
-                        data-testid="flow-row"
-                        className={[
-                          "cursor-pointer border-t border-terminal-border transition-colors",
-                          bullish ? "border-l-2 border-l-emerald-500 bg-emerald-500/5" : "border-l-2 border-l-red-500 bg-red-500/5",
-                          highlight ? "animate-pulse" : "",
-                        ].join(" ").trim()}
-                        onClick={() => setExpandedRowId(expanded ? null : id)}
-                      >
-                        <td className="px-3 py-2">{formatTs(flow.timestamp)}</td>
-                        <td className="px-3 py-2 font-medium text-terminal-text">{flow.symbol}</td>
-                        <td className="px-3 py-2 text-terminal-muted">{flow.expiry}</td>
-                        <td className="px-3 py-2">{flow.strike.toLocaleString("en-IN")}</td>
-                        <td className="px-3 py-2">
-                          <TerminalBadge variant={flow.option_type === "CE" ? "success" : "danger"}>{flow.option_type}</TerminalBadge>
-                        </td>
-                        <td className="px-3 py-2">{flow.volume.toLocaleString("en-IN")}</td>
-                        <td className="px-3 py-2">{flow.oi_change.toLocaleString("en-IN")}</td>
-                        <td className="px-3 py-2">{formatPremium(flow.premium_value)}</td>
-                        <td className="px-3 py-2">{flow.implied_vol.toFixed(2)}</td>
-                        <td className="px-3 py-2">
-                          <div className="w-28" data-testid="heat-score-bar">
-                            <div className="mb-1 flex items-center justify-between text-[10px] text-terminal-muted">
-                              <span>{flow.heat_score.toFixed(1)}</span>
-                              <span>{flow.volume_ratio.toFixed(1)}x</span>
-                            </div>
-                            <div className="h-2 overflow-hidden rounded-full bg-terminal-bg">
-                              <div
-                                className={`h-full rounded-full bg-gradient-to-r ${heatBarColor(flow.heat_score)}`}
-                                style={{ width: `${Math.max(6, Math.min(100, flow.heat_score))}%` }}
-                              />
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-3 py-2">
-                          <TerminalBadge variant={bullish ? "success" : "danger"}>{flow.sentiment}</TerminalBadge>
-                        </td>
-                      </tr>
-                      {expanded ? (
-                        <tr key={`${id}:expanded`} className="border-t border-terminal-border bg-terminal-bg/50">
-                          <td colSpan={11} className="px-3 py-3">
-                            <div className="grid gap-3 lg:grid-cols-[1fr_1fr_auto]">
-                              <div>
-                                <div className="mb-2 text-[10px] uppercase tracking-wide text-terminal-muted">Option Chain Context</div>
-                                <div className="grid gap-2 md:grid-cols-2">
-                                  <div className="rounded border border-terminal-border bg-terminal-panel px-3 py-2">
-                                    <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Spot / ATM</div>
-                                    <div className="mt-1 text-sm text-terminal-text">
-                                      {flow.spot_price?.toLocaleString("en-IN") ?? "-"} / {flow.chain_context?.atm_strike?.toLocaleString("en-IN") ?? "-"}
-                                    </div>
-                                  </div>
-                                  <div className="rounded border border-terminal-border bg-terminal-panel px-3 py-2">
-                                    <div className="text-[10px] uppercase tracking-wide text-terminal-muted">PCR</div>
-                                    <div className="mt-1 text-sm text-terminal-text">
-                                      OI {flow.chain_context?.pcr_oi?.toFixed(2) ?? "-"} | Vol {flow.chain_context?.pcr_volume?.toFixed(2) ?? "-"}
-                                    </div>
-                                  </div>
-                                  <div className="rounded border border-terminal-border bg-terminal-panel px-3 py-2">
-                                    <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Call Leg</div>
-                                    <div className="mt-1 text-sm text-terminal-text">
-                                      Vol {flow.chain_context?.strike_row?.ce?.volume?.toLocaleString("en-IN") ?? "-"} | OI {flow.chain_context?.strike_row?.ce?.oi?.toLocaleString("en-IN") ?? "-"}
-                                    </div>
-                                  </div>
-                                  <div className="rounded border border-terminal-border bg-terminal-panel px-3 py-2">
-                                    <div className="text-[10px] uppercase tracking-wide text-terminal-muted">Put Leg</div>
-                                    <div className="mt-1 text-sm text-terminal-text">
-                                      Vol {flow.chain_context?.strike_row?.pe?.volume?.toLocaleString("en-IN") ?? "-"} | OI {flow.chain_context?.strike_row?.pe?.oi?.toLocaleString("en-IN") ?? "-"}
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                              <div className="rounded border border-terminal-border bg-terminal-panel px-3 py-2">
-                                <div className="mb-2 text-[10px] uppercase tracking-wide text-terminal-muted">Signal Read</div>
-                                <div className="space-y-1 text-sm text-terminal-text">
-                                  <div>Avg Vol: {flow.avg_volume.toLocaleString("en-IN", { maximumFractionDigits: 0 })}</div>
-                                  <div>Vol Ratio: {flow.volume_ratio.toFixed(2)}x</div>
-                                  <div>Heat: {flow.heat_score.toFixed(2)}</div>
-                                  <div>Premium: {formatPremium(flow.premium_value)}</div>
-                                </div>
-                              </div>
-                              <div className="flex items-start">
-                                <Link
-                                  to={`/fno?symbol=${encodeURIComponent(flow.symbol)}`}
-                                  className="rounded border border-terminal-accent px-3 py-2 text-xs text-terminal-accent hover:bg-terminal-accent/10"
-                                >
-                                  Open Full Chain
-                                </Link>
-                              </div>
-                            </div>
-                          </td>
-                        </tr>
-                      ) : null}
-                    </Fragment>
-                  );
-                })}
-                {!flows.length ? (
-                  <tr>
-                    <td colSpan={11} className="px-3 py-6 text-center text-terminal-muted">
-                      No unusual activity found for the current filters.
-                    </td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-      </TerminalPanel>
-
-      <TerminalPanel
-        title="Premium Flow"
-        subtitle="Bullish vs bearish premium over time"
-        actions={
-          <div className="flex gap-1">
-            {(["1d", "5d"] as const).map((window) => (
-              <button
-                key={window}
-                className={`rounded border px-2 py-1 text-[11px] ${chartWindow === window ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
-                onClick={() => setChartWindow(window)}
-              >
-                {window === "1d" ? "Today" : "Last 5 Days"}
-              </button>
-            ))}
-          </div>
-        }
-      >
-        <div className="h-[320px] w-full">
-          <ResponsiveContainer>
-            <AreaChart data={chartData} margin={{ top: 8, right: 12, left: 12, bottom: 0 }}>
-              <defs>
-                <linearGradient id="bullishFlow" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#10b981" stopOpacity={0.45} />
-                  <stop offset="95%" stopColor="#10b981" stopOpacity={0.05} />
-                </linearGradient>
-                <linearGradient id="bearishFlow" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#ef4444" stopOpacity={0.45} />
-                  <stop offset="95%" stopColor="#ef4444" stopOpacity={0.05} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid stroke="rgba(148, 163, 184, 0.12)" vertical={false} />
-              <XAxis dataKey="label" tick={{ fill: "#94a3b8", fontSize: 11 }} />
-              <YAxis tick={{ fill: "#94a3b8", fontSize: 11 }} tickFormatter={(value) => formatIndianCompact(Number(value))} />
-              <Tooltip
-                contentStyle={{ background: "#111827", border: "1px solid rgba(148,163,184,0.2)" }}
-                formatter={(value) => formatPremium(Number(value ?? 0))}
-              />
-              <Area type="monotone" dataKey="bullish" stackId="premium" stroke="#10b981" fill="url(#bullishFlow)" />
-              <Area type="monotone" dataKey="bearish" stackId="premium" stroke="#ef4444" fill="url(#bearishFlow)" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-      </TerminalPanel>
-    </div>
-  );
+  const { symbol, expiry } = useFnoContext();
+  const [symbolDraft, setSymbolDraft] = useState("");
+  const [minimumDraft, setMinimumDraft] = useState("100000");
+  const [applied, setApplied] = useState({ symbol: "", minimum: 100_000 });
+  const [type, setType] = useState("ALL");
+  const [localExpiry, setLocalExpiry] = useState("ALL");
+  const [sort, setSort] = useState<SortKey>("time");
+  const [period, setPeriod] = useState<"1d" | "5d">("1d");
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [selection, setSelection] = useState<{ row: OptionsFlowItem; data: unknown; scope: string; index: number } | null>(null);
+  const selectedRef = useRef<HTMLElement>(null), triggerRef = useRef<HTMLButtonElement | null>(null);
+  const query = useQuery({ queryKey: ["fno-flow", applied.symbol, applied.minimum], queryFn: () => fetchOptionsFlow({ symbol: applied.symbol || undefined, minPremium: applied.minimum, limit: 100 }), staleTime: 30_000, refetchInterval: 60_000, retry: false });
+  const summaryQuery = useQuery({ queryKey: ["fno-flow-summary", period], queryFn: () => fetchOptionsFlowSummary(period), staleTime: 30_000, refetchInterval: 60_000, retry: false });
+  const malformed = query.isSuccess && !Array.isArray(query.data?.flows);
+  const raw: unknown[] = !query.isError && Array.isArray(query.data?.flows) ? query.data.flows : [];
+  const records = raw.filter(readable);
+  const wrongScope = Boolean(applied.symbol && records.some(row => row.symbol.trim().toUpperCase() !== applied.symbol));
+  const available = !query.isError && !malformed && !wrongScope;
+  const expiryOptions = [...new Set((available ? records : []).map(row => row.expiry).filter(value => typeof value === "string" && value.trim()))].sort();
+  const rows = available ? records.filter(row => (type === "ALL" || row.option_type === type) && (localExpiry === "ALL" || row.expiry === localExpiry)).sort((a, b) => {
+    const value = (row: OptionsFlowItem) => sort === "heat" ? row.heat_score : sort === "premium" ? row.premium_value : typeof row.timestamp === "string" && row.timestamp.trim() ? Date.parse(row.timestamp) : null;
+    const av = value(a), bv = value(b);
+    return !isFiniteValue(av) ? !isFiniteValue(bv) ? 0 : 1 : !isFiniteValue(bv) ? -1 : bv - av;
+  }) : [];
+  const filterKey = JSON.stringify([applied, type, localExpiry, sort]);
+  const selected = available && selection && selection.data === query.data && selection.scope === filterKey ? selection.row : null;
+  useEffect(() => { if (selected) selectedRef.current?.focus(); }, [selected]);
+  const minimum = minimumDraft.trim() ? Number(minimumDraft) : NaN;
+  const validDraft = Number.isFinite(minimum) && minimum >= 0;
+  const changed = symbolDraft.trim().toUpperCase() !== applied.symbol || minimum !== applied.minimum;
+  return <main aria-label="F&O Flow workspace" className="min-w-0 space-y-4 text-sm [overflow-wrap:anywhere]">
+    <header className="space-y-2"><h1 className="text-xl font-semibold text-terminal-accent">Options Flow</h1><p className="text-terminal-muted">Derived option-chain activity, not an execution tape. Record times are service-generated; labels do not establish buyer/seller intent.</p></header>
+    <FnoPanel title="Activity filters"><p className="text-terminal-muted">Independent scope: {applied.symbol || "Default service basket"} · minimum model premium {fnoNumber(applied.minimum)} native units · request limit 100. Workspace {symbol} / {expiry || "No expiry"} does not filter this source.</p>
+      <form className="space-y-3" onSubmit={event => { event.preventDefault(); if (!validDraft) return; setApplied({ symbol: symbolDraft.trim().toUpperCase(), minimum }); setLocalExpiry("ALL"); setSelection(null); }}>
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <label className="min-w-0 space-y-1"><span className="block text-terminal-muted">Tape symbol · optional</span><input className={`${fnoControl} w-full`} value={symbolDraft} placeholder="Default basket" onChange={event => setSymbolDraft(event.target.value)} /></label>
+          <label className="min-w-0 space-y-1"><span className="block text-terminal-muted">Minimum model premium</span><input className={`${fnoControl} w-full`} type="number" step="any" value={minimumDraft} onChange={event => setMinimumDraft(event.target.value)} /></label>
+          <label className="min-w-0 space-y-1"><span className="block text-terminal-muted">Option side · local</span><select className={`${fnoControl} w-full`} value={type} onChange={event => setType(event.target.value)}><option value="ALL">All sides</option><option value="CE">Calls · CE</option><option value="PE">Puts · PE</option></select></label>
+          <label className="min-w-0 space-y-1"><span className="block text-terminal-muted">Expiry · local</span><select className={`${fnoControl} w-full`} value={localExpiry} onChange={event => setLocalExpiry(event.target.value)}><option value="ALL">All returned expiries</option>{[...new Set([...expiryOptions, ...(localExpiry !== "ALL" ? [localExpiry] : [])])].map(value => <option key={value} value={value}>{value}{!expiryOptions.includes(value) ? " · not returned" : ""}</option>)}</select></label>
+          <label className="min-w-0 space-y-1"><span className="block text-terminal-muted">Sort returned records</span><select className={`${fnoControl} w-full`} value={sort} onChange={event => setSort(event.target.value as SortKey)}><option value="time">Service time · newest</option><option value="heat">Heat score · highest</option><option value="premium">Model premium · highest</option></select></label>
+        </div><div className="flex flex-wrap gap-3"><button className={fnoControl} disabled={!validDraft} type="submit">Apply tape scope</button><button className={fnoControl} type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>{query.isFetching ? "Refreshing activity…" : "Refresh activity"}</button></div>
+        {!validDraft ? <p role="alert">Enter a finite, nonnegative minimum premium. Blank is not zero; the applied scope is unchanged.</p> : changed && <p role="status">Unapplied symbol/minimum edits. Records still use the applied scope above.</p>}
+      </form>
+    </FnoPanel>
+    {query.isPending ? <p role="status">Loading derived activity…</p> : !available ? <p role="alert" className="rounded border border-terminal-neg p-3 text-terminal-neg">Activity retrieval failed or returned unreadable/mismatched scope. Refresh to retry; no previous records are shown.</p> : <>
+      {raw.length !== records.length && <p role="alert">Some records lack readable symbol/side/strike identities and are not displayed.</p>}
+      <p className="text-terminal-muted">{rows.length} visible · {records.length} readable · source count {fnoNumber(query.data?.count)}. Side, expiry and sort operate locally on returned records; this is not market-wide coverage.</p>
+      {selected && <section ref={selectedRef} tabIndex={-1} aria-label="Selected flow record" id="selected-flow-record" className="min-w-0 space-y-3 rounded border border-terminal-accent bg-terminal-panel p-3"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base">{selected.symbol} · {selected.option_type === "CE" ? "Call" : "Put"} · {fnoNumber(selected.strike)}</h2><button className={fnoControl} onClick={() => { setSelection(null); if (triggerRef.current?.isConnected) triggerRef.current.focus(); }}>Close record</button></div><p className="text-terminal-muted">Expiry: {text(selected.expiry)} · service time: {timestamp(selected.timestamp)}. Context is attached to this returned record, not fetched as a new quote.</p>
+        <dl className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">{[["Spot · native", selected.spot_price], ["ATM strike · native", selected.chain_context?.atm_strike], ["Put/call OI ratio", selected.chain_context?.pcr_oi], ["Put/call volume ratio", selected.chain_context?.pcr_volume], ["Average volume · service proxy", selected.avg_volume], ["Volume ratio · service proxy", selected.volume_ratio], ["Open interest · returned", selected.oi], ["Heat score · service model", selected.heat_score], ["Call volume", selected.chain_context?.strike_row?.ce?.volume], ["Call open interest", selected.chain_context?.strike_row?.ce?.oi], ["Put volume", selected.chain_context?.strike_row?.pe?.volume], ["Put open interest", selected.chain_context?.strike_row?.pe?.oi]].map(([label, value]) => <div key={String(label)} className="min-w-0"><dt className="text-terminal-muted">{label}</dt><dd className="mt-1 tabular-nums">{fnoNumber(value)}</dd></div>)}</dl><Link className={`${fnoControl} inline-flex items-center text-terminal-accent`} to={`/fno?symbol=${encodeURIComponent(selected.symbol)}`}>Open symbol in option chain</Link><p className="text-terminal-muted">The link changes symbol focus; choose and verify the returned expiry there. It does not preserve this record as a live quote.</p>
+      </section>}
+      <FnoPanel title="Returned activity records">{!raw.length ? <p role="status">No derived activity records returned for this applied scope.</p> : !rows.length ? <p role="status">No readable returned records match the local side/expiry filters.</p> : <div role="region" aria-label="Scrollable flow records" tabIndex={0} className="max-h-[520px] overflow-auto"><table className={fnoTable}><caption className="sr-only">All matching returned activity, with native unconverted values and service-generated dates</caption><thead className="sticky top-0 bg-terminal-panel text-terminal-muted"><tr>{["Inspect", "Service timestamp · UTC", "Symbol", "Expiry", "Strike · native", "Option side", "Volume", "OI change", "Model premium · native", "IV · returned", "Heat score", "Volume ratio", "Service label"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead><tbody>{rows.map((row, index) => <tr key={`${row.symbol}:${row.timestamp}:${row.strike}:${row.option_type}:${index}`} data-testid="flow-row"><td><button className={`${fnoControl} whitespace-nowrap`} aria-label={`Inspect record ${index + 1} ${row.symbol}`} aria-expanded={selected === row && selection?.index === index} aria-controls="selected-flow-record" onClick={event => { triggerRef.current = event.currentTarget; setSelection({ row, data: query.data, scope: filterKey, index }); }}>Inspect</button></td><td className="whitespace-nowrap">{timestamp(row.timestamp)}</td><th scope="row" className="min-w-40">{row.symbol}</th><td className="whitespace-nowrap">{text(row.expiry)}</td><td>{fnoNumber(row.strike)}</td><td>{row.option_type === "CE" ? "Call · CE" : "Put · PE"}</td><td>{fnoNumber(row.volume)}</td><td>{fnoNumber(row.oi_change)}</td><td>{fnoNumber(row.premium_value)}</td><td>{fnoNumber(row.implied_vol)}</td><td>{fnoNumber(row.heat_score)}</td><td>{fnoNumber(row.volume_ratio)}</td><td className="min-w-40">{text(row.sentiment)}</td></tr>)}</tbody></table></div>}</FnoPanel>
+    </>}
+    <details className="rounded border border-terminal-border p-3" onToggle={event => setSummaryOpen(event.currentTarget.open)}><summary className="cursor-pointer">Independent modeled basket summary</summary>{summaryOpen && <div className="mt-3 space-y-4"><p className="text-terminal-muted">Default service basket only. Tape symbol, minimum, side, expiry and workspace choices do not filter this summary. The 5-day option repeats weighted current activity; it is not observed history.</p><div className="flex min-w-0 flex-wrap items-end gap-3"><label className="min-w-0 space-y-1"><span className="block text-terminal-muted">Model aggregation period</span><select className={`${fnoControl} max-w-full`} value={period} onChange={event => setPeriod(event.target.value as typeof period)}><option value="1d">1-day service aggregation</option><option value="5d">5-day modeled projection</option></select></label><FnoRefresh title="basket summary" pending={summaryQuery.isFetching} disabled={false} onClick={() => void summaryQuery.refetch()} /></div>{summaryQuery.isPending ? <p role="status">Loading modeled basket summary…</p> : summaryQuery.isError || !summaryQuery.data || typeof summaryQuery.data !== "object" || Array.isArray(summaryQuery.data) ? <p role="alert" className="text-terminal-neg">Basket summary is unavailable or unreadable. Refresh to retry; no previous totals or plot are shown.</p> : <FlowSummary data={summaryQuery.data} />}</div>}</details>
+    <details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer">Activity source and model limitations</summary><p className="mt-3 leading-6 text-terminal-muted">The service scans option-chain snapshots, with an India-led default basket and source-selected expiry. It estimates activity from volume/OI proxies, computes premium as volume × last price × a fixed 100 multiplier, and labels calls bullish and puts bearish. Times are offset from a chain timestamp, not trade executions. The 5-day summary repeats weighted current records into earlier dates. Neither response supplies per-row currency, exchange or degraded-source provenance. Native values cannot be treated as one converted currency. Upstream missing values may already be zero. A 60-second refresh does not establish live coverage; provider, historical-data and model repair remain separate work.</p></details>
+  </main>;
+}
+function FlowSummary({ data }: { data: OptionsFlowSummary }) {
+  const raw = Array.isArray(data.premium_by_hour) ? data.premium_by_hour : [];
+  const hours = useMemo(() => raw.filter(row => row && timestamp(row.hour) !== "Not supplied").map(row => ({ hour: timestamp(row.hour), bullish: isFiniteValue(row.bullish) ? row.bullish : null, bearish: isFiniteValue(row.bearish) ? row.bearish : null })), [raw]);
+  const top = Array.isArray(data.top_symbols) ? data.top_symbols.filter(row => row && typeof row.symbol === "string" && row.symbol.trim()) : [];
+  const plot = hours.some(row => row.bullish !== null || row.bearish !== null);
+  return <FnoPanel title="Returned model summary"><dl className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">{[["Total model premium · native", data.total_premium], ["Call-side label share · %", data.bullish_pct], ["Put-side label share · %", data.bearish_pct], ["Summary record count · modeled", data.flow_count], ["Call-side model premium", data.bullish_premium], ["Put-side model premium", data.bearish_premium]].map(([label, value]) => <div className="min-w-0 rounded border border-terminal-border p-3" key={String(label)}><dt className="text-terminal-muted">{label}</dt><dd className="mt-2 text-base tabular-nums">{fnoNumber(value)}</dd></div>)}</dl>
+    <p className="text-terminal-muted">Model-generated UTC bins · native premium units. This plot does not establish historical trading activity.</p>
+    {raw.length !== hours.length && <p role="alert">Some model bins have unreadable timestamps and are omitted from the plot.</p>}
+    {!plot ? <p>No numeric model bins returned for plotting.</p> : <div aria-label="Modeled basket premium plot" className="h-72 min-w-0"><ResponsiveContainer width="100%" height="100%"><AreaChart data={hours}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#2a2f3a" /><XAxis dataKey="hour" tickFormatter={value => String(value).slice(5, 16).replace("T", " ")} tick={{ fill: "#aab4c2", fontSize: 12 }} /><YAxis tick={{ fill: "#aab4c2", fontSize: 12 }} /><Tooltip formatter={(value: unknown) => fnoNumber(value)} contentStyle={{ background: "#0c0f14", borderColor: "#657186" }} /><Legend wrapperStyle={{ fontSize: 14 }} /><Area isAnimationActive={false} type="linear" dataKey="bullish" name="Call-side model premium" stroke="#00c176" fill="#00c17633" /><Area isAnimationActive={false} type="linear" dataKey="bearish" name="Put-side model premium" stroke="#ff9f1a" fill="#ff9f1a33" /></AreaChart></ResponsiveContainer></div>}
+    <details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer">Exact model bins and ranked symbols</summary><div className="mt-3 space-y-4"><div role="region" aria-label="Exact flow model bins" tabIndex={0} className="max-h-80 overflow-auto"><table className={fnoTable}><thead><tr><th scope="col">Service bin · UTC</th><th scope="col">Call-side premium · native</th><th scope="col">Put-side premium · native</th></tr></thead><tbody>{hours.map((row, i) => <tr key={i}><th scope="row" className="whitespace-nowrap">{row.hour}</th><td>{fnoNumber(row.bullish)}</td><td>{fnoNumber(row.bearish)}</td></tr>)}</tbody></table>{!hours.length && <p>{Array.isArray(data.premium_by_hour) ? "No model bins returned." : "Model bins not supplied."}</p>}</div><div role="region" aria-label="Ranked flow symbols" tabIndex={0} className="max-h-80 overflow-auto"><table className={fnoTable}><thead><tr><th scope="col">Returned symbol order</th><th scope="col">Model premium · native</th><th scope="col">Modeled count</th></tr></thead><tbody>{top.map((row, i) => <tr key={`${row.symbol}:${i}`}><th scope="row" className="min-w-40">{row.symbol}</th><td>{fnoNumber(row.premium)}</td><td>{fnoNumber(row.flow_count)}</td></tr>)}</tbody></table>{!top.length && <p>{Array.isArray(data.top_symbols) ? "No ranked symbols returned." : "Ranked symbols not supplied."}</p>}</div></div></details>
+  </FnoPanel>;
 }
