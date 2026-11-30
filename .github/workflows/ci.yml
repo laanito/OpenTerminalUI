@@ -25,7 +25,7 @@ jobs:
       - name: Build and boot fresh Docker Compose stack
         run: sh scripts/verify_clean_install.sh
 
-  build-and-test:
+  integrity:
     # Playwright 1.58.2 supports Ubuntu 24.04, not ubuntu-latest's 26.04.
     runs-on: ubuntu-24.04
     steps:
@@ -97,15 +97,6 @@ jobs:
         env:
           NODE_OPTIONS: "--max-old-space-size=4096"
 
-      - name: Install Playwright browsers
-        run: |
-          cd frontend
-          npx playwright install --with-deps chromium
-
-      - name: Playwright critical smoke tests
-        run: |
-          npm run test:e2e:smoke --prefix frontend
-
       - name: Coverage PR comment
         if: github.event_name == 'pull_request'
         continue-on-error: true
@@ -123,6 +114,60 @@ jobs:
               issue_number: context.issue.number,
               body,
             });
+
+  browser-smoke:
+    # Independent of backend/unit checks: don't serialize the browser gate after
+    # them. Each isolated runner keeps one worker; all @smoke tests still run.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend deps
+        run: npm ci --prefix frontend
+
+      - name: Install Playwright browser
+        run: cd frontend && npx playwright install --with-deps chromium
+
+      - name: Playwright critical smoke tests
+        # The Playwright webServer builds the frontend once per shard.
+        run: npm run test:e2e:smoke --prefix frontend -- --workers=1 --shard=${{ matrix.shard }}/3
+
+      - name: Upload browser failure evidence
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: browser-failures-${{ matrix.shard }}
+          path: |
+            frontend/test-results/**/trace.zip
+            frontend/test-results/**/error-context.md
+          retention-days: 7
+
+  build-and-test:
+    # Preserve the existing required check while its work runs concurrently.
+    needs: [integrity, browser-smoke]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require integrity and every browser shard
+        env:
+          INTEGRITY_RESULT: ${{ needs.integrity.result }}
+          BROWSER_RESULT: ${{ needs.browser-smoke.result }}
+        run: |
+          test "$INTEGRITY_RESULT" = success
+          test "$BROWSER_RESULT" = success
 
   postgres-contract:
     runs-on: ubuntu-latest

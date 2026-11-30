@@ -1,5 +1,17 @@
 # External-agent project context
 
+PR #338 CI follow-up: page-wide `0` matched both model price and the unread-alert
+badge. Calculator assertions now target Bond results; the fixture explicitly
+supplies count zero and the regression requires the shell badge to be visible.
+CI browser work moves from the end of the serial integrity job into three
+independent single-worker shards (104/93/92 tests; all 289 retained). The existing
+`build-and-test` name aggregates integrity and all shards with `if: always()`;
+failed/cancelled dependencies fail that gate. Failure traces/context are uploaded.
+Actual hosted wall-clock savings remain unmeasured. Do not monitor CI unasked.
+Validation: eleven focused calculator journeys pass; the exact regression also
+passes three CI-mode repeats with a visibly present zero badge. Workflow YAML,
+aggregate structure and shard completeness checks pass. No app/backend changes.
+
 #337 is merged. Current v3 slice: standalone Bond Analytics and Option Greeks
 at their existing direct routes. Persistent readable labels/units, compact results,
 captured submitted assumptions and scoped manual-run states replace the dense
