@@ -43,6 +43,7 @@ type Props = {
   liveStatus?: "live" | "delayed" | "disconnected";
   currency?: CurrencyCode;
   showMarketData?: boolean;
+  showCandleValues?: boolean;
 };
 
 export function SharedChartToolbar({
@@ -62,6 +63,7 @@ export function SharedChartToolbar({
   liveStatus,
   currency,
   showMarketData = true,
+  showCandleValues = true,
 }: Props) {
   const { formatDisplayMoney } = useDisplayCurrency();
   const [altParams, setAltParams] = useState<AlternativeChartParams>(DEFAULT_ALT_CHART_PARAMS);
@@ -129,13 +131,13 @@ export function SharedChartToolbar({
             </span>
           )}
 
-          <div role="group" aria-label="Candle values" className="flex flex-wrap gap-1 tabular-nums text-terminal-muted">
+          {showCandleValues && <div role="group" aria-label="Candle values" className="flex flex-wrap gap-1 tabular-nums text-terminal-muted">
             <span className="mr-2">O:{(ohlcv ?? ohlc)?.open?.toFixed(2) ?? "-"}</span>
             <span className="mr-2">H:{(ohlcv ?? ohlc)?.high?.toFixed(2) ?? "-"}</span>
             <span className="mr-2">L:{(ohlcv ?? ohlc)?.low?.toFixed(2) ?? "-"}</span>
             <span className="mr-2">C:{(ohlcv ?? ohlc)?.close?.toFixed(2) ?? "-"}</span>
             <span>V:{typeof ohlcv?.volume === "number" && Number.isFinite(ohlcv.volume) ? ohlcv.volume.toLocaleString() : "-"}</span>
-          </div>
+          </div>}
         </div>}
 
         {/* Controls wrap within their chart column. */}
@@ -278,7 +280,7 @@ export function SharedChartToolbar({
           </div>
         </div>
       </div>
-      {!showMarketData && <div role="group" aria-label="Candle values" className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-terminal-border pt-2 text-xs tabular-nums text-terminal-muted">
+      {!showMarketData && showCandleValues && <div role="group" aria-label="Candle values" className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-terminal-border pt-2 text-xs tabular-nums text-terminal-muted">
         <span>O:{(ohlcv ?? ohlc)?.open?.toFixed(2) ?? "-"}</span><span>H:{(ohlcv ?? ohlc)?.high?.toFixed(2) ?? "-"}</span>
         <span>L:{(ohlcv ?? ohlc)?.low?.toFixed(2) ?? "-"}</span><span>C:{(ohlcv ?? ohlc)?.close?.toFixed(2) ?? "-"}</span>
         <span>V:{typeof ohlcv?.volume === "number" && Number.isFinite(ohlcv.volume) ? ohlcv.volume.toLocaleString() : "-"}</span>

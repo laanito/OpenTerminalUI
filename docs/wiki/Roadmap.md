@@ -1097,7 +1097,10 @@ optional Mosaic and broader acceptance remain. The
 (59 total), leaving four F&O modules, 17 hidden entries, optional Mosaic and
 broader acceptance. The [Expiry review](../design/v3/FNO_EXPIRY_REVIEW.md) adds
 the source-scoped basket dashboard (60 reviewed entries), leaving Futures, Strategy,
-Flow, hidden-route review and broader acceptance.
+Flow, hidden-route review and broader acceptance. The
+[Futures review](../design/v3/FNO_FUTURES_REVIEW.md) separates underlying history,
+option markers and independent NFO lookup (61 reviewed entries), leaving Strategy,
+Flow, 17 hidden entries, optional Mosaic and broader acceptance.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2134,9 +2137,11 @@ Real but unscheduled; pull into a milestone when it fits.
   Expiry still uses an India-led basket plus a small snapshot-universe subset;
   audit source-picked dates/day clamping and missing per-row time/market/currency/
   degraded provenance. Its v3 view is scoped as a provider basket, not global/live
-  coverage. Futures currently combines underlying-stock history with a separate
-  legacy NFO lookup/stream; verify contract identity and price scope before
-  claiming US/EU futures. Its dedicated frontend review remains separate.
+  coverage. Futures now separates underlying-stock history from an independent
+  legacy NFO lookup/stream; verify actual contract history/identity before
+  claiming US/EU futures. Audit fallback contracts when catalogue rows are absent,
+  broker coverage, quote timestamps, cached field mixing, lot/tick units and
+  provenance. The frontend makes no selected-contract history or live-data claim.
   PCR/heatmap follow-up: basket responses omit per-row time/expiry/degraded
   metadata and normalize errors into zeros. PCR current can fall back to latest
   snapshots/neutral zeros; zero denominators become zero ratios. History has no

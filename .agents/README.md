@@ -1,5 +1,25 @@
 # External-agent project context
 
+#343 is merged, including its bounded Portfolio zoom-auth fixture correction.
+Current v3 slice: Futures research and shared NFO contract lookup. Underlying
+history has explicit native scope, historical OHLC/date, a prominent chart and
+wide indicator manager. Option markers are disclosed and expiry/symbol-checked;
+the independent NFO lookup is opt-in/full-width, with all readable contracts,
+null/zero distinctions, keyed search/retrieval and qualified cached quote fields.
+No selected-contract history or blanket live-futures claim. Default successful
+API contracts remain; malformed lookup envelopes are rejected. No backend,
+schema, provider, dependency, permission or model change. Coverage reaches 61
+render entries; Strategy, Flow, 17 hidden entries, optional Mosaic and broader
+acceptance remain. No release prep. See `docs/design/v3/FNO_FUTURES_REVIEW.md`.
+Futures fallback contracts/catalogue/quote provenance need v5 verification; no
+US/EU futures source is added. User-owned dirt is preserved. All 1,128 frontend
+tests / 176 files, production build and fourteen affected/adjacent CI-mode Chrome
+journeys pass after final spacing/toolbar refinement. API/surface/mock/source,
+local documentation-link/JSON and whitespace guards pass. Eight synthetic
+captures accompany the review. Broad browser execution stays in CI's unchanged
+three shards; unrelated backend suites were not rerun.
+Earlier handoffs below are historical.
+
 PR #343 CI follow-up: the Portfolio native-zoom fixture used a year-2100 JWT.
 The failed run's trace shows immediate `/api/auth/refresh` → 405 → `/login`, so
 holdings never mounted. That far-future expiry exceeds the browser timer range.

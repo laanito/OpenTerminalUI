@@ -89,7 +89,9 @@ plus optional Mosaic and broader acceptance. The
 [PCR/heatmap review](FNO_PCR_HEATMAP_REVIEW.md) adds two entries (59 total).
 Four F&O modules, 17 hidden entries, optional Mosaic and broader acceptance remain. The
 [Expiry review](FNO_EXPIRY_REVIEW.md) brings dedicated coverage to 60 render
-entries; Futures, Strategy, Flow, 17 hidden entries and broader acceptance remain.
+entries. The [Futures review](FNO_FUTURES_REVIEW.md) separates underlying history,
+option markers and independent NFO lookup (61 reviewed entries), leaving Strategy,
+Flow, 17 hidden entries, optional Mosaic and broader acceptance.
 Broader populated/keyboard/zoom and maintainer acceptance
 remain open; the icon-rail pass does not cover the entire tool menu.
 See [current scope](SCOPE.md); do not propose release prep merely because
