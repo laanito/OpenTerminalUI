@@ -34,12 +34,14 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#339 are merged. Current v3 slice: F&O Greeks/OI, with readable full-value
-observations, native fractional strikes, disclosed exposure proxies and independent
-OI analysis/distribution reads. Existing request ranges and formulas are retained.
-Coverage reaches 57 render entries; six other F&O modules, 17 hidden
+#331–#340 are merged. Current v3 slice: F&O PCR/provider basket, with independent
+current/history/strike reads, full ratios, actual history coverage and readable
+equal-size basket links. Volume now shows unavailable rather than substituting OI;
+only the active basket source polls. Frontend scope/envelope validation preserves
+valid request/response contracts. Coverage reaches 59 entries; four F&O modules
+(Futures, Strategy, Flow, Expiry), 17 hidden
 compatibility routes, optional Mosaic and broader acceptance remain. No release
-preparation. See `docs/design/v3/FNO_ANALYTICS_REVIEW.md`. Pricing/model verification
+preparation. See `docs/design/v3/FNO_PCR_HEATMAP_REVIEW.md`. Pricing/model verification
 stays on v5: bond current yield is currently a coupon-rate proxy; audit fractional
 periods, yield-solver bounds/convergence, duration/convexity and DV01. Also verify
 Black-Scholes boundaries/time units, IV convergence/no-arbitrage, contract/currency
@@ -56,6 +58,11 @@ OI analysis catches exceptions into zero/empty outputs. v5 must preserve provide
 provenance before claiming trustworthy availability. Independently audit exposure
 proxies (currently no contract multiplier/dealer positioning) and OI pattern/level
 models; frontend missing-value handling cannot recover upstream normalization.
+PCR/basket v5 follow-up: preserve per-row timestamp/expiry/degraded provenance;
+audit zero-denominator/error-zero and latest-snapshot fallbacks. History has no
+expiry identity, can seed/store during GET and can date fallback/latest/zero
+values as today. Review storage/retention, dates and read side effects. Real
+heatmap volume remains unwired; v3 provides an availability notice only.
 After merged #322, host feedback exposed mixed-market daily joins failing on
 different session timestamps plus crypto calendar lookups trying .NS/.BO. A
 focused backend correction normalizes UTC date labels, preserves observation

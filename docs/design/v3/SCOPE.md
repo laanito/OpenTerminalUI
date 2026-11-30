@@ -65,7 +65,9 @@ remain open; calculator model verification stays on v5. The
 entries remain; optional Mosaic and broader acceptance are still open. The
 [F&O analytics review](FNO_ANALYTICS_REVIEW.md) adds Greeks and OI Analysis
 (57 reviewed render entries), leaving six F&O modules and 17 hidden entries,
-plus optional Mosaic and broader acceptance.
+plus optional Mosaic and broader acceptance. The
+[PCR/heatmap review](FNO_PCR_HEATMAP_REVIEW.md) adds two entries (59 total).
+Four F&O modules, 17 hidden entries, optional Mosaic and broader acceptance remain.
 Initial probes and source hints do not replace the
 populated, keyboard/zoom and maintainer checks below. Hidden compatibility and
 configuration classifications remain unchanged; no new features are added.

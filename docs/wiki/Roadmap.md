@@ -1083,7 +1083,10 @@ shared shell (55 reviewed render entries). Eight other F&O modules, 17 hidden
 compatibility routes, optional Mosaic and broader acceptance remain. The
 [F&O analytics review](../design/v3/FNO_ANALYTICS_REVIEW.md) adds Greeks and OI
 Analysis (57 reviewed render entries). Six other F&O modules, 17 hidden entries,
-optional Mosaic and broader acceptance remain.
+optional Mosaic and broader acceptance remain. The
+[PCR/heatmap review](../design/v3/FNO_PCR_HEATMAP_REVIEW.md) adds two entries
+(59 total), leaving four F&O modules, 17 hidden entries, optional Mosaic and
+broader acceptance.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2112,6 +2115,13 @@ Real but unscheduled; pull into a milestone when it fits.
   boundaries, expiry/time units, dividend/rate assumptions, implied-volatility
   convergence/no-arbitrage bounds and contract/currency scaling. v3 labels the
   current annual theta and full-decimal-unit vega/rho; it does not certify models.
+  PCR/heatmap follow-up: basket responses omit per-row time/expiry/degraded
+  metadata and normalize errors into zeros. PCR current can fall back to latest
+  snapshots/neutral zeros; zero denominators become zero ratios. History has no
+  expiry identity, can seed/store snapshots during GET, and fallback branches
+  can label latest/zero observations with today’s date. Audit provenance/dates,
+  storage/retention and GET side effects. Heatmap volume was an OI substitute;
+  its view now gives an availability notice pending a real source in v5.
   F&O Greeks/OI routes drop chain provenance (timestamp/market/degraded metadata);
   OI analysis also catches exceptions into zero/empty outputs. Preserve those
   markers before claiming trustworthy availability or distinguishing model zeros
