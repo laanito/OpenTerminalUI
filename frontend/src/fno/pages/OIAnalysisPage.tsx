@@ -1,87 +1,21 @@
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-
 import { fetchOIAnalysis, fetchOptionChain } from "../api/fnoApi";
 import { OIChart } from "../components/OIChart";
 import { useFnoContext } from "../FnoLayout";
-
-function prettySignal(value: string): string {
-  return String(value || "").replace(/_/g, " ");
-}
-
+import { fnoNumber, isFiniteValue } from "../components/FnoUI";
+import { FnoPanel, FnoReadState, FnoRefresh, fnoScopeMatches, fnoTable } from "../components/FnoReadUI";
+function pattern(value: unknown) { return typeof value === "string" && value.trim() ? value.replace(/_/g, " ") : "Not supplied"; }
+function levels(value: unknown) { return Array.isArray(value) ? value.length ? value.map(fnoNumber).join(", ") : "No levels returned" : "Not supplied"; }
 export function OIAnalysisPage() {
-  const { symbol, expiry } = useFnoContext();
-
-  const analysisQuery = useQuery({
-    queryKey: ["fno-oi", symbol, expiry],
-    queryFn: () => fetchOIAnalysis(symbol, expiry || undefined, 25),
-    staleTime: 30_000,
-    refetchInterval: 60_000,
-  });
-
-  const chainQuery = useQuery({
-    queryKey: ["fno-oi-chain", symbol, expiry],
-    queryFn: () => fetchOptionChain(symbol, expiry || undefined, 25),
-    staleTime: 30_000,
-    refetchInterval: 60_000,
-  });
-
-  const keyLevels = useMemo(() => {
-    const data = analysisQuery.data;
-    return {
-      maxPain: data?.max_pain ?? 0,
-      support: data?.support_resistance?.support ?? [],
-      resistance: data?.support_resistance?.resistance ?? [],
-    };
-  }, [analysisQuery.data]);
-
-  return (
-    <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-          <div className="text-[10px] uppercase text-terminal-muted">Max Pain</div>
-          <div className="mt-1 text-lg font-semibold text-terminal-accent">{keyLevels.maxPain || "-"}</div>
-        </div>
-        <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-          <div className="text-[10px] uppercase text-terminal-muted">Support</div>
-          <div className="mt-1 text-sm font-semibold text-terminal-pos">{keyLevels.support.join(", ") || "-"}</div>
-        </div>
-        <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-          <div className="text-[10px] uppercase text-terminal-muted">Resistance</div>
-          <div className="mt-1 text-sm font-semibold text-terminal-neg">{keyLevels.resistance.join(", ") || "-"}</div>
-        </div>
-      </div>
-
-      {analysisQuery.isLoading && <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs text-terminal-muted">Loading OI analysis...</div>}
-      {analysisQuery.isError && <div className="rounded border border-terminal-neg bg-terminal-neg/10 p-3 text-xs text-terminal-neg">Failed to load OI analysis</div>}
-
-      {!analysisQuery.isLoading && !analysisQuery.isError && (
-        <div className="rounded border border-terminal-border bg-terminal-panel p-0">
-          <div className="border-b border-terminal-border px-3 py-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">OI Buildup</div>
-          <div className="max-h-[360px] overflow-auto">
-            <table className="min-w-full text-xs">
-              <thead className="sticky top-0 bg-terminal-panel">
-                <tr className="border-b border-terminal-border text-[10px] uppercase tracking-wide text-terminal-muted">
-                  <th className="px-2 py-2 text-left">Strike</th>
-                  <th className="px-2 py-2 text-left">CE Signal</th>
-                  <th className="px-2 py-2 text-left">PE Signal</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(analysisQuery.data?.buildup ?? []).map((row) => (
-                  <tr key={`oi-${row.strike_price}`} className="border-b border-terminal-border/30">
-                    <td className="px-2 py-1">{Number(row.strike_price).toFixed(0)}</td>
-                    <td className="px-2 py-1">{prettySignal(row.ce_pattern)}</td>
-                    <td className="px-2 py-1">{prettySignal(row.pe_pattern)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
-      <OIChart rows={chainQuery.data?.strikes ?? []} title="CE vs PE OI" />
-    </div>
-  );
+  const { symbol, expiry, expiryStatus } = useFnoContext();
+  const enabled = Boolean(expiry) && (!expiryStatus || expiryStatus === "ready");
+  const analysisQuery = useQuery({ queryKey: ["fno-oi", symbol, expiry], queryFn: () => fetchOIAnalysis(symbol, expiry, 25), enabled, staleTime: 30_000, refetchInterval: 60_000, retry: false });
+  const chainQuery = useQuery({ queryKey: ["fno-oi-chain", symbol, expiry], queryFn: () => fetchOptionChain(symbol, expiry, 25), enabled, staleTime: 30_000, refetchInterval: 60_000, retry: false });
+  const analysisMatches = fnoScopeMatches(analysisQuery.data, symbol, expiry) && Array.isArray(analysisQuery.data?.buildup);
+  const analysis = enabled && !analysisQuery.isError && analysisMatches ? analysisQuery.data : undefined;
+  const rows = (analysis?.buildup ?? []).filter(row => row && isFiniteValue(row.strike_price));
+  const chainMatches = fnoScopeMatches(chainQuery.data, symbol, expiry) && Array.isArray(chainQuery.data?.strikes);
+  const chain = enabled && !chainQuery.isError && chainMatches ? chainQuery.data : undefined;
+  const blocked = chain?.degraded && chain.degraded.source !== "stale_cache";
+  return <main aria-label="F&O Open Interest workspace" className="min-w-0 space-y-4 text-sm [overflow-wrap:anywhere]"><header className="flex flex-wrap items-end justify-between gap-3"><div className="space-y-2"><h1 className="text-xl font-semibold text-terminal-accent">Open Interest Analysis</h1><p className="text-terminal-muted">{symbol} · {expiry || "No listed expiry"} · returned patterns and model levels.</p></div><FnoRefresh title="OI analysis" pending={analysisQuery.isFetching} disabled={!enabled} onClick={() => void analysisQuery.refetch()} /></header><FnoReadState enabled={enabled} pending={analysisQuery.isPending} error={analysisQuery.isError} matches={analysisMatches} name="OI analysis">{analysis && <><FnoPanel title="Returned strike levels"><dl className="grid min-w-0 gap-3 md:grid-cols-3">{[["Max-pain strike", fnoNumber(analysis.max_pain)], ["Support strikes", levels(analysis.support_resistance?.support)], ["Resistance strikes", levels(analysis.support_resistance?.resistance)]].map(([label, value]) => <div key={label} className="min-w-0 rounded border border-terminal-border p-3"><dt className="text-terminal-muted">{label}</dt><dd className="mt-2 text-base tabular-nums">{value}</dd></div>)}</dl><p className="text-terminal-muted">Native strike units. Returned levels are model outputs, not verified support or price forecasts.</p></FnoPanel><FnoPanel title="Open-interest buildup"><div role="region" aria-label="Scrollable OI buildup" tabIndex={0} className="max-h-[460px] overflow-auto"><table className={fnoTable}><caption className="sr-only">Returned call and put patterns by strike</caption><thead className="sticky top-0 bg-terminal-panel text-terminal-muted"><tr><th scope="col">Strike</th><th scope="col">Call pattern</th><th scope="col">Put pattern</th></tr></thead><tbody>{rows.map(row => <tr key={row.strike_price}><th scope="row">{fnoNumber(row.strike_price)}</th><td className="min-w-24">{pattern(row.ce_pattern)}</td><td className="min-w-24">{pattern(row.pe_pattern)}</td></tr>)}{!rows.length && <tr><td colSpan={3}>No buildup rows returned.</td></tr>}</tbody></table></div><details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer">Exact buildup changes</summary><div role="region" aria-label="Exact buildup changes" tabIndex={0} className="mt-3 max-h-96 overflow-auto"><table className={fnoTable}><caption className="text-left">Returned changes · no interval metadata supplied</caption><thead><tr><th scope="col">Strike</th><th scope="col">Call OI change</th><th scope="col">Put OI change</th><th scope="col">Call price change</th><th scope="col">Put price change</th></tr></thead><tbody>{rows.map(row => <tr key={row.strike_price}><th scope="row">{fnoNumber(row.strike_price)}</th><td>{fnoNumber(row.ce_oi_change)}</td><td>{fnoNumber(row.pe_oi_change)}</td><td>{fnoNumber(row.ce_price_change)}</td><td>{fnoNumber(row.pe_price_change)}</td></tr>)}</tbody></table></div></details></FnoPanel></>}</FnoReadState><details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer">Open-interest distribution</summary><div className="mt-3 space-y-3"><FnoRefresh title="OI distribution" pending={chainQuery.isFetching} disabled={!enabled} onClick={() => void chainQuery.refetch()} /><FnoReadState enabled={enabled} pending={chainQuery.isPending} error={chainQuery.isError} matches={chainMatches} name="OI distribution">{chain && (blocked ? <p role="status">Open-interest provider data is unavailable. No substitute values are shown.</p> : <><p className="text-terminal-muted">Returned timestamp: {typeof chain.timestamp === "string" && chain.timestamp ? chain.timestamp : "Not supplied"}. OI units are as returned; retrieval is not a live-data guarantee.</p>{chain.degraded?.source === "stale_cache" && <p role="status" className="text-terminal-warn">Stale cached open-interest chain.</p>}<OIChart rows={chain.strikes} /></>)}</FnoReadState></div></details><details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer">Model and retrieval coverage</summary><p className="mt-3 leading-6 text-terminal-muted">Analysis and distribution are separate reads with independent refreshes. The analysis response supplies no provider timestamp and can normalize provider errors into zero/empty outputs; this page cannot recover that missing provenance. A 60-second refresh interval does not certify live coverage. Verify pattern/level models and provider availability independently.</p></details></main>;
 }

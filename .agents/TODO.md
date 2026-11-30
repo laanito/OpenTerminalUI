@@ -34,12 +34,12 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#338 are merged. Current v3 slice: F&O entry/chain and shared shell, with
-readable module/scope controls, immediate URL symbol initialization, symbol-bound
-expiries, native returned units and explicit strategy-draft review. Dedicated
-coverage reaches 55 render entries; eight other F&O modules, 17 hidden
+#331–#339 are merged. Current v3 slice: F&O Greeks/OI, with readable full-value
+observations, native fractional strikes, disclosed exposure proxies and independent
+OI analysis/distribution reads. Existing request ranges and formulas are retained.
+Coverage reaches 57 render entries; six other F&O modules, 17 hidden
 compatibility routes, optional Mosaic and broader acceptance remain. No release
-preparation. See `docs/design/v3/FNO_CHAIN_REVIEW.md`. Pricing/model verification
+preparation. See `docs/design/v3/FNO_ANALYTICS_REVIEW.md`. Pricing/model verification
 stays on v5: bond current yield is currently a coupon-rate proxy; audit fractional
 periods, yield-solver bounds/convergence, duration/convexity and DV01. Also verify
 Black-Scholes boundaries/time units, IV convergence/no-arbitrage, contract/currency
@@ -51,6 +51,11 @@ max pain and expiry/ATM handling. The separate chain Greek engine uses a fixed
 7.1% rate, optional Mibian and zero-on-failure behavior; independently verify its
 units. The pending browser strategy-leg payload lacks symbol/expiry/market
 identity and needs scoping/integration review. v3 preserves that legacy contract.
+Greek/OI projections omit source-chain timestamp/market/degraded metadata, and
+OI analysis catches exceptions into zero/empty outputs. v5 must preserve provider
+provenance before claiming trustworthy availability. Independently audit exposure
+proxies (currently no contract multiplier/dealer positioning) and OI pattern/level
+models; frontend missing-value handling cannot recover upstream normalization.
 After merged #322, host feedback exposed mixed-market daily joins failing on
 different session timestamps plus crypto calendar lookups trying .NS/.BO. A
 focused backend correction normalizes UTC date labels, preserves observation

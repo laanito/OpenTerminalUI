@@ -1,35 +1,7 @@
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-
 import type { StrikeData } from "../types/fno";
-
-type Props = {
-  rows: StrikeData[];
-  title?: string;
-};
-
-export function OIChart({ rows, title = "OI Distribution" }: Props) {
-  const data = rows.map((row) => ({
-    strike: Number(row.strike_price),
-    ce_oi: Number(row.ce?.oi || 0),
-    pe_oi: Number(row.pe?.oi || 0),
-  }));
-
-  return (
-    <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-      <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">{title}</h3>
-      <div className="h-56 w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#2a2f3a" />
-            <XAxis dataKey="strike" tick={{ fill: "#8e98a8", fontSize: 10 }} axisLine={false} tickLine={false} />
-            <YAxis tick={{ fill: "#8e98a8", fontSize: 10 }} axisLine={false} tickLine={false} />
-            <Tooltip contentStyle={{ border: "1px solid #2a2f3a", background: "#0c0f14", color: "#d8dde7" }} />
-            <Legend wrapperStyle={{ color: "#d8dde7", fontSize: 11 }} />
-            <Bar dataKey="ce_oi" name="CE OI" fill="#ff4d4f" radius={[2, 2, 0, 0]} />
-            <Bar dataKey="pe_oi" name="PE OI" fill="#00c176" radius={[2, 2, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
-  );
+import { fnoNumber, isFiniteValue } from "./FnoUI";
+import { FnoPlot, fnoTable } from "./FnoReadUI";
+export function OIChart({ rows, title = "Open interest by strike" }: { rows: StrikeData[]; title?: string }) {
+  const data = rows.filter(row => row && isFiniteValue(row.strike_price)).map(row => ({ strike: row.strike_price, calls: isFiniteValue(row.ce?.oi) ? row.ce.oi : null, puts: isFiniteValue(row.pe?.oi) ? row.pe.oi : null }));
+  return <section aria-label={title} className="min-w-0 space-y-3"><h2 className="text-base">{title}</h2><FnoPlot data={data} series={[{ key: "calls", label: "Call open interest", color: "#ff9f1a" }, { key: "puts", label: "Put open interest", color: "#00c176" }]} /><div role="region" aria-label="Exact open-interest observations" tabIndex={0} className="max-h-96 overflow-auto"><table className={fnoTable}><caption className="text-left">Exact returned open interest · native strike/returned OI units</caption><thead><tr><th scope="col">Strike</th><th scope="col">Call open interest</th><th scope="col">Put open interest</th></tr></thead><tbody>{data.map(row => <tr key={row.strike}><th scope="row">{fnoNumber(row.strike)}</th><td>{fnoNumber(row.calls)}</td><td>{fnoNumber(row.puts)}</td></tr>)}{!data.length && <tr><td colSpan={3}>No open-interest rows returned.</td></tr>}</tbody></table></div></section>;
 }

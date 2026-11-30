@@ -992,24 +992,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": null,
-      "source_hints": [
-        {
-          "line": 42,
-          "text": "<div className=\"text-[10px] uppercase text-terminal-muted\">Max Pain</div>"
-        },
-        {
-          "line": 46,
-          "text": "<div className=\"text-[10px] uppercase text-terminal-muted\">Support</div>"
-        },
-        {
-          "line": 50,
-          "text": "<div className=\"text-[10px] uppercase text-terminal-muted\">Resistance</div>"
-        },
-        {
-          "line": 64,
-          "text": "<tr className=\"border-b border-terminal-border text-[10px] uppercase tracking-wide text-terminal-muted\">"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/fno/strategy",

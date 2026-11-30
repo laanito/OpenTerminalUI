@@ -17,6 +17,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **F&O Greeks and Open Interest readability** — retain full returned values and
+  fractional strikes, disclose exposure proxies with exact calculations, and
+  separate analysis/distribution refreshes and failure states. Keep missing data
+  distinct from zero and qualify model/provenance limits.
 - **F&O entry and option-chain readability** — expose coherent module navigation,
   scope expiry selection to its symbol, label retrieval honestly, and give calls/
   puts readable native-unit columns, exact values, accessible sorting and explicit
