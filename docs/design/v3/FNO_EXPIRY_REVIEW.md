@@ -92,3 +92,19 @@ CDP captures avoid CSS-sized clipping. They do not claim all rows fit at once.
 |---|---|---|
 | Selected record | [1440](evidence/fno-expiry-selected-1440.png), [1024](evidence/fno-expiry-selected-1024.png) | [390](evidence/fno-expiry-selected-390.png), [native 200%](evidence/fno-expiry-zoom.png) |
 | All returned records | [Basket and keyboard selection](evidence/fno-expiry-basket-1440.png) | [Absent symbol](evidence/fno-expiry-absent.png), [failed refresh](evidence/fno-expiry-failed.png) |
+
+## PR #343 CI follow-up: Portfolio zoom fixture
+
+The reported shard-3 failure was in the existing Portfolio native-zoom journey.
+Its CI trace showed POST `/api/auth/refresh` returning 405 (the read-only fixture
+blocks writes), followed by navigation to `/login`. The manual browser context
+seeded an access JWT expiring in year 2100. That creates an out-of-range browser
+refresh-timer delay and can trigger an immediate refresh/logout race.
+
+Use a one-hour relative expiry, as other zoom fixtures do, and assert that no
+refresh request occurs and the journey stays on the Portfolio route. Keep the
+actual 200% Chrome zoom measurement, keyboard review and all existing bounds
+assertions. No timeout increase or production authentication/layout change.
+All four Portfolio acceptance tests pass in CI mode (17.4s), plus three extra
+native-zoom repeats (14.9s), using installed Chrome. Broad app/backend suites are
+not rerun for this test-only correction. Existing review captures remain historical.

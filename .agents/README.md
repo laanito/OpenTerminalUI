@@ -1,5 +1,13 @@
 # External-agent project context
 
+PR #343 CI follow-up: the Portfolio native-zoom fixture used a year-2100 JWT.
+The failed run's trace shows immediate `/api/auth/refresh` → 405 → `/login`, so
+holdings never mounted. That far-future expiry exceeds the browser timer range.
+The fixture now uses a one-hour relative token and asserts no refresh request /
+Portfolio route retention. Native 200% zoom, keyboard/bounds assertions and
+timeouts remain unchanged. All four Portfolio acceptance tests and three extra
+native-zoom repeats pass in CI mode. No app/auth change.
+
 #342 is merged. Current v3 slice: Expiry dashboard, scoped as a returned provider
 basket with source-selected dates. Workspace expiry does not filter its endpoint.
 Readable native strike/zero/missing fields, full service labels and all returned
