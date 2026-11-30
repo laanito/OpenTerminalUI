@@ -56,16 +56,15 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#343 are merged, including the Portfolio zoom-auth fixture correction.
-Current v3 slice: Futures underlying history, disclosed option markers and
-independent NFO lookup. The chart/observations and wide indicator manager keep
-native scope explicit; contract rows/search have readable identities, exact
-null/zero values, bounded tables and scoped failure/late-response handling.
-No live-futures or selected-contract history claim; provider/model repair stays
-on v5. Existing valid contracts remain. Coverage reaches 61 entries; two F&O
-modules (Strategy, Flow), 17 hidden
+#331–#345 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: Strategy Builder. Labelled fractional leg drafts expose editable
+lot/multiplier assumptions; presets/queued legs are explicitly reviewed and
+payoffs run only on request. Captured results use native units and sampled-bound
+qualifiers, with exact inputs/samples and failed/late/scope handling. Drafts are
+kept on failures or workspace changes. No provider/model repair or execution.
+Coverage reaches 62 entries; Flow is the remaining F&O module, alongside 17 hidden
 compatibility routes, optional Mosaic and broader acceptance remain. No release
-preparation. See `docs/design/v3/FNO_FUTURES_REVIEW.md`. Pricing/model verification
+preparation. See `docs/design/v3/FNO_STRATEGY_REVIEW.md`. Pricing/model verification
 stays on v5: bond current yield is currently a coupon-rate proxy; audit fractional
 periods, yield-solver bounds/convergence, duration/convexity and DV01. Also verify
 Black-Scholes boundaries/time units, IV convergence/no-arbitrage, contract/currency
@@ -93,6 +92,13 @@ Futures now separates underlying-stock history and independent NFO lookup/stream
 v5 must verify actual contract-history scope, fallback contracts when catalogue
 rows are absent, broker coverage, timestamps/field mixing, lot/tick units and
 availability provenance. The v3 frontend does not establish US/EU futures.
+Strategy v5 follow-up: presets fix lot size at 50 and may normalize unavailable
+premiums to zero. Verify native currency/multiplier units, sampled ±10% grid and
+minimum 10-unit step, rounding, finite extrema/tails (including put downside),
+sampled/interpolated breakevens, name detection and reward/risk conventions.
+Calendar-spread time value/costs and broker margin are not established. The
+unscoped queued-leg schema still needs symbol/expiry/market identity; explicit
+frontend review does not repair that provenance. Backend formulas stay unchanged.
 After merged #322, host feedback exposed mixed-market daily joins failing on
 different session timestamps plus crypto calendar lookups trying .NS/.BO. A
 focused backend correction normalizes UTC date labels, preserves observation

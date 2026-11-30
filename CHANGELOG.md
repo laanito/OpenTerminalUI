@@ -17,6 +17,11 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Strategy Builder readability** — label fractional leg inputs and editable
+  contract-size assumptions, review queued legs before assigning scope, and
+  calculate payoffs explicitly. Preserve drafts through failures/scope changes,
+  reject stale/mismatched runs and show exact native-unit results with qualified
+  sampled risk bounds instead of hardwired INR or inferred zeros.
 - **Futures research readability** — separate underlying history, disclosed
   option markers and independent NFO contracts. Give charts/indicators readable
   space, retain full native values and all contract rows, and distinguish missing,

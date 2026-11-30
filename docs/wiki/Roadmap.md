@@ -1110,7 +1110,10 @@ the source-scoped basket dashboard (60 reviewed entries), leaving Futures, Strat
 Flow, hidden-route review and broader acceptance. The
 [Futures review](../design/v3/FNO_FUTURES_REVIEW.md) separates underlying history,
 option markers and independent NFO lookup (61 reviewed entries), leaving Strategy,
-Flow, 17 hidden entries, optional Mosaic and broader acceptance.
+Flow, 17 hidden entries, optional Mosaic and broader acceptance. The
+[Strategy review](../design/v3/FNO_STRATEGY_REVIEW.md) adds readable reviewed drafts,
+explicit calculation and captured results (62 reviewed entries), leaving Flow and
+those remaining acceptance tasks.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2152,6 +2155,13 @@ Real but unscheduled; pull into a milestone when it fits.
   claiming US/EU futures. Audit fallback contracts when catalogue rows are absent,
   broker coverage, quote timestamps, cached field mixing, lot/tick units and
   provenance. The frontend makes no selected-contract history or live-data claim.
+  Strategy presets also hardcode 50 units/lot and may turn missing premiums into
+  zero. v5 must verify contract multipliers/currency, the ±10% sampled spot grid
+  and minimum step, finite extrema/tail bounds, sampled/interpolated breakevens,
+  strategy naming, reward/risk convention and rounding. The model does not value
+  calendar spreads or execution costs. Its approximate margin is not validated
+  broker margin. The v3 UI makes these inputs/results reviewable but certifies
+  neither provider nor model accuracy; queued leg identity still needs repair.
   PCR/heatmap follow-up: basket responses omit per-row time/expiry/degraded
   metadata and normalize errors into zeros. PCR current can fall back to latest
   snapshots/neutral zeros; zero denominators become zero ratios. History has no

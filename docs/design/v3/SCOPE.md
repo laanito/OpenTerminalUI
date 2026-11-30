@@ -71,7 +71,9 @@ Four F&O modules, 17 hidden entries, optional Mosaic and broader acceptance rema
 [Expiry review](FNO_EXPIRY_REVIEW.md) brings dedicated coverage to 60 render
 entries. The [Futures review](FNO_FUTURES_REVIEW.md) separates underlying history,
 option markers and independent NFO lookup (61 reviewed entries), leaving Strategy,
-Flow, 17 hidden entries, optional Mosaic and broader acceptance.
+Flow, 17 hidden entries, optional Mosaic and broader acceptance. The
+[Strategy review](FNO_STRATEGY_REVIEW.md) adds explicit reviewed drafts and captured
+payoffs (62 reviewed entries), leaving Flow and those remaining acceptance tasks.
 Initial probes and source hints do not replace the
 populated, keyboard/zoom and maintainer checks below. Hidden compatibility and
 configuration classifications remain unchanged; no new features are added.

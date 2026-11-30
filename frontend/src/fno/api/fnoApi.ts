@@ -86,7 +86,8 @@ export async function fetchStrategyPayoff(
 
 export async function fetchStrategyPresets(): Promise<Record<string, unknown>> {
   const { data } = await api.get<{ presets: Record<string, unknown> }>("/fno/strategy/presets");
-  return data?.presets ?? {};
+  if (!data?.presets || typeof data.presets !== "object" || Array.isArray(data.presets)) throw new Error("Unreadable strategy presets");
+  return data.presets;
 }
 
 export async function fetchStrategyFromPreset(payload: {
