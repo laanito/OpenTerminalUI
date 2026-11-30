@@ -1,184 +1,26 @@
-import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-
 import { fetchExpiryDashboard } from "../api/fnoApi";
-import { useDisplayCurrency } from "../../hooks/useDisplayCurrency";
 import { useFnoContext } from "../FnoLayout";
-import { TerminalPanel } from "../../components/terminal/TerminalPanel";
-import { TerminalBadge } from "../../components/terminal/TerminalBadge";
-
+import { fnoControl, fnoNumber } from "../components/FnoUI";
+import { FnoPanel, FnoRefresh, fnoTable } from "../components/FnoReadUI";
+type Item = Awaited<ReturnType<typeof fetchExpiryDashboard>>[number];
+function text(value: unknown) { return typeof value === "string" && value.trim() ? value : "Not supplied"; }
+function levels(value: unknown) { return Array.isArray(value) ? value.length ? value.map(fnoNumber).join(", ") : "No levels returned" : "Not supplied"; }
 export function ExpiryPage() {
-  const { symbol } = useFnoContext();
-  const { formatDisplayMoney } = useDisplayCurrency();
-
-  const query = useQuery({
-    queryKey: ["fno-expiry-dashboard"],
-    queryFn: fetchExpiryDashboard,
-    staleTime: 60_000,
-    refetchInterval: 60_000,
-  });
-
-  const allItems = query.data ?? [];
-
-  // Find the data for the currently selected symbol
-  const selectedSymbolData = useMemo(() =>
-    allItems.find(item => item.symbol.toUpperCase() === symbol.toUpperCase()),
-    [allItems, symbol]
-  );
-
-  // Other active symbols for comparison
-  const otherSymbols = useMemo(() =>
-    allItems.filter(item => item.symbol.toUpperCase() !== symbol.toUpperCase()).slice(0, 10),
-    [allItems, symbol]
-  );
-
-  return (
-    <div className="space-y-4 font-mono">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {/* Main Selection Card */}
-        <div className="lg:col-span-2">
-          <TerminalPanel
-            title={`EXPIRY ANALYSIS: ${symbol}`}
-            subtitle={selectedSymbolData ? `Next Expiry: ${selectedSymbolData.expiry_date}` : "Loading index context..."}
-          >
-            {selectedSymbolData ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-2">
-                <div className="space-y-4">
-                  <div className="space-y-1">
-                    <div className="text-[10px] text-terminal-muted uppercase">Days to Expiry</div>
-                    <div className="text-2xl font-bold text-terminal-accent">
-                      {selectedSymbolData.days_to_expiry} <span className="text-xs font-normal text-terminal-muted">DAYS REMAINING</span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <div className="text-[10px] text-terminal-muted uppercase">ATM IV</div>
-                      <div className="text-lg font-bold text-terminal-info">
-                        {Number(selectedSymbolData.atm_iv || 0).toFixed(2)}%
-                      </div>
-                    </div>
-                    <div className="space-y-1">
-                      <div className="text-[10px] text-terminal-muted uppercase">Max Pain</div>
-                      <div className="text-lg font-bold text-terminal-pos">
-                        {formatDisplayMoney(selectedSymbolData.max_pain, "INR")}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="text-[10px] text-terminal-muted uppercase">PCR (OI)</div>
-                    <div className="flex items-center gap-2">
-                      <div className="text-lg font-bold text-terminal-text">
-                        {Number(selectedSymbolData.pcr?.pcr_oi || 0).toFixed(2)}
-                      </div>
-                      <TerminalBadge
-                        variant={selectedSymbolData.pcr?.signal === "Bullish" ? "success" : selectedSymbolData.pcr?.signal === "Bearish" ? "danger" : "neutral"}
-                      >
-                        {selectedSymbolData.pcr?.signal.toUpperCase()}
-                      </TerminalBadge>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  <div className="rounded border border-terminal-border/40 bg-terminal-bg p-3">
-                    <div className="mb-2 text-[10px] font-bold text-terminal-muted uppercase tracking-wider border-b border-terminal-border/20 pb-1">Technical Levels</div>
-                    <div className="space-y-3">
-                      <div>
-                        <div className="text-[9px] text-terminal-pos uppercase mb-1">Support Zones</div>
-                        <div className="flex flex-wrap gap-2">
-                          {(selectedSymbolData.support_resistance?.support ?? []).map(val => (
-                            <span key={val} className="rounded bg-terminal-pos/10 border border-terminal-pos/20 px-2 py-0.5 text-xs text-terminal-pos font-bold tabular-nums">
-                              {formatDisplayMoney(val, "INR")}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-[9px] text-terminal-neg uppercase mb-1">Resistance Zones</div>
-                        <div className="flex flex-wrap gap-2">
-                          {(selectedSymbolData.support_resistance?.resistance ?? []).map(val => (
-                            <span key={val} className="rounded bg-terminal-neg/10 border border-terminal-neg/20 px-2 py-0.5 text-xs text-terminal-neg font-bold tabular-nums">
-                              {formatDisplayMoney(val, "INR")}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="flex h-48 items-center justify-center text-xs text-terminal-muted italic">
-                {query.isLoading ? "Crunching expiry analytics..." : "No specific data for this symbol in dashboard."}
-              </div>
-            )}
-          </TerminalPanel>
-        </div>
-
-        {/* Quick Stats / Legend */}
-        <TerminalPanel title="EXPIRY CONTEXT" subtitle="Market-wide derivatives state">
-          <div className="space-y-3 p-1 text-[11px]">
-            <div className="rounded border border-terminal-border/30 p-2 bg-terminal-bg/50">
-              <div className="text-terminal-accent font-bold mb-1 uppercase text-[10px]">What is Max Pain?</div>
-              <div className="text-terminal-muted leading-relaxed">
-                The strike price where the most options (in value) would expire worthless. Markets tend to gravitate here on expiry.
-              </div>
-            </div>
-            <div className="rounded border border-terminal-border/30 p-2 bg-terminal-bg/50">
-              <div className="text-terminal-accent font-bold mb-1 uppercase text-[10px]">PCR Interpretation</div>
-              <div className="space-y-1">
-                <div className="flex justify-between"><span>{">"} 1.0</span> <span className="text-terminal-pos font-bold text-[9px]">BULLISH / OVERBOUGHT</span></div>
-                <div className="flex justify-between"><span>{"<"} 0.7</span> <span className="text-terminal-neg font-bold text-[9px]">BEARISH / OVERSOLD</span></div>
-              </div>
-            </div>
-          </div>
-        </TerminalPanel>
-      </div>
-
-      {/* Comparisons Table */}
-      <TerminalPanel title="ACTIVE F&O UNIVERSE" subtitle="Comparative expiry metrics across tracked symbols">
-        <div className="overflow-x-auto">
-          <table className="min-w-full text-xs border-collapse">
-            <thead>
-              <tr className="border-b border-terminal-border text-[10px] uppercase tracking-wider text-terminal-muted bg-terminal-panel">
-                <th className="px-3 py-2 text-left">Symbol</th>
-                <th className="px-3 py-2 text-left">Next Expiry</th>
-                <th className="px-3 py-2 text-right">Days</th>
-                <th className="px-3 py-2 text-right">ATM IV</th>
-                <th className="px-3 py-2 text-right">PCR (OI)</th>
-                <th className="px-3 py-2 text-right">Max Pain</th>
-                <th className="px-3 py-2 text-center">Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {otherSymbols.map((row) => (
-                <tr key={`expiry-${row.symbol}`} className="border-b border-terminal-border/20 hover:bg-terminal-border/10 transition-colors">
-                  <td className="px-3 py-2 font-bold text-terminal-accent">{row.symbol}</td>
-                  <td className="px-3 py-2 text-terminal-dim">{row.expiry_date}</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{row.days_to_expiry}</td>
-                  <td className="px-3 py-2 text-right tabular-nums text-terminal-info">{Number(row.atm_iv || 0).toFixed(2)}%</td>
-                  <td className="px-3 py-2 text-right tabular-nums">{Number(row.pcr?.pcr_oi || 0).toFixed(2)}</td>
-                  <td className="px-3 py-2 text-right tabular-nums font-bold">{formatDisplayMoney(row.max_pain, "INR")}</td>
-                  <td className="px-3 py-2 text-center">
-                    <TerminalBadge variant={row.pcr?.signal === "Bullish" ? "success" : row.pcr?.signal === "Bearish" ? "danger" : "neutral"} size="sm">
-                      {row.pcr?.signal.toUpperCase()}
-                    </TerminalBadge>
-                  </td>
-                </tr>
-              ))}
-              {!otherSymbols.length && !query.isLoading && (
-                <tr>
-                  <td colSpan={7} className="px-3 py-8 text-center text-terminal-muted italic">
-                    No comparative data available.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </TerminalPanel>
-    </div>
-  );
+  const { symbol, setSymbol, expiry } = useFnoContext();
+  const query = useQuery({ queryKey: ["fno-expiry-dashboard"], queryFn: fetchExpiryDashboard, staleTime: 60_000, refetchInterval: 60_000, retry: false });
+  const malformed = query.isSuccess && !Array.isArray(query.data);
+  const raw: unknown[] = !query.isError && Array.isArray(query.data) ? query.data : [];
+  const items = raw.filter((row): row is Item => Boolean(row && typeof row === "object" && "symbol" in row && typeof row.symbol === "string" && row.symbol.trim()));
+  const normalized = symbol.trim().toUpperCase();
+  const matches = items.filter(item => item.symbol.trim().toUpperCase() === normalized);
+  const selected = matches.length === 1 ? matches[0] : undefined;
+  return <main aria-label="F&O Expiry workspace" className="min-w-0 space-y-4 text-sm [overflow-wrap:anywhere]"><header className="flex flex-wrap items-end justify-between gap-3"><div className="min-w-0 space-y-2"><h1 className="text-xl font-semibold text-terminal-accent">Expiry Dashboard</h1><p className="text-terminal-muted">Returned provider basket · source-selected expiries, not the full derivatives market.</p></div><FnoRefresh title="expiry basket" pending={query.isFetching} disabled={false} onClick={() => void query.refetch()} /></header><p className="text-terminal-muted">Selected symbol: {symbol} · workspace expiry: {expiry || "Not selected"}. The workspace expiry does not filter this dashboard; inspect each returned date.</p>
+    {query.isPending ? <p role="status">Loading expiry basket…</p> : query.isError || malformed ? <p role="alert" className="rounded border border-terminal-neg p-3 text-terminal-neg">Expiry retrieval failed or returned unreadable data. Refresh to retry; no previous records are shown.</p> : !raw.length ? <p role="status">No expiry records returned for this basket.</p> : <>
+      {raw.length !== items.length && <p role="alert" className="text-terminal-warn">Some records have unreadable symbols and are not displayed.</p>}
+      <FnoPanel title={`Returned expiry for ${symbol}`}>{matches.length > 1 ? <p role="alert" className="text-terminal-warn">Multiple records returned for {symbol}; no selected summary is shown. Inspect the returned basket below.</p> : !selected ? <p role="status">No expiry record returned for {symbol} in this basket. Other returned symbols remain available below.</p> : <><p className="text-terminal-muted">Returned expiry: {text(selected.expiry_date)} · native strike units; no currency conversion.</p><dl className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">{[["Days to expiry · returned", fnoNumber(selected.days_to_expiry)], ["ATM implied volatility · %", fnoNumber(selected.atm_iv)], ["Max-pain strike", fnoNumber(selected.max_pain)], ["Put/call open-interest ratio", fnoNumber(selected.pcr?.pcr_oi)], ["Returned service label", text(selected.pcr?.signal)]].map(([label, value]) => <div key={label} className={`min-w-0 rounded border border-terminal-border p-3 ${label === "Returned service label" ? "xl:col-span-2" : ""}`}><dt className="text-terminal-muted">{label}</dt><dd className="mt-2 text-lg tabular-nums">{value}</dd></div>)}</dl><details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer">Returned support and resistance strikes</summary><dl className="mt-3 grid min-w-0 gap-3 sm:grid-cols-2"><div><dt className="text-terminal-muted">Support strikes</dt><dd className="mt-2 tabular-nums">{levels(selected.support_resistance?.support)}</dd></div><div><dt className="text-terminal-muted">Resistance strikes</dt><dd className="mt-2 tabular-nums">{levels(selected.support_resistance?.resistance)}</dd></div></dl></details></>}</FnoPanel>
+      <FnoPanel title="Returned expiry basket"><p className="text-terminal-muted">{items.length} readable record{items.length === 1 ? "" : "s"}. Inspect a symbol to change workspace focus; the source still chooses its expiry.</p><div role="region" aria-label="Scrollable expiry records" tabIndex={0} className="max-h-[480px] overflow-auto"><table className={fnoTable}><caption className="sr-only">All returned expiry records, with native strikes and returned model values</caption><thead className="sticky top-0 bg-terminal-panel text-terminal-muted"><tr><th scope="col">Symbol</th><th scope="col">Returned expiry</th><th scope="col">Days</th><th scope="col">ATM IV · %</th><th scope="col">OI ratio</th><th scope="col">Max-pain strike</th><th scope="col">Service label</th></tr></thead><tbody>{items.map((row, index) => <tr key={`${row.symbol}:${row.expiry_date}:${index}`} className={row.symbol.trim().toUpperCase() === normalized ? "bg-terminal-accent/10" : undefined}><th scope="row"><button className={`${fnoControl} text-terminal-accent`} aria-label={`Inspect ${row.symbol}`} aria-pressed={row.symbol.trim().toUpperCase() === normalized && matches.length === 1} onClick={() => setSymbol(row.symbol.trim().toUpperCase())}>{row.symbol}</button></th><td className="whitespace-nowrap">{text(row.expiry_date)}</td><td>{fnoNumber(row.days_to_expiry)}</td><td>{fnoNumber(row.atm_iv)}</td><td>{fnoNumber(row.pcr?.pcr_oi)}</td><td>{fnoNumber(row.max_pain)}</td><td className="min-w-48">{text(row.pcr?.signal)}</td></tr>)}</tbody></table></div></FnoPanel>
+    </>}
+    <details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer">Expiry coverage and interpretation</summary><p className="mt-3 leading-6 text-terminal-muted">Dates, days remaining, IV, PCR, service labels and strike levels are shown as returned. No observation timestamp, per-row market or currency metadata is supplied. Missing fields are not inferred as zero; upstream provider failures can still appear as zero-valued outputs. Max pain and support/resistance are service calculations, not evidence of a price forecast. The provider basket and US/EU routing need separate verification; a 60-second refresh interval does not establish live coverage.</p></details>
+  </main>;
 }

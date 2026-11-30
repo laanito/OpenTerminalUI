@@ -104,8 +104,13 @@ test("@smoke Portfolio reflows under actual 200% Chrome browser zoom", async ({ 
   const context = await playwright.chromium.launchPersistentContext(profile, { channel: "chromium", headless: true, viewport: null, deviceScaleFactor: undefined, isMobile: undefined,
     executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined, args: ["--window-size=1440,1000", "--disable-gpu"], reducedMotion: "reduce" });
   try {
-    await context.addInitScript(() => { const jwt = `x.${btoa(JSON.stringify({ sub: "zoom-audit", email: "zoom@example.test", exp: 4102444800, role: "trader" }))}.y`; localStorage.setItem("ot-access-token", jwt); localStorage.setItem("ot-refresh-token", jwt); });
-    const page = await context.newPage(); await portfolioAcceptanceRoutes(page);
+    // Keep the synthetic token lifetime below the browser timer limit. A year-2100
+    // expiry overflows AuthProvider’s refresh timer and can cause immediate logout.
+    await context.addInitScript(() => { const jwt = `x.${btoa(JSON.stringify({ sub: "zoom-audit", email: "zoom@example.test", exp: Math.floor(Date.now() / 1000) + 3600, role: "trader" }))}.y`; localStorage.setItem("ot-access-token", jwt); localStorage.setItem("ot-refresh-token", jwt); });
+    const page = await context.newPage();
+    const refreshRequests: string[] = [];
+    page.on("request", request => { if (new URL(request.url()).pathname === "/api/auth/refresh") refreshRequests.push(request.method()); });
+    await portfolioAcceptanceRoutes(page);
     await page.goto(`${baseURL}/equity/portfolio?reporting_currency=USD`);
     await expect(page.getByRole("region", { name: "Consolidated holdings", exact: true })).toBeVisible();
     const metrics = await page.evaluate(() => ({ cssWidth: innerWidth, browserWidth: outerWidth, dpr: devicePixelRatio, visualScale: visualViewport?.scale }));
@@ -113,6 +118,8 @@ test("@smoke Portfolio reflows under actual 200% Chrome browser zoom", async ({ 
     expect(metrics.browserWidth / metrics.cssWidth).toBeCloseTo(2, 1); expect(metrics.visualScale).toBe(1);
     expect(await bounded(page, '[aria-label="Portfolio scope"], [aria-label="Consolidated holdings"]')).toBe(true);
     await keyboardReview(page);
+    await expect(page).toHaveURL(/\/equity\/portfolio\?reporting_currency=USD$/);
+    expect(refreshRequests, "Bounded fixture auth must not refresh during the zoom journey").toEqual([]);
     // Playwright's fullPage clip uses CSS dimensions at native zoom. Capture
     // the actual Chrome surface so the artifact does not crop the zoomed frame.
     const cdp = await context.newCDPSession(page);

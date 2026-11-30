@@ -17,6 +17,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **F&O expiry readability** — distinguish provider-selected expiries from
+  workspace scope, retain native/missing/zero values and all returned records,
+  and expose keyboard symbol inspection with clear retrieval/absence states.
+  Remove hardwired INR conversion and unsupported forecast/interpretation copy.
 - **F&O PCR and provider-basket readability** — separate current/history/strike
   retrieval states, retain full ratio precision and all strike rows, and show
   readable basket cards with scoped links. Validate response scope, qualify

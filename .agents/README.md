@@ -1,5 +1,35 @@
 # External-agent project context
 
+PR #343 CI follow-up: the Portfolio native-zoom fixture used a year-2100 JWT.
+The failed run's trace shows immediate `/api/auth/refresh` → 405 → `/login`, so
+holdings never mounted. That far-future expiry exceeds the browser timer range.
+The fixture now uses a one-hour relative token and asserts no refresh request /
+Portfolio route retention. Native 200% zoom, keyboard/bounds assertions and
+timeouts remain unchanged. All four Portfolio acceptance tests and three extra
+native-zoom repeats pass in CI mode. No app/auth change.
+
+#342 is merged. Current v3 slice: Expiry dashboard, scoped as a returned provider
+basket with source-selected dates. Workspace expiry does not filter its endpoint.
+Readable native strike/zero/missing fields, full service labels and all returned
+records replace hardwired INR, clipped comparisons and indefinite absence-as-
+loading copy. Keyboard Inspect changes workspace symbol focus; duplicate selected
+records withhold an ambiguous summary. Failed cached reads hide all prior rows.
+No backend/model/schema/provider/dependency/permission changes. US/EU rebuild stays
+on v5. See `docs/design/v3/FNO_EXPIRY_REVIEW.md` for validation/captures/boundaries.
+Dedicated v3 coverage reaches 60 render entries; Futures, Strategy, Flow, 17 hidden
+entries, optional Mosaic and broader acceptance remain. No release preparation.
+Futures needs its own scope review: the main chart requests stock history for an
+underlying with no selected-contract expiry, alongside a separate NFO lookup/stream.
+No Futures implementation is changed in this slice. User-owned dirt is preserved.
+Validation: all 1,111 frontend tests / 174 files, production build and ten affected/
+adjacent Chrome journeys pass. After the last summary refinement, thirteen unit/
+adapter cases and all five Expiry journeys pass again. The pending assertion also
+passes in CI mode. API-reference, surface, production-mock, source, link/JSON and
+whitespace guards pass. Seven synthetic captures are included. Full browser
+discovery is 309 journeys; broad execution stays in the unchanged three-shard CI
+gate, not rerun locally. Unrelated backend suites were not rerun.
+Earlier handoffs below are historical.
+
 #341 is merged. Maintainer feedback: PCR still needs a US/EU data/provider rebuild.
 The migration is partial: the snapshot basket and a US adapter already exist, but
 every non-US chain takes the NSE branch; Europe has no explicit options provider.
