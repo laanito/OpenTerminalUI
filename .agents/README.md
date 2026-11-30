@@ -1,5 +1,27 @@
 # External-agent project context
 
+#340 is merged. Current v3 slice: PCR and the F&O provider basket/heatmap. Current,
+symbol history and strike reads refresh/fail independently; ratios/labels retain
+missing-versus-zero and full precision without a capped gauge or inferred neutral
+signal. History shows actual coverage; all readable strike rows remain. Frontend
+adapters validate scope/collection envelopes while preserving valid contracts.
+Heatmap uses readable equal-size links, active-source-only polling, and an
+availability notice for Volume rather than its old OI substitution. Its basket
+is explicitly independent of the workspace symbol/expiry. No backend/schema,
+formula, dependency or permission changes. Provider/error-zero/snapshot-provenance
+and history GET side effects are recorded for v5, not certified by this UI work.
+Dedicated coverage reaches 59 render entries. Four F&O modules (Futures, Strategy,
+Flow, Expiry), 17 hidden entries, optional Mosaic and broader acceptance remain.
+No release prep. See `docs/design/v3/FNO_PCR_HEATMAP_REVIEW.md` for validation and
+captures. User-owned workspace changes are preserved; no production mutation.
+Validation: all 1,098 frontend tests / 172 files, production build and ten
+affected/adjacent Chrome journeys pass. API-reference, surface, production-mock,
+source, link/JSON and whitespace guards pass. Eleven synthetic captures accompany
+the review. Full browser discovery is 304 tests; broad execution remains in the
+unchanged three-shard CI gate, not rerun locally for this isolated slice. Unrelated
+backend suites were not rerun.
+Earlier handoffs below are historical.
+
 #339 is merged. Current v3 slice: F&O Greeks and OI Analysis. Readable full-value
 tables/fractional strikes, disclosed exposure proxies with exact calculations,
 and independent OI analysis/distribution reads preserve existing request ranges

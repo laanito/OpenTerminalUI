@@ -66,7 +66,7 @@ export async function fetchOIAnalysis(symbol: string, expiry?: string, range = 2
   return data;
 }
 
-export async function fetchPCR(symbol: string, expiry?: string): Promise<{ pcr_oi: number; pcr_vol: number; signal: string }> {
+export async function fetchPCR(symbol: string, expiry?: string): Promise<PCRCurrentResponse> {
   const { data } = await api.get<PCRCurrentResponse>(`/fno/pcr/${encodeURIComponent(symbol.trim().toUpperCase())}`, {
     params: { expiry },
   });
@@ -103,14 +103,16 @@ export async function fetchPCRHistory(symbol: string, days = 30): Promise<PCRHis
   const { data } = await api.get<{ symbol: string; days: number; items: PCRHistoryPoint[] }>(`/fno/pcr/${encodeURIComponent(symbol.trim().toUpperCase())}/history`, {
     params: { days },
   });
-  return Array.isArray(data?.items) ? data.items : [];
+  if (data?.symbol !== symbol.trim().toUpperCase() || !Array.isArray(data.items)) throw new Error("Unreadable PCR history scope");
+  return data.items;
 }
 
 export async function fetchPCRByStrike(symbol: string, expiry?: string): Promise<PCRByStrikePoint[]> {
   const { data } = await api.get<{ symbol: string; expiry?: string; items: PCRByStrikePoint[] }>(`/fno/pcr/${encodeURIComponent(symbol.trim().toUpperCase())}/by-strike`, {
     params: { expiry },
   });
-  return Array.isArray(data?.items) ? data.items : [];
+  if (data?.symbol !== symbol.trim().toUpperCase() || (expiry && data.expiry !== expiry) || !Array.isArray(data.items)) throw new Error("Unreadable PCR strike scope");
+  return data.items;
 }
 
 export async function fetchIV(symbol: string, expiry?: string): Promise<IvSkewResponse> {
@@ -125,12 +127,14 @@ export async function fetchIVSurface(symbol: string): Promise<IvSurfaceResponse>
 
 export async function fetchHeatmapOI(): Promise<Array<{ symbol: string; ce_oi_total: number; pe_oi_total: number; pcr_oi: number }>> {
   const { data } = await api.get<{ items: Array<{ symbol: string; ce_oi_total: number; pe_oi_total: number; pcr_oi: number }> }>("/fno/heatmap/oi");
-  return Array.isArray(data?.items) ? data.items : [];
+  if (!Array.isArray(data?.items)) throw new Error("Unreadable OI basket");
+  return data.items;
 }
 
 export async function fetchHeatmapIV(): Promise<Array<{ symbol: string; atm_iv: number; iv_rank: number }>> {
   const { data } = await api.get<{ items: Array<{ symbol: string; atm_iv: number; iv_rank: number }> }>("/fno/heatmap/iv");
-  return Array.isArray(data?.items) ? data.items : [];
+  if (!Array.isArray(data?.items)) throw new Error("Unreadable IV basket");
+  return data.items;
 }
 
 export async function fetchExpiryDashboard(): Promise<Array<{

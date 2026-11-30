@@ -72,7 +72,7 @@ Direct entry-file hints identify small text, truncation, fixed widths or dense g
 | `/fno/futures` | [FuturesPage](../../../frontend/src/fno/pages/FuturesPage.tsx) | Other direct | 8 |
 | `/fno/oi` | [OIAnalysisPage](../../../frontend/src/fno/pages/OIAnalysisPage.tsx) | Other direct | 0 |
 | `/fno/strategy` | [StrategyPage](../../../frontend/src/fno/pages/StrategyPage.tsx) | Other direct | 0 |
-| `/fno/pcr` | [PCRPage](../../../frontend/src/fno/pages/PCRPage.tsx) | Other direct | 1 |
+| `/fno/pcr` | [PCRPage](../../../frontend/src/fno/pages/PCRPage.tsx) | Other direct | 0 |
 | `/fno/flow` | [OptionsFlowPage](../../../frontend/src/fno/pages/OptionsFlowPage.tsx) | Other direct | 17 |
 | `/fno/heatmap` | [HeatmapPage](../../../frontend/src/fno/pages/HeatmapPage.tsx) | Other direct | 0 |
 | `/fno/expiry` | [ExpiryPage](../../../frontend/src/fno/pages/ExpiryPage.tsx) | Other direct | 13 |

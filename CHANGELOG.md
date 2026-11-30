@@ -17,6 +17,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **F&O PCR and provider-basket readability** — separate current/history/strike
+  retrieval states, retain full ratio precision and all strike rows, and show
+  readable basket cards with scoped links. Validate response scope, qualify
+  actual history coverage and disclose unavailable volume instead of showing OI.
 - **F&O Greeks and Open Interest readability** — retain full returned values and
   fractional strikes, disclose exposure proxies with exact calculations, and
   separate analysis/distribution refreshes and failure states. Keep missing data

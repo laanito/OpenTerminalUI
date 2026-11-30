@@ -1,160 +1,28 @@
 import { useQuery } from "@tanstack/react-query";
-import { Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, BarChart, Bar, CartesianGrid } from "recharts";
-
+import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fetchPCR, fetchPCRByStrike, fetchPCRHistory } from "../api/fnoApi";
 import { useFnoContext } from "../FnoLayout";
-
-function clamp(v: number, lo: number, hi: number): number {
-  return Math.max(lo, Math.min(hi, v));
-}
-
+import { fnoNumber, isFiniteValue } from "../components/FnoUI";
+import { FnoPanel, FnoPlot, FnoReadState, FnoRefresh, fnoScopeMatches, fnoTable } from "../components/FnoReadUI";
+const numeric = (value: unknown) => isFiniteValue(value) ? value : null;
+function dated(value: unknown): value is string { if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false; const date = new Date(`${value}T00:00:00Z`); return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value; }
 export function PCRPage() {
-  const { symbol, expiry } = useFnoContext();
-  const currentQuery = useQuery({
-    queryKey: ["fno-pcr-current", symbol, expiry],
-    queryFn: () => fetchPCR(symbol, expiry || undefined),
-    enabled: Boolean(symbol),
-    staleTime: 30_000,
-    refetchInterval: 60_000,
-    refetchOnWindowFocus: false,
-  });
-  const historyQuery = useQuery({
-    queryKey: ["fno-pcr-history", symbol],
-    queryFn: () => fetchPCRHistory(symbol, 30),
-    enabled: Boolean(symbol),
-    staleTime: 60_000,
-    refetchInterval: 5 * 60_000,
-    refetchOnWindowFocus: false,
-  });
-  const byStrikeQuery = useQuery({
-    queryKey: ["fno-pcr-strike", symbol, expiry],
-    queryFn: () => fetchPCRByStrike(symbol, expiry || undefined),
-    enabled: Boolean(symbol),
-    staleTime: 45_000,
-    refetchInterval: 90_000,
-    refetchOnWindowFocus: false,
-  });
-
-  const pcr = Number(currentQuery.data?.pcr_oi);
-  const pcrVol = Number(currentQuery.data?.pcr_vol);
-  const safePcr = Number.isFinite(pcr) ? pcr : 0;
-  const gaugeValue = Number.isFinite(pcr) ? pcr : 1;
-  const gaugePct = clamp((gaugeValue / 2) * 100, 0, 100);
-  const historyData = (historyQuery.data ?? [])
-    .map((row) => ({
-      date: String(row.date || ""),
-      pcr_oi: Number(row.pcr_oi),
-      pcr_vol: Number(row.pcr_vol),
-    }))
-    .filter((row) => row.date && Number.isFinite(row.pcr_oi));
-  const byStrikeData = (byStrikeQuery.data ?? [])
-    .map((row) => ({
-      strike: Number(row.strike),
-      pcr_oi: Number(row.pcr_oi),
-      pcr_vol: Number(row.pcr_vol),
-      weight: Number(row.ce_oi) + Number(row.pe_oi),
-    }))
-    .filter((row) => Number.isFinite(row.strike) && Number.isFinite(row.pcr_oi))
-    .sort((a, b) => a.strike - b.strike);
-  const compactByStrike = byStrikeData.length > 50
-    ? byStrikeData.filter((_, idx) => idx % Math.ceil(byStrikeData.length / 50) === 0)
-    : byStrikeData;
-  const isLoading = currentQuery.isLoading || historyQuery.isLoading || byStrikeQuery.isLoading;
-  const hasError = currentQuery.isError || historyQuery.isError || byStrikeQuery.isError;
-  const errorMessage =
-    (currentQuery.error as Error | undefined)?.message ||
-    (historyQuery.error as Error | undefined)?.message ||
-    (byStrikeQuery.error as Error | undefined)?.message ||
-    "Failed to load PCR data";
-
-  const onRetry = () => {
-    void currentQuery.refetch();
-    void historyQuery.refetch();
-    void byStrikeQuery.refetch();
-  };
-
-  const gaugeAngle = -90 + (gaugePct / 100) * 180;
-  const needleX = 100 + 78 * Math.cos((gaugeAngle * Math.PI) / 180);
-  const needleY = 100 + 78 * Math.sin((gaugeAngle * Math.PI) / 180);
-
-  return (
-    <div className="space-y-3">
-      {isLoading && (
-        <div className="rounded border border-terminal-border bg-terminal-panel px-3 py-2 text-xs text-terminal-muted">
-          Loading PCR data for {symbol}...
-        </div>
-      )}
-      {hasError && (
-        <div className="rounded border border-terminal-neg bg-terminal-neg/10 px-3 py-2 text-xs text-terminal-neg">
-          <div className="font-semibold">PCR feed error</div>
-          <div className="mt-1 break-all">{errorMessage}</div>
-          <button className="mt-2 rounded border border-terminal-neg px-2 py-1 text-[11px]" onClick={onRetry}>Retry</button>
-        </div>
-      )}
-
-      <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="text-xs font-semibold uppercase tracking-wide text-terminal-accent">Current PCR</div>
-        <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-[260px_1fr]">
-          <svg viewBox="0 0 200 120" className="h-28 w-full">
-            <path d="M20 100 A80 80 0 0 1 65 31" fill="none" stroke="#ff4d4f" strokeWidth="12" />
-            <path d="M65 31 A80 80 0 0 1 100 20" fill="none" stroke="#ffb74d" strokeWidth="12" />
-            <path d="M100 20 A80 80 0 0 1 145 31" fill="none" stroke="#00c176" strokeWidth="12" />
-            <path d="M145 31 A80 80 0 0 1 180 100" fill="none" stroke="#007a4b" strokeWidth="12" />
-            <line x1="100" y1="100" x2={needleX} y2={needleY} stroke="#ff9f1a" strokeWidth="3" />
-            <circle cx="100" cy="100" r="4" fill="#ff9f1a" />
-            <text x="100" y="116" textAnchor="middle" fill="#d8dde7" fontSize="13">{Number.isFinite(pcr) ? pcr.toFixed(2) : "--"}</text>
-          </svg>
-          <div className="text-sm">
-            <div>PCR (OI): <span className="font-semibold">{Number.isFinite(pcr) ? pcr.toFixed(2) : "--"}</span></div>
-            <div>PCR (Vol): <span className="font-semibold">{Number.isFinite(pcrVol) ? pcrVol.toFixed(2) : "--"}</span></div>
-            <div>Signal: <span className="font-semibold">{currentQuery.data?.signal || "Neutral"}</span></div>
-            <div className="mt-2 h-4 w-full overflow-hidden rounded border border-terminal-border bg-terminal-bg">
-              <div className="h-full" style={{ width: `${gaugePct}%`, background: `linear-gradient(90deg,#ff4d4f 0%,#ffb74d 35%,#00c176 70%,#007a4b 100%)` }} />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">PCR Trend (30D)</div>
-        <div className="h-64 w-full">
-          {historyData.length ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={historyData}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#2a2f3a" />
-                <XAxis dataKey="date" tick={{ fill: "#8e98a8", fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "#8e98a8", fontSize: 10 }} axisLine={false} tickLine={false} domain={[0, "auto"]} />
-                <Tooltip contentStyle={{ border: "1px solid #2a2f3a", background: "#0c0f14", color: "#d8dde7" }} />
-                <ReferenceLine y={0.7} stroke="#ff4d4f" strokeDasharray="3 3" />
-                <ReferenceLine y={1.0} stroke="#ffb74d" strokeDasharray="3 3" />
-                <ReferenceLine y={1.3} stroke="#00c176" strokeDasharray="3 3" />
-                <Line type="monotone" dataKey="pcr_oi" stroke="#ff9f1a" strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="flex h-full items-center justify-center text-xs text-terminal-muted">No PCR trend data available</div>
-          )}
-        </div>
-      </div>
-
-      <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">PCR By Strike</div>
-        <div className="h-64 w-full">
-          {compactByStrike.length ? (
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={compactByStrike}>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#2a2f3a" />
-                <XAxis dataKey="strike" tick={{ fill: "#8e98a8", fontSize: 10 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "#8e98a8", fontSize: 10 }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ border: "1px solid #2a2f3a", background: "#0c0f14", color: "#d8dde7" }} />
-                <Bar dataKey="pcr_oi" fill={safePcr >= 1 ? "#00c176" : "#ff4d4f"} />
-              </BarChart>
-            </ResponsiveContainer>
-          ) : (
-            <div className="flex h-full items-center justify-center text-xs text-terminal-muted">No by-strike PCR data available</div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  const { symbol, expiry, expiryStatus } = useFnoContext();
+  const enabled = Boolean(expiry) && (!expiryStatus || expiryStatus === "ready");
+  const currentQuery = useQuery({ queryKey: ["fno-pcr-current", symbol, expiry], queryFn: () => fetchPCR(symbol, expiry), enabled, staleTime: 30_000, refetchInterval: 60_000, refetchOnWindowFocus: false, retry: false });
+  const historyQuery = useQuery({ queryKey: ["fno-pcr-history", symbol], queryFn: () => fetchPCRHistory(symbol, 30), enabled: Boolean(symbol), staleTime: 60_000, refetchInterval: 300_000, refetchOnWindowFocus: false, retry: false });
+  const strikeQuery = useQuery({ queryKey: ["fno-pcr-strike", symbol, expiry], queryFn: () => fetchPCRByStrike(symbol, expiry), enabled, staleTime: 45_000, refetchInterval: 90_000, refetchOnWindowFocus: false, retry: false });
+  const currentMatches = fnoScopeMatches(currentQuery.data, symbol, expiry);
+  const current = enabled && !currentQuery.isError && currentMatches ? currentQuery.data : undefined;
+  const history = !historyQuery.isError && Array.isArray(historyQuery.data) ? historyQuery.data : undefined;
+  const historyData = (history ?? []).filter(row => row && dated(row.date)).map(row => ({ date: row.date, oi: numeric(row.pcr_oi), volume: numeric(row.pcr_vol), signal: typeof row.signal === "string" && row.signal.trim() ? row.signal : "Not supplied" })).sort((a, b) => a.date.localeCompare(b.date));
+  const strikes = enabled && !strikeQuery.isError && Array.isArray(strikeQuery.data) ? strikeQuery.data : undefined;
+  const strikeData = (strikes ?? []).filter(row => row && isFiniteValue(row.strike)).sort((a, b) => a.strike - b.strike);
+  const canPlotHistory = historyData.filter(row => row.oi !== null || row.volume !== null).length >= 2;
+  return <main aria-label="F&O PCR workspace" className="min-w-0 space-y-4 text-sm [overflow-wrap:anywhere]"><header className="space-y-2"><h1 className="text-xl font-semibold text-terminal-accent">Put/Call Ratio</h1><p className="text-terminal-muted">{symbol} · {expiry || "No listed expiry"}. Current ratios, symbol history and strike detail are separate reads.</p></header>
+    <FnoPanel title="Current PCR"><FnoRefresh title="current PCR" pending={currentQuery.isFetching} disabled={!enabled} onClick={() => void currentQuery.refetch()} /><FnoReadState name="Current PCR" enabled={enabled} pending={currentQuery.isPending} error={currentQuery.isError} matches={currentMatches}>{current && <><dl className="grid min-w-0 gap-3 sm:grid-cols-3">{[["Open-interest ratio", fnoNumber(current.pcr_oi)], ["Volume ratio", fnoNumber(current.pcr_vol)], ["Returned service label", typeof current.signal === "string" && current.signal.trim() ? current.signal : "Not supplied"]].map(([label, value]) => <div className="min-w-0 rounded border border-terminal-border p-3" key={label}><dt className="text-terminal-muted">{label}</dt><dd className="mt-2 text-lg tabular-nums">{value}</dd></div>)}</dl><p className="text-terminal-muted">Returned timestamp: {typeof current.timestamp === "string" && current.timestamp ? current.timestamp : "Not supplied"}. Retrieval does not establish live coverage.</p></>}</FnoReadState></FnoPanel>
+    <FnoPanel title="Symbol PCR history"><p className="text-terminal-muted">Symbol-wide daily snapshots · requested 30 days. The expiry selector does not filter this history.</p><FnoRefresh title="PCR history" pending={historyQuery.isFetching} disabled={!symbol} onClick={() => void historyQuery.refetch()} />{historyQuery.isPending ? <p role="status">Loading symbol PCR history…</p> : historyQuery.isError || !history ? <p role="alert" className="text-terminal-neg">PCR history is unavailable. Refresh to retry; no previous history is shown.</p> : !history.length ? <p role="status">No PCR history rows returned.</p> : <><p>{historyData.length} dated observation{historyData.length === 1 ? "" : "s"}{historyData.length ? ` · ${historyData[0].date} to ${historyData[historyData.length - 1].date}` : ""}.</p>{historyData.length !== history.length && <p className="text-terminal-warn">Some history rows had unreadable dates and are not displayed.</p>}<details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer">History chart and exact snapshots</summary><div className="mt-3 space-y-3">{canPlotHistory ? <div aria-label="PCR history plot" className="h-64 min-w-0 w-full"><ResponsiveContainer width="100%" height="100%"><LineChart data={historyData}><CartesianGrid vertical={false} stroke="#2a2f3a" /><XAxis dataKey="date" tick={{ fill: "#aab4c2", fontSize: 12 }} /><YAxis domain={[(min: number) => Math.min(0, min), (max: number) => Math.max(0, max)]} tick={{ fill: "#aab4c2", fontSize: 12 }} /><Tooltip contentStyle={{ background: "#0c0f14", borderColor: "#657186", color: "#e2e8f0" }} itemStyle={{ color: "#e2e8f0" }} formatter={(v: unknown) => fnoNumber(v)} /><Legend wrapperStyle={{ fontSize: 14 }} /><Line isAnimationActive={false} connectNulls={false} type="linear" dataKey="oi" name="Open-interest ratio" stroke="#ff9f1a" dot={{ r: 3 }} /><Line isAnimationActive={false} connectNulls={false} type="linear" dataKey="volume" name="Volume ratio" stroke="#00c176" dot={{ r: 3 }} /></LineChart></ResponsiveContainer></div> : <p>At least two dated ratio observations are needed for a trend.</p>}<div role="region" aria-label="Exact PCR history" tabIndex={0} className="max-h-96 overflow-auto"><table className={fnoTable}><caption className="sr-only">Returned daily symbol snapshots</caption><thead><tr><th scope="col">Date</th><th scope="col">OI ratio</th><th scope="col">Volume ratio</th><th scope="col">Service label</th></tr></thead><tbody>{historyData.map((row, index) => <tr key={`${row.date}:${index}`}><th scope="row">{row.date}</th><td>{fnoNumber(row.oi)}</td><td>{fnoNumber(row.volume)}</td><td>{row.signal}</td></tr>)}</tbody></table></div></div></details></> }</FnoPanel>
+    <FnoPanel title="PCR by strike"><p className="text-terminal-muted">{symbol} · {expiry || "No listed expiry"} · ratios by native strike. All returned rows are retained.</p><FnoRefresh title="strike PCR" pending={strikeQuery.isFetching} disabled={!enabled} onClick={() => void strikeQuery.refetch()} /><FnoReadState name="Strike PCR" enabled={enabled} pending={strikeQuery.isPending} error={strikeQuery.isError} matches={Boolean(strikes)}>{strikes && (!strikeData.length ? <p role="status">No readable strike PCR rows returned.</p> : <><div role="region" aria-label="Strike PCR observations" tabIndex={0} className="max-h-96 overflow-auto"><table className={fnoTable}><caption className="sr-only">Returned put/call ratios by strike</caption><thead><tr><th scope="col">Strike</th><th scope="col">OI ratio</th><th scope="col">Volume ratio</th></tr></thead><tbody>{strikeData.map((row, index) => <tr key={`${row.strike}:${index}`}><th scope="row">{fnoNumber(row.strike)}</th><td>{fnoNumber(row.pcr_oi)}</td><td>{fnoNumber(row.pcr_vol)}</td></tr>)}</tbody></table></div><details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer">Strike plot and raw counts</summary><div className="mt-3 space-y-3"><FnoPlot data={strikeData.map(row => ({ strike: row.strike, oi: numeric(row.pcr_oi), volume: numeric(row.pcr_vol) }))} series={[{ key: "oi", label: "OI ratio", color: "#ff9f1a" }, { key: "volume", label: "Volume ratio", color: "#00c176" }]} /><div role="region" aria-label="Strike PCR raw counts" tabIndex={0} className="max-h-96 overflow-auto"><table className={fnoTable}><thead><tr><th scope="col">Strike</th><th scope="col">Call OI</th><th scope="col">Put OI</th><th scope="col">Call volume</th><th scope="col">Put volume</th></tr></thead><tbody>{strikeData.map((row, index) => <tr key={`${row.strike}:${index}`}><th scope="row">{fnoNumber(row.strike)}</th><td>{fnoNumber(row.ce_oi)}</td><td>{fnoNumber(row.pe_oi)}</td><td>{fnoNumber(row.ce_vol)}</td><td>{fnoNumber(row.pe_vol)}</td></tr>)}</tbody></table></div></div></details></>)}</FnoReadState></FnoPanel>
+    <details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer">PCR coverage and interpretation</summary><p className="mt-3 leading-6 text-terminal-muted">Ratios and service labels are shown as returned, without a capped gauge or inferred neutral signal. Source services can normalize failed reads or zero denominators into zero and can supply a latest snapshot instead of current data. Snapshot history has no expiry identity; timestamp and provenance gaps require independent provider/model verification.</p></details>
+  </main>;
 }

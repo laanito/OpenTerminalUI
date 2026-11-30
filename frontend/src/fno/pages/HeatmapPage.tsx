@@ -1,160 +1,34 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
-
+import { Link } from "react-router-dom";
 import { fetchHeatmapIV, fetchHeatmapOI } from "../api/fnoApi";
-
+import { fnoControl, fnoNumber, isFiniteValue } from "../components/FnoUI";
+import { FnoRefresh } from "../components/FnoReadUI";
 type Mode = "oi" | "iv" | "volume" | "pcr";
-
-type HeatCell = {
-  name: string;
-  size: number;
-  value: number;
-  color: string;
-  extra: string;
-};
-
-const getPcrColor = (pcr: number) => {
-  if (pcr >= 1.5) return "#00e676";
-  if (pcr >= 1.0) return "#00c176";
-  if (pcr >= 0.7) return "#ff8a80";
-  return "#ff1744";
-};
-
-const getIvColor = (rank: number) => {
-  if (rank >= 75) return "#ff1744";
-  if (rank >= 50) return "#ff8a80";
-  if (rank >= 25) return "#00c176";
-  return "#00e676";
-};
-
-const getOiColor = (pe: number, ce: number) => {
-  const ratio = (pe + 1) / (ce + 1);
-  if (ratio >= 1.5) return "#00e676";
-  if (ratio >= 1.0) return "#00c176";
-  if (ratio >= 0.7) return "#ff8a80";
-  return "#ff1744";
-};
-
-/** Simple CSS-grid treemap approximation — avoids Recharts Treemap internals crash */
-function HeatGrid({ cells, onCellClick }: { cells: HeatCell[]; onCellClick: (name: string) => void }) {
-  if (!cells.length) return null;
-  const maxSize = Math.max(...cells.map((c) => c.size), 1);
-  return (
-    <div className="flex flex-wrap gap-1 h-full w-full overflow-hidden p-1">
-      {cells.map((cell) => {
-        const pctOfMax = cell.size / maxSize;
-        // Minimum 60px, scale up to ~300px based on relative size
-        const side = Math.max(60, Math.round(60 + pctOfMax * 240));
-        return (
-          <div
-            key={cell.name}
-            className="flex flex-col items-start justify-start rounded cursor-pointer overflow-hidden flex-shrink-0 select-none transition-opacity hover:opacity-80"
-            style={{
-              background: cell.color,
-              width: `${side}px`,
-              height: `${Math.round(side * 0.65)}px`,
-              padding: "6px 8px",
-              minWidth: 60,
-              minHeight: 40,
-            }}
-            title={`${cell.name}\n${cell.extra}`}
-            onClick={() => onCellClick(cell.name)}
-          >
-            <span className="font-bold text-[#05070b] leading-tight" style={{ fontSize: Math.max(10, Math.min(14, side / 7)) }}>
-              {cell.name}
-            </span>
-            <span className="text-[#05070b] opacity-80 leading-tight" style={{ fontSize: Math.max(9, Math.min(12, side / 8)) }}>
-              {Number(cell.value).toFixed(2)}
-            </span>
-            {side > 100 && (
-              <span className="text-[#05070b] opacity-60 mt-0.5 leading-tight" style={{ fontSize: 9 }}>
-                {cell.extra}
-              </span>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
+type Row = Partial<Awaited<ReturnType<typeof fetchHeatmapOI>>[number] & Awaited<ReturnType<typeof fetchHeatmapIV>>[number]> & { symbol: string };
+function band(value: unknown, iv: boolean) {
+  if (!isFiniteValue(value)) return { label: "Color band not supplied", color: "#657186" };
+  const edges = iv ? [25, 50, 75] : [.7, 1, 1.5];
+  const labels = [`below ${edges[0]}`, `${edges[0]} to below ${edges[1]}`, `${edges[1]} to below ${edges[2]}`, `${edges[2]} or above`];
+  const colors = iv ? ["#00e676", "#00c176", "#ff8a80", "#ff1744"] : ["#ff1744", "#ff8a80", "#00c176", "#00e676"];
+  const index = value < edges[0] ? 0 : value < edges[1] ? 1 : value < edges[2] ? 2 : 3;
+  return { label: `${iv ? "Rank" : "Ratio"} band: ${labels[index]}`, color: colors[index] };
 }
-
+function total(row: Row) { if (!isFiniteValue(row.ce_oi_total) || !isFiniteValue(row.pe_oi_total)) return null; const sum = row.ce_oi_total + row.pe_oi_total; return isFiniteValue(sum) ? sum : null; }
 export function HeatmapPage() {
-  const navigate = useNavigate();
   const [mode, setMode] = useState<Mode>("oi");
-
-  const oiQuery = useQuery({ queryKey: ["fno-heatmap-oi"], queryFn: fetchHeatmapOI, staleTime: 60_000, refetchInterval: 60_000 });
-  const ivQuery = useQuery({ queryKey: ["fno-heatmap-iv"], queryFn: fetchHeatmapIV, staleTime: 60_000, refetchInterval: 60_000 });
-
-  const data = useMemo((): HeatCell[] => {
-    if (mode === "iv") {
-      return (ivQuery.data ?? []).map((r) => ({
-        name: r.symbol,
-        size: Math.max(Math.abs(Number(r.atm_iv || 0)), 0.01),
-        value: Number(r.atm_iv || 0),
-        color: getIvColor(Number(r.iv_rank || 0)),
-        extra: `IV Rank: ${Number(r.iv_rank || 0).toFixed(1)}`,
-      }));
-    }
-    return (oiQuery.data ?? []).map((r) => {
-      const peOpts = Number(r.pe_oi_total || 0);
-      const ceOpts = Number(r.ce_oi_total || 0);
-      const oi = ceOpts + peOpts;
-      const pcr = Number(r.pcr_oi || 0);
-      const proxyVolume = oi;
-      const selectedValue = mode === "pcr" ? pcr : mode === "volume" ? proxyVolume : oi;
-      return {
-        name: r.symbol,
-        size: Math.max(Math.abs(selectedValue), 0.01),
-        value: selectedValue,
-        color: mode === "pcr" ? getPcrColor(pcr) : getOiColor(peOpts, ceOpts),
-        extra: `PCR: ${pcr.toFixed(2)} | CE: ${ceOpts.toLocaleString()} | PE: ${peOpts.toLocaleString()}`,
-      };
-    });
-  }, [mode, ivQuery.data, oiQuery.data]);
-
-  const isLoading = (mode === "iv" ? ivQuery : oiQuery).isLoading;
-  const isError = (mode === "iv" ? ivQuery : oiQuery).isError;
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2 rounded border border-terminal-border bg-terminal-panel px-3 py-2 text-xs">
-        <span className="uppercase text-terminal-muted">Mode</span>
-        {(["oi", "iv", "volume", "pcr"] as const).map((m) => (
-          <button
-            key={m}
-            className={`rounded border px-2 py-1 ${mode === m ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
-            onClick={() => setMode(m)}
-          >
-            {m.toUpperCase()}
-          </button>
-        ))}
-        <span className="ml-auto text-terminal-muted">Click a tile to view option chain</span>
-      </div>
-
-      <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="h-[560px] w-full">
-          {isLoading ? (
-            <div className="flex h-full items-center justify-center text-terminal-muted text-sm animate-pulse">
-              Loading heatmap data…
-            </div>
-          ) : isError ? (
-            <div className="flex h-full flex-col items-center justify-center gap-2 text-terminal-neg text-sm">
-              <span className="text-2xl">⚠</span>
-              <span>Failed to load heatmap data.</span>
-              <span className="text-xs text-terminal-muted">Ensure the F&amp;O options data feed is connected.</span>
-            </div>
-          ) : data.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center gap-2 text-terminal-muted text-sm">
-              <span className="text-3xl">📊</span>
-              <span>No heatmap data available.</span>
-              <span className="text-xs">Connect a live F&amp;O options data feed to stream open interest data.</span>
-            </div>
-          ) : (
-            <HeatGrid cells={data} onCellClick={(name) => navigate(`/fno?symbol=${encodeURIComponent(name)}`)} />
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  const oiQuery = useQuery({ queryKey: ["fno-heatmap-oi"], queryFn: fetchHeatmapOI, enabled: mode === "oi" || mode === "pcr", staleTime: 60_000, refetchInterval: 60_000, retry: false });
+  const ivQuery = useQuery({ queryKey: ["fno-heatmap-iv"], queryFn: fetchHeatmapIV, enabled: mode === "iv", staleTime: 60_000, refetchInterval: 60_000, retry: false });
+  const active = mode === "iv" ? ivQuery : oiQuery;
+  const raw: unknown[] = !active.isError && Array.isArray(active.data) ? active.data : [];
+  const rows = raw.filter((row): row is Row => Boolean(row && typeof row === "object" && "symbol" in row && typeof row.symbol === "string" && row.symbol.trim()));
+  const malformed = active.isSuccess && !Array.isArray(active.data);
+  return <main aria-label="F&O Heatmap workspace" className="min-w-0 space-y-4 text-sm [overflow-wrap:anywhere]"><header className="space-y-2"><h1 className="text-xl font-semibold text-terminal-accent">Derivatives Heatmap</h1><p className="text-terminal-muted">Provider basket · the workspace symbol and expiry do not filter this view. Open a card to inspect that symbol’s chain.</p></header><section aria-label="Heatmap controls" className="flex min-w-0 flex-wrap items-end gap-3 rounded border border-terminal-border bg-terminal-panel p-3"><label className="min-w-0 space-y-1"><span className="block text-terminal-muted">Heatmap measure</span><select className={`${fnoControl} max-w-full`} value={mode} onChange={event => setMode(event.target.value as Mode)}><option value="oi">Open interest</option><option value="pcr">Put/call ratio</option><option value="iv">Implied volatility</option><option value="volume">Volume (unavailable)</option></select></label><FnoRefresh title="heatmap" pending={mode !== "volume" && active.isFetching} disabled={mode === "volume"} onClick={() => void active.refetch()} /></section>
+    <section aria-label="Heatmap results" className="min-w-0 space-y-3">{mode === "volume" ? <p role="status" className="rounded border border-terminal-border p-3 text-terminal-muted">Volume is not supplied by the current heatmap source. Open interest is not substituted for volume.</p> : active.isPending ? <p role="status">Loading {mode === "iv" ? "implied-volatility" : "open-interest"} basket…</p> : active.isError || malformed ? <p role="alert" className="rounded border border-terminal-neg p-3 text-terminal-neg">Heatmap retrieval failed or returned unreadable data. Refresh to retry; no previous cards are shown.</p> : !raw.length ? <p role="status">No heatmap rows returned for this basket.</p> : <>{rows.length !== raw.length && <p role="alert" className="text-terminal-warn">Some basket rows have unreadable symbols and are not displayed.</p>}<p className="text-terminal-muted">{rows.length} returned symbols · equal-size cards preserve label readability; card area does not encode size. {mode === "oi" ? "Totals require both call and put open interest." : "Color bands are display bins, not trade signals."}</p><div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">{rows.map((row, index) => {
+      const iv = mode === "iv", color = band(iv ? row.iv_rank : row.pcr_oi, iv);
+      const values: [string, unknown][] = iv ? [["ATM implied volatility · %", row.atm_iv], ["IV rank · 0–100", row.iv_rank]] : mode === "pcr" ? [["Put/call OI ratio", row.pcr_oi], ["Call open interest", row.ce_oi_total], ["Put open interest", row.pe_oi_total]] : [["Total open interest", total(row)], ["Call open interest", row.ce_oi_total], ["Put open interest", row.pe_oi_total], ["Put/call OI ratio", row.pcr_oi]];
+      return <Link key={`${row.symbol}:${index}`} aria-label={`Open chain for ${row.symbol}`} to={`/fno?symbol=${encodeURIComponent(row.symbol)}`} className="block min-w-0 space-y-3 rounded border border-terminal-border bg-terminal-panel p-4 focus-visible:outline focus-visible:outline-terminal-accent" style={mode !== "oi" ? { borderTop: `4px solid ${color.color}` } : undefined}><h2 className="text-base font-semibold text-terminal-accent">{row.symbol}</h2><dl className="space-y-3">{values.map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-terminal-muted">{label}</dt><dd className="mt-1 text-base tabular-nums">{fnoNumber(value)}</dd></div>)}</dl>{mode !== "oi" && <p className="text-terminal-muted">{color.label}</p>}<span className="inline-block py-1 text-terminal-accent">Open option chain →</span></Link>;
+    })}</div></>}</section>
+    <details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer">Basket coverage and color bands</summary><p className="mt-3 leading-6 text-terminal-muted">This is a returned provider basket, not the full derivatives market. Rows have no observation timestamp or expiry metadata; upstream failures can also appear as zero. PCR color bins use 0.7, 1 and 1.5; IV rank bins use 25, 50 and 75. Open-interest cards stay neutral. Only the active measure’s source is refreshed; a 60-second interval does not establish live coverage.</p></details>
+  </main>;
 }
