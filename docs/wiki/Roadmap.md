@@ -1080,7 +1080,10 @@ F&O modules, 17 hidden compatibility routes, optional Mosaic and broader accepta
 remain open. Pricing/model verification stays on v5. The
 [F&O chain review](../design/v3/FNO_CHAIN_REVIEW.md) adds the entry workflow and
 shared shell (55 reviewed render entries). Eight other F&O modules, 17 hidden
-compatibility routes, optional Mosaic and broader acceptance remain.
+compatibility routes, optional Mosaic and broader acceptance remain. The
+[F&O analytics review](../design/v3/FNO_ANALYTICS_REVIEW.md) adds Greeks and OI
+Analysis (57 reviewed render entries). Six other F&O modules, 17 hidden entries,
+optional Mosaic and broader acceptance remain.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2109,6 +2112,11 @@ Real but unscheduled; pull into a milestone when it fits.
   boundaries, expiry/time units, dividend/rate assumptions, implied-volatility
   convergence/no-arbitrage bounds and contract/currency scaling. v3 labels the
   current annual theta and full-decimal-unit vega/rho; it does not certify models.
+  F&O Greeks/OI routes drop chain provenance (timestamp/market/degraded metadata);
+  OI analysis also catches exceptions into zero/empty outputs. Preserve those
+  markers before claiming trustworthy availability or distinguishing model zeros
+  from failure. Audit exposure proxies separately: current formulas omit contract
+  multipliers and dealer positioning and are not portfolio/currency risk.
   F&O chain follow-up: verify provider coverage, expiry/market classification,
   normalized missing-to-zero fields, OI/volume units and summary provenance. Its
   separate Greek engine uses a fixed 7.1% rate, optional Mibian and zero-on-failure

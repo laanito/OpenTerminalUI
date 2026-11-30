@@ -1,94 +1,22 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-
 import { fetchGreeks } from "../api/fnoApi";
 import { GreeksHeatmap } from "../components/GreeksHeatmap";
 import { useFnoContext } from "../FnoLayout";
-
+import { fnoControl, fnoNumber, isFiniteValue } from "../components/FnoUI";
+import { FnoPanel, FnoPlot, FnoReadState, FnoRefresh, fnoScopeMatches, fnoTable } from "../components/FnoReadUI";
 export function GreeksPage() {
-  const { symbol, expiry } = useFnoContext();
+  const { symbol, expiry, expiryStatus } = useFnoContext();
   const [side, setSide] = useState<"CE" | "PE">("CE");
-
-  const query = useQuery({
-    queryKey: ["fno-greeks", symbol, expiry],
-    queryFn: () => fetchGreeks(symbol, expiry || undefined, 30),
-    staleTime: 30_000,
-    refetchInterval: 60_000,
+  const enabled = Boolean(expiry) && (!expiryStatus || expiryStatus === "ready");
+  const query = useQuery({ queryKey: ["fno-greeks", symbol, expiry], queryFn: () => fetchGreeks(symbol, expiry, 30), enabled, staleTime: 30_000, refetchInterval: 60_000, retry: false });
+  const matches = fnoScopeMatches(query.data, symbol, expiry) && Array.isArray(query.data?.strikes);
+  const data = enabled && !query.isError && matches ? query.data : undefined;
+  const rows = (data?.strikes ?? []).filter(row => row && isFiniteValue(row.strike_price));
+  const proxies = rows.map(row => {
+    const leg = side === "CE" ? row.ce : row.pe;
+    const exposure = (metric: unknown, power: number) => { if (!isFiniteValue(metric) || !isFiniteValue(leg?.oi) || !isFiniteValue(data?.spot_price)) return null; const value = metric * leg.oi * data.spot_price ** power * .01; return isFiniteValue(value) ? value : null; };
+    return { strike: row.strike_price, oi: isFiniteValue(leg?.oi) ? leg.oi : null, delta: exposure(leg?.greeks?.delta, 1), gamma: exposure(leg?.greeks?.gamma, 2) };
   });
-
-  const chartData = useMemo(() => {
-    const rows = query.data?.strikes ?? [];
-    const spot = Number(query.data?.spot_price || 0);
-    return rows.map((row) => {
-      const leg = side === "CE" ? row.ce : row.pe;
-      const g = leg?.greeks;
-      const oi = Number(leg?.oi || 0);
-      const delta = Number(g?.delta || 0);
-      const gamma = Number(g?.gamma || 0);
-      const deltaExp = delta * oi * spot * 0.01;
-      const gex = gamma * oi * spot * spot * 0.01;
-      return {
-        strike: Number(row.strike_price),
-        deltaExp,
-        gex,
-      };
-    });
-  }, [query.data?.strikes, query.data?.spot_price, side]);
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2 rounded border border-terminal-border bg-terminal-panel px-3 py-2 text-xs">
-        <span className="uppercase text-terminal-muted">Leg</span>
-        {(["CE", "PE"] as const).map((item) => (
-          <button
-            key={item}
-            className={`rounded border px-2 py-1 ${side === item ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted"}`}
-            onClick={() => setSide(item)}
-          >
-            {item}
-          </button>
-        ))}
-      </div>
-
-      {query.isLoading && <div className="rounded border border-terminal-border bg-terminal-panel p-3 text-xs text-terminal-muted">Loading greeks...</div>}
-      {query.isError && <div className="rounded border border-terminal-neg bg-terminal-neg/10 p-3 text-xs text-terminal-neg">Failed to load greeks</div>}
-
-      {!query.isLoading && !query.isError && (
-        <>
-          <GreeksHeatmap rows={query.data?.strikes ?? []} side={side} />
-
-          <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">Delta Exposure</h3>
-            <div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#2a2f3a" />
-                  <XAxis dataKey="strike" tick={{ fill: "#8e98a8", fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: "#8e98a8", fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ border: "1px solid #2a2f3a", background: "#0c0f14", color: "#d8dde7" }} />
-                  <Bar dataKey="deltaExp" fill="#ff9f1a" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-terminal-accent">Gamma Exposure (GEX)</h3>
-            <div className="h-56 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#2a2f3a" />
-                  <XAxis dataKey="strike" tick={{ fill: "#8e98a8", fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: "#8e98a8", fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ border: "1px solid #2a2f3a", background: "#0c0f14", color: "#d8dde7" }} />
-                  <Bar dataKey="gex" fill="#00c176" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        </>
-      )}
-    </div>
-  );
+  return <main aria-label="F&O Greeks workspace" className="min-w-0 space-y-4 text-sm [overflow-wrap:anywhere]"><header className="flex flex-wrap items-end justify-between gap-3"><div className="space-y-2"><h1 className="text-xl font-semibold text-terminal-accent">Option Greeks</h1><p className="text-terminal-muted">{symbol} · {expiry || "No listed expiry"} · model sensitivities by returned strike.</p></div><div className="flex min-w-0 flex-wrap items-end gap-3"><label className="space-y-1"><span className="block text-terminal-muted">Option side</span><select className={fnoControl} value={side} onChange={e => setSide(e.target.value as typeof side)}><option value="CE">Calls · CE</option><option value="PE">Puts · PE</option></select></label><FnoRefresh title="Greeks" pending={query.isFetching} disabled={!enabled} onClick={() => void query.refetch()} /></div></header><FnoReadState enabled={enabled} pending={query.isPending} error={query.isError} matches={matches} name="Greek observations">{data && <><GreeksHeatmap rows={rows} side={side} /><details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer">Exposure proxies and exact calculations</summary><div className="mt-3 space-y-4"><p className="leading-6 text-terminal-muted">Retained formulas: delta × open interest × spot × 0.01; gamma × open interest × spot² × 0.01. Spot: {fnoNumber(data.spot_price)} native units. These proxies omit contract multipliers and dealer positioning; they are not portfolio risk or currency-valued exposure.</p><div className="grid min-w-0 gap-4 xl:grid-cols-2"><FnoPanel title="Delta exposure proxy"><FnoPlot data={proxies} series={[{ key: "delta", label: "Delta proxy", color: "#ff9f1a" }]} /></FnoPanel><FnoPanel title="Gamma exposure proxy"><FnoPlot data={proxies} series={[{ key: "gamma", label: "Gamma proxy", color: "#00c176" }]} /></FnoPanel></div><div role="region" aria-label="Exact exposure proxies" tabIndex={0} className="max-h-96 overflow-auto"><table className={fnoTable}><caption className="text-left">{side === "CE" ? "Call" : "Put"} exposure proxies · returned units</caption><thead><tr><th scope="col">Strike</th><th scope="col">Open interest</th><th scope="col">Delta proxy</th><th scope="col">Gamma proxy</th></tr></thead><tbody>{proxies.map(row => <tr key={row.strike}><th scope="row">{fnoNumber(row.strike)}</th><td>{fnoNumber(row.oi)}</td><td>{fnoNumber(row.delta)}</td><td>{fnoNumber(row.gamma)}</td></tr>)}</tbody></table></div></div></details><details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer">Model and retrieval coverage</summary><p className="mt-3 leading-6 text-terminal-muted">This response does not supply a provider timestamp or Greek-unit conventions. The chain engine is separate from the standalone calculator. A 60-second refresh interval is not a live-data guarantee. Upstream normalization can represent unavailable values as zero; verify model/provider coverage independently.</p></details></>}</FnoReadState></main>;
 }

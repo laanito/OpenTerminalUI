@@ -1,5 +1,23 @@
 # External-agent project context
 
+#339 is merged. Current v3 slice: F&O Greeks and OI Analysis. Readable full-value
+tables/fractional strikes, disclosed exposure proxies with exact calculations,
+and independent OI analysis/distribution reads preserve existing request ranges
+and formulas while distinguishing missing, zero, failed and mismatched data.
+Greek color is sign-only; no currency-valued or dealer-risk claim is made.
+The backend Greek/OI projections drop chain provenance, and OI can return zero/
+empty on exceptions: record that for v5, not a new frontend provider guarantee.
+Dedicated coverage reaches 57 render entries; six other F&O modules, 17 hidden
+compatibility entries, optional Mosaic and broader acceptance remain. No release
+prep. See `docs/design/v3/FNO_ANALYTICS_REVIEW.md` for validation and boundaries.
+Validation: all 1,078 frontend tests / 170 files and build pass; after final visual
+refinements sixteen affected unit cases and ten affected/adjacent installed-Chrome
+journeys pass. API-reference, surface, production-mock, source, link/JSON and
+whitespace guards pass. Eleven synthetic captures are included. Full browser
+discovery remains 299 tests; its unchanged three-shard CI gate is not rerun
+locally for this isolated slice. Unrelated backend suites were not rerun.
+Existing user-owned dirt is preserved. Earlier handoffs below are historical.
+
 #338 is merged, including scoped zero assertions and concurrent CI browser shards.
 Current v3 slice: F&O entry (`/fno`) and its shared shell. Readable module links/
 scope controls, immediate URL symbol initialization, symbol-bound expiry choices,
