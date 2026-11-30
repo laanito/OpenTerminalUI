@@ -932,12 +932,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": null,
-      "source_hints": [
-        {
-          "line": 64,
-          "text": "<div className=\"ml-auto text-[11px] text-terminal-muted\">? ATM | Green ?OI up | Red ?OI down</div>"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/fno/greeks",

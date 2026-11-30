@@ -1,190 +1,60 @@
-import { useMemo, useState } from "react";
-
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { StrikeData } from "../types/fno";
-import { formatIndianCompact } from "../types/fno";
-import { useDisplayCurrency } from "../../hooks/useDisplayCurrency";
+import { fnoControl, fnoNumber, isFiniteValue, priceUnit } from "./FnoUI";
 
 type SortKey = "strike" | "ce_oi" | "ce_oi_change" | "pe_oi" | "pe_oi_change";
-
-type Props = {
-  rows: StrikeData[];
-  atmStrike: number;
-};
-
-function val(row: StrikeData, key: SortKey): number {
-  if (key === "strike") return Number(row.strike_price || 0);
-  if (key === "ce_oi") return Number(row.ce?.oi || 0);
-  if (key === "ce_oi_change") return Number(row.ce?.oi_change || 0);
-  if (key === "pe_oi") return Number(row.pe?.oi || 0);
-  return Number(row.pe?.oi_change || 0);
+type Leg = { side: "CE" | "PE"; strike: number; ltp: number };
+type Props = { rows: StrikeData[]; atmStrike: number; market?: string; scopeKey?: string };
+function sortValue(row: StrikeData, key: SortKey) {
+  const value = key === "strike" ? row.strike_price : key === "ce_oi" ? row.ce?.oi : key === "ce_oi_change" ? row.ce?.oi_change : key === "pe_oi" ? row.pe?.oi : row.pe?.oi_change;
+  return isFiniteValue(value) ? value : null;
 }
-
-export function OptionChainTable({ rows, atmStrike }: Props) {
-  const { formatDisplayMoney } = useDisplayCurrency();
+export function OptionChainTable({ rows, atmStrike, market, scopeKey = "" }: Props) {
   const [sortKey, setSortKey] = useState<SortKey>("strike");
   const [asc, setAsc] = useState(true);
   const [showGreeks, setShowGreeks] = useState(false);
-  const [selectedLeg, setSelectedLeg] = useState<{ side: "CE" | "PE"; strike: number; ltp: number } | null>(null);
-
-  const getDeltaColor = (delta: number) => {
-    const d = Math.abs(delta);
-    if (d > 0.8) return "text-emerald-400 font-bold";
-    if (d > 0.5) return "text-emerald-500";
-    if (d > 0.2) return "text-emerald-600";
-    return "text-terminal-muted";
-  };
-
-  const getThetaColor = (theta: number) => {
-    const t = Math.abs(theta);
-    if (t > 1.0) return "text-rose-400 font-bold";
-    if (t > 0.5) return "text-rose-500";
-    return "text-terminal-muted";
-  };
-
-  const persistLeg = (leg: { side: "CE" | "PE"; strike: number; ltp: number }) => {
+  const [showActivity, setShowActivity] = useState(false);
+  const [selectedLeg, setSelectedLeg] = useState<Leg | null>(null);
+  const [notice, setNotice] = useState(""), [failed, setFailed] = useState(false);
+  const saved = useRef(false);
+  useEffect(() => { setSelectedLeg(null); setNotice(""); setFailed(false); saved.current = false; }, [scopeKey, rows]);
+  const sorted = useMemo(() => [...rows].sort((a, b) => {
+    const av = sortValue(a, sortKey), bv = sortValue(b, sortKey);
+    if (av === null) return bv === null ? 0 : 1;
+    if (bv === null) return -1;
+    return (asc ? 1 : -1) * (av - bv);
+  }), [rows, sortKey, asc]);
+  const choose = (leg: Leg) => { saved.current = false; setSelectedLeg(leg); setNotice(""); setFailed(false); };
+  const persistLeg = () => {
+    if (!selectedLeg || saved.current) return;
+    saved.current = true;
     try {
-      const key = "fno_strategy_pending_legs";
-      const raw = localStorage.getItem(key);
-      const current = raw ? (JSON.parse(raw) as Array<{ side: "CE" | "PE"; strike: number; ltp: number }>) : [];
-      current.push(leg);
-      localStorage.setItem(key, JSON.stringify(current));
+      const key = "fno_strategy_pending_legs", raw = localStorage.getItem(key), current = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(current)) throw new Error("Unreadable draft");
+      localStorage.setItem(key, JSON.stringify([...current, selectedLeg]));
       window.dispatchEvent(new Event("fno:add-leg"));
-    } catch {
-      // ignore local storage failure
-    }
+      setNotice(`${selectedLeg.side === "CE" ? "Call" : "Put"} ${fnoNumber(selectedLeg.strike)} added to the browser strategy draft.`);
+      setFailed(false); setSelectedLeg(null);
+    } catch { saved.current = false; setFailed(true); setNotice("Could not update the browser strategy draft. Your selection is kept; retry manually."); }
   };
-
-  const sorted = useMemo(() => {
-    const out = [...rows];
-    out.sort((a, b) => (asc ? val(a, sortKey) - val(b, sortKey) : val(b, sortKey) - val(a, sortKey)));
-    return out;
-  }, [rows, sortKey, asc]);
-
-  const onSort = (key: SortKey) => {
-    if (key === sortKey) {
-      setAsc((v) => !v);
-      return;
-    }
-    setSortKey(key);
-    setAsc(true);
+  const heading = (label: string, key?: SortKey) => <th scope="col" className="whitespace-nowrap px-3 py-2 text-right font-normal" aria-sort={key ? sortKey === key ? asc ? "ascending" : "descending" : "none" : undefined}>{key ? <button className={fnoControl} onClick={() => { if (key === sortKey) setAsc(v => !v); else { setSortKey(key); setAsc(true); } }}>{label}{key === sortKey ? asc ? " ↑" : " ↓" : ""}</button> : label}</th>;
+  const premium = (row: StrikeData, side: "CE" | "PE") => {
+    const value = (side === "CE" ? row.ce : row.pe)?.ltp;
+    return <td className="px-3 py-2 text-right tabular-nums">{isFiniteValue(value) && value >= 0 ? <button className={`${fnoControl} text-terminal-accent`} aria-label={`Inspect ${side === "CE" ? "call" : "put"} at strike ${row.strike_price}`} onClick={() => choose({ side, strike: row.strike_price, ltp: value })}>{fnoNumber(value)}</button> : "Not supplied"}</td>;
   };
-
-  return (
-    <div className="rounded border border-terminal-border bg-terminal-panel p-0">
-      <div className="flex items-center justify-between border-b border-terminal-border px-3 py-2">
-        <div className="text-[10px] font-bold uppercase tracking-wider text-terminal-muted">Option Chain</div>
-        <button
-          onClick={() => setShowGreeks(!showGreeks)}
-          className={`rounded border px-2 py-0.5 text-[10px] uppercase transition-colors ${showGreeks ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted hover:text-terminal-text"}`}
-        >
-          {showGreeks ? "Hide Greeks" : "Show Greeks"}
-        </button>
-      </div>
-      <div className="max-h-[520px] overflow-auto">
-        <table className="min-w-full text-xs">
-          <thead className="sticky top-0 z-10 bg-terminal-panel">
-            <tr className="border-b border-terminal-border text-[10px] uppercase tracking-wide text-terminal-muted">
-              {showGreeks && (
-                <>
-                  <th className="px-2 py-2 text-right">Theta</th>
-                  <th className="px-2 py-2 text-right">Delta</th>
-                </>
-              )}
-              <th className="px-2 py-2 text-right">OI</th>
-              <th className="px-2 py-2 text-right cursor-pointer" onClick={() => onSort("ce_oi_change")}>?OI</th>
-              <th className="px-2 py-2 text-right">Vol</th>
-              <th className="px-2 py-2 text-right">IV</th>
-              <th className="px-2 py-2 text-right">LTP</th>
-              <th className="px-2 py-2 text-center cursor-pointer" onClick={() => onSort("strike")}>Strike</th>
-              <th className="px-2 py-2 text-left">LTP</th>
-              <th className="px-2 py-2 text-left">IV</th>
-              <th className="px-2 py-2 text-left">Vol</th>
-              <th className="px-2 py-2 text-left cursor-pointer" onClick={() => onSort("pe_oi_change")}>?OI</th>
-              <th className="px-2 py-2 text-left">OI</th>
-              {showGreeks && (
-                <>
-                  <th className="px-2 py-2 text-left">Delta</th>
-                  <th className="px-2 py-2 text-left">Theta</th>
-                </>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map((row) => {
-              const isAtm = Math.abs(Number(row.strike_price) - atmStrike) < 1e-9;
-              const ceDoi = Number(row.ce?.oi_change || 0);
-              const peDoi = Number(row.pe?.oi_change || 0);
-              return (
-                <tr key={String(row.strike_price)} className={`border-b border-terminal-border/30 ${isAtm ? "bg-terminal-accent/10" : "hover:bg-terminal-bg/60"}`}>
-                  {showGreeks && (
-                    <>
-                      <td className={`px-2 py-1 text-right tabular-nums ${getThetaColor(row.ce?.greeks?.theta || 0)}`}>
-                        {(row.ce?.greeks?.theta || 0).toFixed(3)}
-                      </td>
-                      <td className={`px-2 py-1 text-right tabular-nums ${getDeltaColor(row.ce?.greeks?.delta || 0)}`}>
-                        {(row.ce?.greeks?.delta || 0).toFixed(2)}
-                      </td>
-                    </>
-                  )}
-                  <td className="px-2 py-1 text-right tabular-nums">{formatIndianCompact(Number(row.ce?.oi || 0))}</td>
-                  <td className={`px-2 py-1 text-right tabular-nums ${ceDoi >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>{ceDoi >= 0 ? "+" : ""}{formatIndianCompact(ceDoi)}</td>
-                  <td className="px-2 py-1 text-right tabular-nums">{formatIndianCompact(Number(row.ce?.volume || 0))}</td>
-                  <td className="px-2 py-1 text-right tabular-nums">{Number(row.ce?.iv || 0).toFixed(2)}</td>
-                  <td className="px-2 py-1 text-right tabular-nums">
-                    <button
-                      className="text-terminal-accent hover:underline"
-                      onClick={() => setSelectedLeg({ side: "CE", strike: Number(row.strike_price), ltp: Number(row.ce?.ltp || 0) })}
-                    >
-                      {formatDisplayMoney(Number(row.ce?.ltp || 0), "INR")}
-                    </button>
-                  </td>
-                  <td className="px-2 py-1 text-center font-semibold tabular-nums">{Number(row.strike_price).toFixed(0)}{isAtm ? " ?" : ""}</td>
-                  <td className="px-2 py-1 text-left tabular-nums">
-                    <button
-                      className="text-terminal-accent hover:underline"
-                      onClick={() => setSelectedLeg({ side: "PE", strike: Number(row.strike_price), ltp: Number(row.pe?.ltp || 0) })}
-                    >
-                      {formatDisplayMoney(Number(row.pe?.ltp || 0), "INR")}
-                    </button>
-                  </td>
-                  <td className="px-2 py-1 text-left tabular-nums">{Number(row.pe?.iv || 0).toFixed(2)}</td>
-                  <td className="px-2 py-1 text-left tabular-nums">{formatIndianCompact(Number(row.pe?.volume || 0))}</td>
-                  <td className={`px-2 py-1 text-left tabular-nums ${peDoi >= 0 ? "text-terminal-pos" : "text-terminal-neg"}`}>{peDoi >= 0 ? "+" : ""}{formatIndianCompact(peDoi)}</td>
-                  <td className="px-2 py-1 text-left tabular-nums">{formatIndianCompact(Number(row.pe?.oi || 0))}</td>
-                  {showGreeks && (
-                    <>
-                      <td className={`px-2 py-1 text-left tabular-nums ${getDeltaColor(row.pe?.greeks?.delta || 0)}`}>
-                        {(row.pe?.greeks?.delta || 0).toFixed(2)}
-                      </td>
-                      <td className={`px-2 py-1 text-left tabular-nums ${getThetaColor(row.pe?.greeks?.theta || 0)}`}>
-                        {(row.pe?.greeks?.theta || 0).toFixed(3)}
-                      </td>
-                    </>
-                  )}
-                </tr>
-              );
-            })}
-            {sorted.length === 0 && (
-              <tr>
-                <td colSpan={11} className="px-2 py-3 text-center text-terminal-muted">No strikes found</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {selectedLeg && (
-        <div className="border-t border-terminal-border bg-terminal-bg px-3 py-2 text-xs">
-          Add to Strategy: <span className="text-terminal-accent">{selectedLeg.side} {selectedLeg.strike}</span> @ {formatDisplayMoney(selectedLeg.ltp, "INR")}
-          <button
-            className="ml-3 rounded border border-terminal-accent px-2 py-0.5 text-[11px] text-terminal-accent"
-            onClick={() => persistLeg(selectedLeg)}
-          >
-            Add
-          </button>
-          <button className="ml-3 rounded border border-terminal-border px-2 py-0.5 text-[11px]" onClick={() => setSelectedLeg(null)}>Close</button>
-        </div>
-      )}
+  const valueCell = (value: unknown) => <td className="whitespace-nowrap px-3 py-2 text-right tabular-nums">{fnoNumber(value)}</td>;
+  return <section aria-label="Option chain strikes" className="min-w-0 rounded border border-terminal-border bg-terminal-panel text-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-terminal-border p-3"><h2 className="text-base">Option chain strikes</h2><div className="flex flex-wrap gap-2"><button className={fnoControl} aria-expanded={showActivity} onClick={() => setShowActivity(v => !v)}>{showActivity ? "Hide activity columns" : "Show activity columns"}</button><button className={fnoControl} aria-expanded={showGreeks} onClick={() => setShowGreeks(v => !v)}>{showGreeks ? "Hide Greeks" : "Show Greeks"}</button></div></div>
+    <p className="p-3 text-terminal-muted">Native prices/strikes: {priceUnit(market)}. Open interest/volume: returned units.</p>
+    <div role="region" aria-label="Scrollable option chain table" tabIndex={0} className="max-h-[540px] overflow-auto focus-visible:outline focus-visible:outline-terminal-accent">
+      <table className="w-full text-sm"><caption className="sr-only">Calls, strike prices and puts. ATM marks the returned at-the-money strike.</caption><thead className="sticky top-0 z-10 bg-terminal-panel text-terminal-muted"><tr>{showGreeks && <>{heading("Call theta")}{heading("Call delta")}</>}{heading("Call open interest", "ce_oi")}{showActivity && <>{heading("Call OI change", "ce_oi_change")}{heading("Call volume")}{heading("Call IV · %")}</>}{heading(`Call last price · ${priceUnit(market)}`)}{heading("Strike", "strike")}{heading(`Put last price · ${priceUnit(market)}`)}{showActivity && <>{heading("Put IV · %")}{heading("Put volume")}{heading("Put OI change", "pe_oi_change")}</>}{heading("Put open interest", "pe_oi")}{showGreeks && <>{heading("Put delta")}{heading("Put theta")}</>}</tr></thead>
+        <tbody>{sorted.map(row => <tr key={row.strike_price} className={`border-t border-terminal-border ${row.strike_price === atmStrike ? "bg-terminal-accent/10" : ""}`}>
+          {showGreeks && <>{valueCell(row.ce?.greeks?.theta)}{valueCell(row.ce?.greeks?.delta)}</>}{valueCell(row.ce?.oi)}{showActivity && <>{valueCell(row.ce?.oi_change)}{valueCell(row.ce?.volume)}{valueCell(row.ce?.iv)}</>}{premium(row, "CE")}<th scope="row" className="whitespace-nowrap px-3 py-2 text-right font-semibold tabular-nums">{fnoNumber(row.strike_price)}{row.strike_price === atmStrike && <span className="ml-2 text-terminal-accent">ATM</span>}</th>{premium(row, "PE")}{showActivity && <>{valueCell(row.pe?.iv)}{valueCell(row.pe?.volume)}{valueCell(row.pe?.oi_change)}</>}{valueCell(row.pe?.oi)}{showGreeks && <>{valueCell(row.pe?.greeks?.delta)}{valueCell(row.pe?.greeks?.theta)}</>}
+        </tr>)}{!sorted.length && <tr><td colSpan={5 + (showActivity ? 6 : 0) + (showGreeks ? 4 : 0)} className="p-3 text-terminal-muted">No strikes returned.</td></tr>}</tbody>
+      </table>
     </div>
-  );
+    {showGreeks && <p className="p-3 text-terminal-muted">Greek values are shown as returned. This chain service has separate model and unit conventions from the standalone calculator.</p>}
+    {selectedLeg && <div role="region" aria-label="Selected option leg" className="space-y-3 border-t border-terminal-border p-3"><p>{selectedLeg.side === "CE" ? "Call" : "Put"} · strike {fnoNumber(selectedLeg.strike)} · last price {fnoNumber(selectedLeg.ltp)} {priceUnit(market)}</p><p className="text-terminal-muted">Add this leg to the browser strategy draft, then review the symbol and expiry in Strategy. This does not place an order.</p><div className="flex flex-wrap gap-3"><button className={fnoControl} onClick={persistLeg}>Add to strategy draft</button><button className={fnoControl} onClick={() => { setSelectedLeg(null); setNotice(""); }}>Close leg</button></div></div>}
+    {notice && <p role={failed ? "alert" : "status"} className={`p-3 ${failed ? "text-terminal-neg" : "text-terminal-muted"}`}>{notice}</p>}
+  </section>;
 }

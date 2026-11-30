@@ -4,12 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 
 import { ErrorBoundary } from "../components/common/ErrorBoundary";
 import { TerminalShell } from "../components/layout/TerminalShell";
-import { TerminalBadge } from "../components/terminal/TerminalBadge";
-import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { useSettingsStore } from "../store/settingsStore";
 import { fetchExpiries } from "./api/fnoApi";
 import type { FnoContextValue } from "./types/fno";
 import { DEFAULT_FNO_SYMBOLS } from "./types/fno";
+import { fnoControl } from "./components/FnoUI";
 
 const LINKS = [
   { to: "/fno", label: "Option Chain", key: "F1" },
@@ -20,86 +19,20 @@ const LINKS = [
   { to: "/fno/pcr", label: "PCR", key: "F6" },
   { to: "/fno/flow", label: "Flow", key: "F7" },
   { to: "/fno/expiry", label: "Expiry", key: "F8" },
+  { to: "/fno/heatmap", label: "Heatmap", key: "" },
   { to: "/fno/about", label: "About", key: "F9" },
 ] as const;
 
 const POPULAR_FNO_INDICES = ["NIFTY", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYNXT50"] as const;
 const FNO_SYMBOL_KEY = "fno:selectedSymbol";
+function routeSymbol(raw: string) {
+  const value = raw.trim().toUpperCase();
+  if (!value) return "";
+  return (DEFAULT_FNO_SYMBOLS as readonly string[]).includes(value) || /^[A-Z0-9_-]{2,20}$/.test(value) ? value : "NIFTY";
+}
 
-function FnoRightRail({ symbol, expiry, expiries, market }: { symbol: string; expiry: string; expiries: string[]; market: "NSE" | "US" }) {
-  const location = useLocation();
-
-  return (
-    <aside className="hidden xl:flex h-full w-72 shrink-0 flex-col border-l border-terminal-border bg-terminal-panel">
-      <div className="border-b border-terminal-border px-3 py-2">
-        <div className="ot-type-panel-title text-terminal-accent">F&O Context</div>
-        <div className="ot-type-panel-subtitle text-terminal-muted">Derivatives workspace navigation</div>
-      </div>
-      <div className="flex-1 space-y-2 overflow-auto p-2">
-        <TerminalPanel
-          title="Active Contract"
-          subtitle="Current routing context"
-          actions={<TerminalBadge variant="accent">{market}</TerminalBadge>}
-          bodyClassName="space-y-2"
-        >
-          <div className="grid grid-cols-2 gap-2 text-[11px]">
-            <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-              <div className="text-terminal-muted">Symbol</div>
-              <div className="text-terminal-text">{symbol}</div>
-            </div>
-            <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1">
-              <div className="text-terminal-muted">Expiry</div>
-              <div className="text-terminal-text">{expiry || "No expiry"}</div>
-            </div>
-          </div>
-          <div className="text-[11px] text-terminal-muted">
-            {expiries.length} expiry option{expiries.length === 1 ? "" : "s"} loaded for the current symbol.
-          </div>
-        </TerminalPanel>
-
-        <TerminalPanel title="Navigation" subtitle="Match the main app shell" bodyClassName="space-y-1">
-          <div className="space-y-1">
-            <NavLink
-              to="/"
-              className="block rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text"
-            >
-              Home
-            </NavLink>
-            <NavLink
-              to={`/equity/stocks?ticker=${encodeURIComponent(symbol)}`}
-              className="block rounded border border-terminal-border px-2 py-1 text-[11px] text-terminal-muted hover:text-terminal-text"
-            >
-              Switch to Equity
-            </NavLink>
-          </div>
-        </TerminalPanel>
-
-        <TerminalPanel title="F&O Modules" subtitle="Workspace sections" bodyClassName="space-y-1">
-          {LINKS.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              end={link.to === "/fno"}
-              className={({ isActive }) =>
-                `flex items-center justify-between rounded border px-2 py-1 text-[11px] ${
-                  isActive
-                    ? "border-terminal-accent text-terminal-accent"
-                    : "border-terminal-border text-terminal-muted hover:text-terminal-text"
-                }`
-              }
-            >
-              <span>{link.label}</span>
-              <span>{link.key}</span>
-            </NavLink>
-          ))}
-        </TerminalPanel>
-
-        <TerminalPanel title="Route" subtitle="Current page" bodyClassName="text-[11px] text-terminal-muted">
-          {location.pathname}
-        </TerminalPanel>
-      </div>
-    </aside>
-  );
+function FnoRightRail({ symbol, expiry, market }: { symbol: string; expiry: string; market: "NSE" | "US" }) {
+  return <aside aria-label="F&O routing context" className="hidden h-full w-72 shrink-0 space-y-4 overflow-auto border-l border-terminal-border bg-terminal-panel p-4 text-sm [overflow-wrap:anywhere] xl:block"><h2 className="text-base">F&O routing context</h2><dl className="space-y-3"><div><dt className="text-terminal-muted">Symbol</dt><dd>{symbol}</dd></div><div><dt className="text-terminal-muted">Selected expiry</dt><dd>{expiry || "Not selected"}</dd></div><div><dt className="text-terminal-muted">Routing market</dt><dd>{market}</dd></div></dl><p className="leading-6 text-terminal-muted">Routing context does not establish provider coverage. Inspect the returned contract and timestamp in each module.</p><NavLink className="block min-h-11 rounded border border-terminal-border p-3" to={`/equity/stocks?ticker=${encodeURIComponent(symbol)}`}>Open underlying in Equity</NavLink></aside>;
 }
 
 export function useFnoContext(): FnoContextValue {
@@ -109,7 +42,9 @@ export function useFnoContext(): FnoContextValue {
 export function FnoLayout() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
+  const incoming = routeSymbol(searchParams.get("symbol") || searchParams.get("ticker") || "");
   const [symbol, setSymbol] = useState<string>(() => {
+    if (incoming) return incoming;
     try {
       const raw = localStorage.getItem(FNO_SYMBOL_KEY);
       const value = (raw || "NIFTY").trim().toUpperCase();
@@ -118,7 +53,7 @@ export function FnoLayout() {
       return "NIFTY";
     }
   });
-  const [expiry, setExpiry] = useState<string>("");
+  const [expiryChoice, setExpiryChoice] = useState({ symbol: "", value: "" });
   const [market, setMarket] = useState<"NSE" | "US">("NSE");
   const symbolUniverse = useMemo(() => new Set((DEFAULT_FNO_SYMBOLS as readonly string[]).map((s) => s.toUpperCase())), []);
   const setSelectedCountry = useSettingsStore((s) => s.setSelectedCountry);
@@ -141,41 +76,30 @@ export function FnoLayout() {
     }
   }, [symbol]);
 
-  useEffect(() => {
-    const incoming = (searchParams.get("symbol") || searchParams.get("ticker") || "").trim().toUpperCase();
-    if (!incoming) return;
-    if (symbolUniverse.has(incoming)) {
-      setSymbol(incoming);
-      return;
-    }
-    if (/^[A-Z0-9_-]{2,20}$/.test(incoming)) {
-      setSymbol(incoming);
-      return;
-    }
-    setSymbol("NIFTY");
-  }, [searchParams, symbolUniverse]);
+  useEffect(() => { if (incoming) setSymbol(incoming); }, [incoming]);
 
   const expiryQuery = useQuery({
     queryKey: ["fno-expiries", symbol],
     queryFn: () => fetchExpiries(symbol),
     staleTime: 60_000,
     refetchInterval: 60_000,
+    retry: false,
   });
 
-  const expiries = useMemo(() => (expiryQuery.data ?? []).filter(Boolean), [expiryQuery.data]);
+  const expiries = useMemo(() => expiryQuery.isError ? [] : [...new Set((expiryQuery.data ?? []).filter(item => typeof item === "string" && item.trim()))], [expiryQuery.data, expiryQuery.isError]);
+  const expiry = expiryChoice.symbol === symbol && expiries.includes(expiryChoice.value) ? expiryChoice.value : expiries[0] || "";
+  const setExpiry = (value: string) => setExpiryChoice({ symbol, value });
+  const expiryStatus = expiryQuery.isError ? "failed" : expiryQuery.isPending ? "pending" : expiries.length ? "ready" : "empty";
+  const ctx: FnoContextValue = { symbol, setSymbol, expiry, setExpiry, expiries, expiryStatus };
 
-  useEffect(() => {
-    if (!expiries.length) {
-      setExpiry("");
-      return;
-    }
-    if (!expiry || !expiries.includes(expiry)) {
-      setExpiry(expiries[0]);
-    }
-  }, [expiries, expiry]);
-
-  const ctx: FnoContextValue = { symbol, setSymbol, expiry, setExpiry, expiries };
-
+  const scopeFields = <div className="grid min-w-0 items-start gap-3 grid-cols-2 xl:grid-cols-4">
+            <label className="min-w-0 space-y-1"><span className="block text-terminal-muted">F&O symbol</span><select className={`${fnoControl} w-full`} value={symbol} onChange={e => setSymbol(e.target.value.toUpperCase())}>{[...new Set([...(DEFAULT_FNO_SYMBOLS as readonly string[]), symbol])].map(item => <option key={item} value={item}>{item}</option>)}</select></label>
+            <label className="min-w-0 space-y-1"><span className="block text-terminal-muted">F&O expiry</span><select className={`${fnoControl} w-full`} value={expiry} disabled={!expiries.length} onChange={e => setExpiry(e.target.value)}>{expiries.map(item => <option key={item} value={item}>{item}</option>)}{!expiries.length && <option value="">{expiryStatus === "pending" ? "Loading expiries…" : expiryStatus === "failed" ? "Expiries unavailable" : "No expiry dates returned"}</option>}</select></label>
+            <div><p className="mb-1 text-terminal-muted">Expiry retrieval</p><button className={`${fnoControl} w-full text-left`} disabled={expiryQuery.isFetching} onClick={() => void expiryQuery.refetch()}>{expiryQuery.isFetching ? "Checking expiries…" : "Refresh expiries"}</button></div>
+            <div><p className="mb-1 text-terminal-muted">Routing market</p><p className="py-3">{market} · provider coverage varies</p></div>
+          </div>;
+  const modules = <nav aria-label="F&O modules" className="flex flex-wrap gap-2">{LINKS.map(link => <NavLink key={link.to} to={`${link.to}?symbol=${encodeURIComponent(symbol)}`} end={link.to === "/fno"} className={({ isActive }) => `${fnoControl} inline-flex items-center ${isActive ? "border-terminal-accent text-terminal-accent" : "text-terminal-muted"}`}>{link.label}</NavLink>)}</nav>;
+  const currentModule = LINKS.find(link => link.to === location.pathname)?.label || "Option Chain";
   return (
     <TerminalShell
       contentClassName="pb-16 md:pb-0"
@@ -183,75 +107,22 @@ export function FnoLayout() {
       showMobileBottomNav
       workspacePresetStorageKey="ot:shell:fno:preset"
       rightRailStorageKey="ot:shell:fno:right-rail"
-      rightRailContent={<FnoRightRail symbol={symbol} expiry={expiry} expiries={expiries} market={market} />}
+      rightRailContent={<FnoRightRail symbol={symbol} expiry={expiry} market={market} />}
       statusBarTickerOverride={symbol}
     >
-      {!location.pathname.endsWith("/about") ? (
-        <div className="sticky top-0 z-20 border-b border-terminal-border bg-terminal-panel px-3 py-2">
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
-            <label className="text-[11px]">
-              <span className="mb-1 block uppercase tracking-wide text-terminal-muted">Symbol</span>
-              <select
-                className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs outline-none focus:border-terminal-accent"
-                value={symbol}
-                onChange={(e) => setSymbol(e.target.value.toUpperCase())}
-              >
-                {[...new Set([...(DEFAULT_FNO_SYMBOLS as readonly string[]), symbol])].map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </label>
+      <section aria-label="F&O workspace scope" className="min-w-0 space-y-3 border-b border-terminal-border bg-terminal-panel p-3 text-sm [overflow-wrap:anywhere]">
+        <div className="hidden sm:block">{modules}</div>
+        <details className="rounded border border-terminal-border p-3 sm:hidden"><summary className="cursor-pointer">F&O modules · {currentModule}</summary><div className="mt-3">{modules}</div></details>
+        {!location.pathname.endsWith("/about") && <>
+          <div className="hidden sm:block">{scopeFields}</div>
+          <details className="rounded border border-terminal-border p-3 sm:hidden"><summary className="cursor-pointer">Contract scope · {symbol} · {expiry || "No expiry"}</summary><div className="mt-3">{scopeFields}</div></details>
+          {expiryStatus === "failed" && <p role="alert" className="text-terminal-neg">Could not load expiry dates for {symbol}. Refresh expiries to retry; previous selections are not used.</p>}
+          {expiryStatus === "empty" && <p role="status" className="text-terminal-muted">No expiry dates returned for {symbol}. No option-chain values are inferred.</p>}
+          <details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer">NSE index shortcuts</summary><div className="mt-3 flex flex-wrap gap-2">{POPULAR_FNO_INDICES.map(index => <button key={index} className={fnoControl} aria-pressed={symbol === index} onClick={() => setSymbol(index)}>{index}</button>)}</div></details>
+        </>}
+      </section>
 
-            <label className="text-[11px]">
-              <span className="mb-1 block uppercase tracking-wide text-terminal-muted">Expiry</span>
-              <select
-                className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs outline-none focus:border-terminal-accent"
-                value={expiry}
-                onChange={(e) => setExpiry(e.target.value)}
-              >
-                {expiries.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-                {!expiries.length ? <option value="">No expiry</option> : null}
-              </select>
-            </label>
-
-            <div className="text-[11px]">
-              <span className="mb-1 block uppercase tracking-wide text-terminal-muted">Data</span>
-              <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs">
-                {expiryQuery.isFetching ? "Refreshing..." : "Live cache 60s"}
-              </div>
-            </div>
-
-            <div className="text-[11px]">
-              <span className="mb-1 block uppercase tracking-wide text-terminal-muted">Universe</span>
-              <div className="rounded border border-terminal-border bg-terminal-bg px-2 py-1 text-xs">
-                {market} F&O
-              </div>
-            </div>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-1">
-            <span className="mr-1 text-[10px] uppercase tracking-wide text-terminal-muted">Popular Indices</span>
-            {POPULAR_FNO_INDICES.map((idx) => (
-              <button
-                key={idx}
-                className={`rounded border px-2 py-1 text-[11px] ${
-                  symbol === idx ? "border-terminal-accent text-terminal-accent" : "border-terminal-border text-terminal-muted hover:text-terminal-text"
-                }`}
-                onClick={() => setSymbol(idx)}
-              >
-                {idx}
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      <div className="min-h-0 flex-1 overflow-auto p-3">
+      <div className="min-h-0 min-w-0 flex-1 overflow-auto p-3">
         <ErrorBoundary>
           <Outlet context={ctx} />
         </ErrorBoundary>

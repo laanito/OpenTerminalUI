@@ -1,51 +1,7 @@
 import type { ChainSummary } from "../types/fno";
-import { useDisplayCurrency } from "../../hooks/useDisplayCurrency";
-
-type Props = {
-  symbol: string;
-  expiry: string;
-  spotPrice: number;
-  summary?: ChainSummary;
-};
-
-export function StrikeSummaryBar({ symbol, expiry, spotPrice, summary }: Props) {
-  const { formatDisplayMoney } = useDisplayCurrency();
-  return (
-    <div className="grid grid-cols-1 gap-2 rounded border border-terminal-border bg-terminal-panel p-3 md:grid-cols-8">
-      <div>
-        <div className="text-[10px] uppercase text-terminal-muted flex items-center gap-1">
-          Symbol {summary?.market && <span className="bg-terminal-accent/20 text-terminal-accent px-1 rounded text-[8px]">{summary.market}</span>}
-        </div>
-        <div className="text-sm font-semibold">{symbol || "-"}</div>
-      </div>
-      <div>
-        <div className="text-[10px] uppercase text-terminal-muted">Expiry</div>
-        <div className="text-sm font-semibold">{expiry || "-"}</div>
-      </div>
-      <div>
-        <div className="text-[10px] uppercase text-terminal-muted">Spot</div>
-        <div className="text-sm font-semibold">{formatDisplayMoney(spotPrice, "INR")}</div>
-      </div>
-      <div>
-        <div className="text-[10px] uppercase text-terminal-muted">ATM IV</div>
-        <div className="text-sm font-semibold">{summary ? `${Number(summary.atm_iv || 0).toFixed(2)}%` : "-"}</div>
-      </div>
-      <div>
-        <div className="text-[10px] uppercase text-terminal-muted">IV Rank</div>
-        <div className="text-sm font-semibold text-terminal-accent">{summary?.iv_rank ? `${summary.iv_rank.toFixed(1)}%` : "0.0%"}</div>
-      </div>
-      <div>
-        <div className="text-[10px] uppercase text-terminal-muted">IV Pctl</div>
-        <div className="text-sm font-semibold text-terminal-accent">{summary?.iv_percentile ? `${summary.iv_percentile.toFixed(1)}%` : "0.0%"}</div>
-      </div>
-      <div>
-        <div className="text-[10px] uppercase text-terminal-muted">PCR</div>
-        <div className="text-sm font-semibold">{summary ? Number(summary.pcr?.pcr_oi || 0).toFixed(2) : "-"}</div>
-      </div>
-      <div>
-        <div className="text-[10px] uppercase text-terminal-muted">Max Pain</div>
-        <div className="text-sm font-semibold">{typeof summary?.max_pain === "number" ? formatDisplayMoney(summary.max_pain, "INR") : "-"}</div>
-      </div>
-    </div>
-  );
+import { fnoNumber, priceUnit } from "./FnoUI";
+type Props = { symbol: string; expiry: string; spotPrice?: number; market?: string; summary?: ChainSummary };
+export function StrikeSummaryBar({ symbol, expiry, spotPrice, market, summary }: Props) {
+  const values: [string, unknown][] = [["Underlying spot", spotPrice], ["At-the-money IV · %", summary?.atm_iv], ["IV rank · returned scale", summary?.iv_rank], ["IV percentile · returned scale", summary?.iv_percentile], ["Put/call open-interest ratio", summary?.pcr?.pcr_oi], ["Max-pain strike", summary?.max_pain]];
+  return <section aria-label="Contract summary" className="min-w-0 space-y-3 rounded border border-terminal-border bg-terminal-panel p-3 text-sm"><h2 className="text-base">Contract summary</h2><p className="text-terminal-muted">{symbol} · {expiry || "No expiry selected"} · prices/strikes in {priceUnit(market)}. Summary metrics are separate returned calculations.</p><dl className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">{values.map(([label, value]) => <div key={label} className="min-w-0 rounded border border-terminal-border p-3"><dt className="text-terminal-muted">{label}</dt><dd className="mt-2 text-base tabular-nums">{fnoNumber(value)}</dd></div>)}</dl></section>;
 }

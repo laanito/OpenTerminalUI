@@ -25,6 +25,7 @@ export type StrikeData = {
 };
 
 export type OptionChainResponse = {
+  degraded?: { source?: string; reason?: string };
   symbol: string;
   market?: "US" | "NSE";
   spot_price: number;
@@ -91,6 +92,7 @@ export type FnoContextValue = {
   expiry: string;
   setExpiry: (value: string) => void;
   expiries: string[];
+  expiryStatus?: "pending" | "ready" | "empty" | "failed";
 };
 
 export type StrategyLeg = {

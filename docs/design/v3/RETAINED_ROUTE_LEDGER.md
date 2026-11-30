@@ -67,7 +67,7 @@ Direct entry-file hints identify small text, truncation, fixed widths or dense g
 | `/equity/etf-analytics` | [ETFAnalyticsPage](../../../frontend/src/pages/ETFAnalytics.tsx) | supported | 0 |
 | `/equity/cockpit` | [CockpitDashboard](../../../frontend/src/pages/Cockpit/index.ts) | Hidden compatibility | 0 |
 | `/equity/saved-views` | [SavedViewsPage](../../../frontend/src/pages/SavedViewsPage.tsx) | Shell menu extra | 0 |
-| `/fno` | [OptionChainPage](../../../frontend/src/fno/pages/OptionChainPage.tsx) | Other direct | 1 |
+| `/fno` | [OptionChainPage](../../../frontend/src/fno/pages/OptionChainPage.tsx) | Other direct | 0 |
 | `/fno/greeks` | [GreeksPage](../../../frontend/src/fno/pages/GreeksPage.tsx) | Other direct | 0 |
 | `/fno/futures` | [FuturesPage](../../../frontend/src/fno/pages/FuturesPage.tsx) | Other direct | 8 |
 | `/fno/oi` | [OIAnalysisPage](../../../frontend/src/fno/pages/OIAnalysisPage.tsx) | Other direct | 4 |
