@@ -46,14 +46,16 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#342 are merged. Current v3 slice: the returned Expiry basket, with readable
-native strike/zero/missing fields, full service labels, all returned records and
-keyboard symbol inspection. Workspace expiry does not filter the source-selected
-dates. Failed/empty/absent/ambiguous/unreadable states are distinct. Existing valid
-contracts are retained. Coverage reaches 60 entries; three F&O modules
-(Futures, Strategy, Flow), 17 hidden
+#331–#343 are merged, including the Portfolio zoom-auth fixture correction.
+Current v3 slice: Futures underlying history, disclosed option markers and
+independent NFO lookup. The chart/observations and wide indicator manager keep
+native scope explicit; contract rows/search have readable identities, exact
+null/zero values, bounded tables and scoped failure/late-response handling.
+No live-futures or selected-contract history claim; provider/model repair stays
+on v5. Existing valid contracts remain. Coverage reaches 61 entries; two F&O
+modules (Strategy, Flow), 17 hidden
 compatibility routes, optional Mosaic and broader acceptance remain. No release
-preparation. See `docs/design/v3/FNO_EXPIRY_REVIEW.md`. Pricing/model verification
+preparation. See `docs/design/v3/FNO_FUTURES_REVIEW.md`. Pricing/model verification
 stays on v5: bond current yield is currently a coupon-rate proxy; audit fractional
 periods, yield-solver bounds/convergence, duration/convexity and DV01. Also verify
 Black-Scholes boundaries/time units, IV convergence/no-arbitrage, contract/currency
@@ -77,9 +79,10 @@ values as today. Review storage/retention, dates and read side effects. Real
 heatmap volume remains unwired; v3 provides an availability notice only.
 Expiry's backend still begins with NIFTY/BANKNIFTY and a small snapshot subset,
 chooses dates and clamps invalid/past days to zero without per-row provenance.
-Futures' current page mixes underlying-stock history and a separate legacy NFO
-lookup/stream under live-futures labels; inspect price/contract scope in its own
-v3 slice and defer provider/model repair to v5. No Futures source changed here.
+Futures now separates underlying-stock history and independent NFO lookup/stream.
+v5 must verify actual contract-history scope, fallback contracts when catalogue
+rows are absent, broker coverage, timestamps/field mixing, lot/tick units and
+availability provenance. The v3 frontend does not establish US/EU futures.
 After merged #322, host feedback exposed mixed-market daily joins failing on
 different session timestamps plus crypto calendar lookups trying .NS/.BO. A
 focused backend correction normalizes UTC date labels, preserves observation

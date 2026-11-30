@@ -17,6 +17,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Futures research readability** — separate underlying history, disclosed
+  option markers and independent NFO contracts. Give charts/indicators readable
+  space, retain full native values and all contract rows, and distinguish missing,
+  failed and cached observations without a blanket live-futures claim.
 - **F&O expiry readability** — distinguish provider-selected expiries from
   workspace scope, retain native/missing/zero values and all returned records,
   and expose keyboard symbol inspection with clear retrieval/absence states.
