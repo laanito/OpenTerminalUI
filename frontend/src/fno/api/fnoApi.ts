@@ -157,7 +157,8 @@ export async function fetchExpiryDashboard(): Promise<Array<{
       support_resistance: { support: number[]; resistance: number[] };
     }>
   }>("/fno/expiry/dashboard");
-  return Array.isArray(data?.items) ? data.items : [];
+  if (!Array.isArray(data?.items)) throw new Error("Unreadable expiry basket");
+  return data.items;
 }
 
 export async function fetchOptionsFlow(params: {

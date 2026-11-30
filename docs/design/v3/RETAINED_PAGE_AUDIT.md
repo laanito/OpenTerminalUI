@@ -70,7 +70,9 @@ entries remain; optional Mosaic and broader acceptance are still open. The
 (57 reviewed render entries), leaving six F&O modules and 17 hidden entries,
 plus optional Mosaic and broader acceptance. The
 [PCR/heatmap review](FNO_PCR_HEATMAP_REVIEW.md) adds two entries (59 total).
-Four F&O modules, 17 hidden entries, optional Mosaic and broader acceptance remain.
+Four F&O modules, 17 hidden entries, optional Mosaic and broader acceptance remain. The
+[Expiry review](FNO_EXPIRY_REVIEW.md) brings dedicated coverage to 60 render
+entries; Futures, Strategy, Flow, 17 hidden entries and broader acceptance remain.
 The counts and examples below describe the original audit baseline unless stated otherwise.
 The source ledger tracks current entry files; the 39 original browser probes and
 baseline screenshots stay unchanged.

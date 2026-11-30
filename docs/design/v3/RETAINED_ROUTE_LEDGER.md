@@ -75,7 +75,7 @@ Direct entry-file hints identify small text, truncation, fixed widths or dense g
 | `/fno/pcr` | [PCRPage](../../../frontend/src/fno/pages/PCRPage.tsx) | Other direct | 0 |
 | `/fno/flow` | [OptionsFlowPage](../../../frontend/src/fno/pages/OptionsFlowPage.tsx) | Other direct | 17 |
 | `/fno/heatmap` | [HeatmapPage](../../../frontend/src/fno/pages/HeatmapPage.tsx) | Other direct | 0 |
-| `/fno/expiry` | [ExpiryPage](../../../frontend/src/fno/pages/ExpiryPage.tsx) | Other direct | 13 |
+| `/fno/expiry` | [ExpiryPage](../../../frontend/src/fno/pages/ExpiryPage.tsx) | Other direct | 0 |
 | `/fno/about` | [FnoAboutPage](../../../frontend/src/fno/pages/AboutPage.tsx) | Other direct | 0 |
 | `/backtesting` | [BacktestingPage](../../../frontend/src/pages/Backtesting.tsx) | supported | 1 |
 | `/backtesting/model-lab` | [ModelLabPage](../../../frontend/src/pages/ModelLab.tsx) | Hidden compatibility | 8 |

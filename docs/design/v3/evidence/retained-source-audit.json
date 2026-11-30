@@ -1106,60 +1106,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": null,
-      "source_hints": [
-        {
-          "line": 48,
-          "text": "<div className=\"text-[10px] text-terminal-muted uppercase\">Days to Expiry</div>"
-        },
-        {
-          "line": 56,
-          "text": "<div className=\"text-[10px] text-terminal-muted uppercase\">ATM IV</div>"
-        },
-        {
-          "line": 62,
-          "text": "<div className=\"text-[10px] text-terminal-muted uppercase\">Max Pain</div>"
-        },
-        {
-          "line": 70,
-          "text": "<div className=\"text-[10px] text-terminal-muted uppercase\">PCR (OI)</div>"
-        },
-        {
-          "line": 86,
-          "text": "<div className=\"mb-2 text-[10px] font-bold text-terminal-muted uppercase tracking-wider border-b border-terminal-border/20 pb-1\">Technical Levels</div>"
-        },
-        {
-          "line": 89,
-          "text": "<div className=\"text-[9px] text-terminal-pos uppercase mb-1\">Support Zones</div>"
-        },
-        {
-          "line": 99,
-          "text": "<div className=\"text-[9px] text-terminal-neg uppercase mb-1\">Resistance Zones</div>"
-        },
-        {
-          "line": 122,
-          "text": "<div className=\"space-y-3 p-1 text-[11px]\">"
-        },
-        {
-          "line": 124,
-          "text": "<div className=\"text-terminal-accent font-bold mb-1 uppercase text-[10px]\">What is Max Pain?</div>"
-        },
-        {
-          "line": 130,
-          "text": "<div className=\"text-terminal-accent font-bold mb-1 uppercase text-[10px]\">PCR Interpretation</div>"
-        },
-        {
-          "line": 132,
-          "text": "<div className=\"flex justify-between\"><span>{\">\"} 1.0</span> <span className=\"text-terminal-pos font-bold text-[9px]\">BULLISH / OVERBOUGHT</span></div>"
-        },
-        {
-          "line": 133,
-          "text": "<div className=\"flex justify-between\"><span>{\"<\"} 0.7</span> <span className=\"text-terminal-neg font-bold text-[9px]\">BEARISH / OVERSOLD</span></div>"
-        },
-        {
-          "line": 145,
-          "text": "<tr className=\"border-b border-terminal-border text-[10px] uppercase tracking-wider text-terminal-muted bg-terminal-panel\">"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/fno/about",
