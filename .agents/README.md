@@ -1,5 +1,15 @@
 # External-agent project context
 
+#344 is merged. Maintainer confirms Futures is still hardcoded to NSE/NFO.
+This is an explicit v5 functionality/provider repair item: replace hardwired
+market assumptions with verified US/EU futures routing, contract identity,
+expiry-aware history and native currency/lot/tick metadata; preserve intentional
+NSE support. No provider is selected and no runtime change is made here.
+The merged v3 layout does not establish working cross-market futures. Record
+coverage/availability honestly until verified. Strategy and Flow remain the next
+v3 F&O slices; coverage stays at 61 render entries. See the v5 Roadmap and TODO.
+Earlier handoffs below are historical.
+
 #343 is merged, including its bounded Portfolio zoom-auth fixture correction.
 Current v3 slice: Futures research and shared NFO contract lookup. Underlying
 history has explicit native scope, historical OHLC/date, a prominent chart and
