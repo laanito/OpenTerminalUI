@@ -1,7 +1,7 @@
 # Current project state and backlog
 
-- [x] **Mutual-fund holding isolation implemented; merge/host acceptance open.**
-      #336 is merged. Explicit authenticated CRUD binds/filter owners; admins do
+- [x] **Mutual-fund holding isolation merged as #337; host acceptance open.**
+      Explicit authenticated CRUD binds/filter owners; admins do
       not bypass isolation. Additive nullable migration 0024 preserves unassigned
       legacy rows without rewriting/assigning financial data. They remain hidden
       until an independently verified host operator assigns selected IDs using
@@ -34,10 +34,16 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#336 are merged. Current correction: Mutual Funds' account ownership and
-explicit legacy recovery, separately reviewed from its eight frontend sections.
-Earlier direct-route reviews remain recorded separately. Calculators and other
-F&O/hidden routes remain next after merge/host acceptance; no release preparation.
+#331–#337 are merged. Current v3 slice: standalone Bond Analytics and Option
+Greeks, with readable units, captured manual inputs, scoped run states and explicit
+review before applying estimated IV. Dedicated coverage reaches 54 render entries;
+nine remaining F&O modules, 17 hidden compatibility routes, optional Mosaic and
+broader acceptance remain. No release preparation. Pricing/model verification
+stays on v5: bond current yield is currently a coupon-rate proxy; audit fractional
+periods, yield-solver bounds/convergence, duration/convexity and DV01. Also verify
+Black-Scholes boundaries/time units, IV convergence/no-arbitrage, contract/currency
+scaling and Greek conventions. No model formulas were changed in this UI slice.
+See `docs/design/v3/CALCULATORS_REVIEW.md`.
 After merged #322, host feedback exposed mixed-market daily joins failing on
 different session timestamps plus crypto calendar lookups trying .NS/.BO. A
 focused backend correction normalizes UTC date labels, preserves observation

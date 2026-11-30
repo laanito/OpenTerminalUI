@@ -1073,7 +1073,11 @@ remaining F&O/hidden presentation and broader acceptance are still open. The
 (52 render entries total), without backend or navigation expansion. Calculators
 and remaining F&O/hidden presentation still need review. A separate
 [fund ownership correction](Mutual-Fund-Ownership.md) isolates holdings and retains
-legacy records behind explicit operator assignment, pending merge/host acceptance.
+legacy records behind explicit operator assignment, merged as #337; host acceptance
+remains separate. The [standalone calculator review](../design/v3/CALCULATORS_REVIEW.md)
+adds Bond Analytics and Option Greeks (54 reviewed render entries). Nine remaining
+F&O modules, 17 hidden compatibility routes, optional Mosaic and broader acceptance
+remain open. Pricing/model verification stays on v5.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2092,9 +2096,16 @@ Real but unscheduled; pull into a milestone when it fits.
   cost-as-current-NAV fallbacks. The local SIP formula is illustrative; review
   rate boundaries, payment timing, rounding, costs and tax assumptions. A separate
   ownership correction now isolates its fund store and quarantines preserved
-  unassigned rows behind explicit host recovery; merge/host acceptance remains
-  open. Provider-dependent response work precedes create commit, but general
+  unassigned rows behind explicit host recovery (#337 merged); host acceptance
+  remains open. Provider-dependent response work precedes create commit, but general
   network idempotency is still separate. It remains outside the primary ledger.
+  Standalone calculators require independent model verification: fixed-coupon
+  bond fractional periods, settlement/day-count/accrued interest, yield-solver
+  bounds/convergence, current-yield formula (currently a coupon-rate proxy),
+  duration/convexity and DV01 conventions. Verify European Black-Scholes
+  boundaries, expiry/time units, dividend/rate assumptions, implied-volatility
+  convergence/no-arbitrage bounds and contract/currency scaling. v3 labels the
+  current annual theta and full-decimal-unit vega/rho; it does not certify models.
   Factors require independent verification of signed score/rank/percentile
   semantics, universe/fundamentals/price coverage, dates and explanation provenance.
   The GET ideas route does not declare the frontend request's quintile parameter;

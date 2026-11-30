@@ -54,8 +54,12 @@ F&O/hidden presentation still need review. The
 sections (52 render entries total); calculators and remaining F&O/hidden routes
 plus broader acceptance remain open. The separate
 [fund ownership correction](MUTUAL_FUND_OWNERSHIP_REVIEW.md) adds account isolation
-and explicit legacy recovery, pending merge/host acceptance. It does not add UI
-coverage or change route classifications.
+and explicit legacy recovery, merged as #337; host acceptance remains separate.
+It does not add UI coverage or change route classifications. The
+[standalone calculator review](CALCULATORS_REVIEW.md) covers Bond Analytics and
+Option Greeks, bringing dedicated work to 54 render entries. Nine remaining F&O
+modules, 17 hidden compatibility routes, optional Mosaic and broader acceptance
+remain open; calculator model verification stays on v5.
 Initial probes and source hints do not replace the
 populated, keyboard/zoom and maintainer checks below. Hidden compatibility and
 configuration classifications remain unchanged; no new features are added.

@@ -11,7 +11,21 @@ npm run test:e2e --prefix frontend
 ## Regular CI smoke set
 
 Tests containing `@smoke` run in Chromium on every pull request and push to
-`main`. They must use seeded authentication, intercept any data-provider calls,
+`main`. CI runs three isolated shards concurrently with backend/frontend integrity
+checks, one browser worker per shard. The existing `build-and-test` check aggregates
+integrity and all browser-shard outcomes (including failures/cancellations). No
+smoke journeys are removed; failed shards retain traces and error context for seven
+days. Playwright builds once per shard instead of rebuilding after an earlier
+frontend CI build in the same job. Wall-clock savings depend on runner availability
+and file-level shard balance; total runner work is not reduced by three.
+
+To inspect a shard without running browsers:
+
+```bash
+npm run test:e2e:smoke --prefix frontend -- --shard=1/3 --list
+```
+
+They must use seeded authentication, intercept any data-provider calls,
 and cover only stable, release-critical behavior. The set covers the login
 surface, authenticated shell/navigation/GO-bar routing, and a fixture-backed
 Backtesting submit/poll/result journey, and desktop/narrow-screen comparison

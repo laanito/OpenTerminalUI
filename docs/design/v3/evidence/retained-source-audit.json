@@ -824,12 +824,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": null,
-      "source_hints": [
-        {
-          "line": 42,
-          "text": "<span className=\"text-[10px] uppercase tracking-wider text-terminal-muted\">{label}</span>"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/equity/option-greeks",
@@ -838,20 +833,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": null,
-      "source_hints": [
-        {
-          "line": 58,
-          "text": "<span className=\"text-[10px] uppercase tracking-wider text-terminal-muted\">{label}</span>"
-        },
-        {
-          "line": 257,
-          "text": "<span className=\"text-[10px] uppercase tracking-wider text-terminal-muted\">Theoretical Price</span>"
-        },
-        {
-          "line": 270,
-          "text": "<span className=\"text-[10px] uppercase tracking-wider text-terminal-muted\">d1 / d2</span>"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/equity/economics",
