@@ -72,6 +72,14 @@ recover these lost distinctions. Verify basket selection, IV rank/history and
 PCR signal/denominator conventions independently. A real volume source remains
 v5 functionality work, not part of this v3 presentation correction.
 
+## Maintainer follow-up after #341
+
+#341 is merged. PCR’s US/EU provider migration remains incomplete; the maintainer
+identified it separately from this frontend work. The
+[v5 rebuild plan](../v5/PCR_US_EU_REBUILD.md) records the existing US adapter,
+non-US-to-NSE routing, the unsupported FMP assumption and a provider-validation
+shortlist. This UI pass does not establish working US/EU data coverage.
+
 ## Verification
 
 Sixteen added UI cases and four adapter cases cover request scopes, precision,

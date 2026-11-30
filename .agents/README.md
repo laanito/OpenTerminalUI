@@ -1,5 +1,20 @@
 # External-agent project context
 
+#341 is merged. Maintainer feedback: PCR still needs a US/EU data/provider rebuild.
+The migration is partial: the snapshot basket and a US adapter already exist, but
+every non-US chain takes the NSE branch; Europe has no explicit options provider.
+The code attempts FMP options, while FMP's current official FAQ says options data
+is unsupported. The yfinance fallback is best-effort, not verified live coverage.
+The v5 plan is now explicit in `docs/design/v5/PCR_US_EU_REBUILD.md`: routing,
+capability/provider probes, chain/window/expiry definitions and durable attributable
+history. Tradier (US), IBKR (candidate with non-US field caveats), Euronext/Eurex
+(venue-specific EOD/statistics candidates) have primary references; no provider,
+subscription, account or API delivery was selected/verified. No runtime changes.
+This documentation follow-up does not expand v3/v4. Dedicated v3 UI coverage stays
+59 entries; Futures/Strategy/Flow/Expiry, 17 hidden entries, optional Mosaic and
+broader acceptance remain. Docs/source-link/whitespace checks only; no app tests
+or provider/production access for this note. Earlier handoffs are historical.
+
 #340 is merged. Current v3 slice: PCR and the F&O provider basket/heatmap. Current,
 symbol history and strike reads refresh/fail independently; ratios/labels retain
 missing-versus-zero and full precision without a capped gauge or inferred neutral
