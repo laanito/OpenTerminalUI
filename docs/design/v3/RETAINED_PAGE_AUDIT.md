@@ -97,7 +97,11 @@ acceptance remain; classifications stay unchanged. The
 [standalone Tape compatibility review](TAPE_REVIEW.md) adds the fifth hidden page
 (68 reviewed entries total), retaining the shared tape while separating scoped
 quote/history context. Twelve hidden entries, optional Mosaic and broader
-acceptance remain; no route is promoted.
+acceptance remain; no route is promoted. The
+[installation operations review](INSTALLATION_OPS_REVIEW.md) adds System Monitor
+and Installed Plugins (70 reviewed entries total), preserving read-only stop
+controls and backend administrator restrictions. Ten hidden entries, optional
+Mosaic and broader acceptance remain; all classifications stay unchanged.
 The counts and examples below describe the original audit baseline unless stated otherwise.
 The source ledger tracks current entry files; the 39 original browser probes and
 baseline screenshots stay unchanged.

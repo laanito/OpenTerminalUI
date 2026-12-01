@@ -1,106 +1,48 @@
-import { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
-
-import { fetchFeedHealth, fetchKillSwitches, fetchOpsDataQuality, type OpsDataQualityReport } from "../api/client";
-import type { KillSwitch } from "../types";
+import { fetchFeedHealth, fetchKillSwitches, fetchOpsDataQuality } from "../api/client";
+import { useAnalyticsRead } from "../components/terminal/AnalyticsRead";
 import { DataQualityPanel } from "../components/ops/DataQualityPanel";
-import { TerminalPanel } from "../components/terminal/TerminalPanel";
+import { metricNumber, metricText, metricTime, opsControl } from "../components/ops/readout";
 
 export function OpsDashboardPage() {
-  const [feed, setFeed] = useState<Record<string, unknown>>({});
-  const [switches, setSwitches] = useState<KillSwitch[]>([]);
-  const [dataQuality, setDataQuality] = useState<OpsDataQualityReport | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  async function load() {
-    setLoading(true);
-    setError(null);
-    try {
-      const [health, kill, quality] = await Promise.all([
-        fetchFeedHealth(),
-        fetchKillSwitches(),
-        fetchOpsDataQuality(),
-      ]);
-      setFeed(health);
-      setSwitches(kill);
-      setDataQuality(quality);
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Unable to load operational status.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    void load();
-  }, []);
-
-  return (
-    <div className="space-y-3 p-4 font-mono">
-      <div className="flex items-center justify-between rounded border border-terminal-border bg-terminal-panel p-3">
-        <div>
-          <div className="text-sm font-semibold uppercase tracking-wider text-terminal-accent">System Monitor</div>
-          <div className="text-[10px] text-terminal-muted">
-            Compatibility view of measured feed health and configured global stops. No execution controls are exposed here.
-          </div>
-        </div>
-        <button
-          className="flex items-center gap-2 rounded border border-terminal-border px-3 py-1 text-xs hover:bg-terminal-border/30"
-          onClick={() => void load()}
-          disabled={loading}
-        >
-          <RefreshCw size={12} className={loading ? "animate-spin" : ""} />
-          {loading ? "SYNCING..." : "SYNC STATE"}
-        </button>
-      </div>
-
-      {error ? (
-        <div className="rounded border border-terminal-neg/60 bg-terminal-neg/10 p-3 text-xs text-terminal-neg">{error}</div>
-      ) : null}
-
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        <TerminalPanel title="FEED HEALTH" subtitle="Runtime measurements">
-          <div className="space-y-1 p-1 text-[10px]">
-            <Metric label="Kite Stream" value={feed.kite_stream_status} />
-            <Metric label="US Primary Provider" value={feed.us_primary_provider} />
-            <Metric label="WS Clients" value={feed.ws_connected_clients} />
-            <Metric label="WS Subscriptions" value={feed.ws_subscriptions} />
-            <Metric label="Measured At" value={feed.timestamp} />
-          </div>
-        </TerminalPanel>
-
-        <TerminalPanel title="GLOBAL KILL SWITCHES" subtitle="Read-only; administrator API controls changes">
-          <div className="space-y-2 p-1">
-            {!loading && switches.length === 0 ? (
-              <div className="p-2 text-xs italic text-terminal-dim">No global kill switches are configured.</div>
-            ) : null}
-            {switches.map((item) => (
-              <div key={item.id} className="border-b border-terminal-border/20 py-2 text-[10px]">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold uppercase text-terminal-accent">{item.scope}</span>
-                  <span className={item.enabled ? "text-terminal-neg" : "text-terminal-pos"}>
-                    {item.enabled ? "HALTED" : "OPERATIONAL"}
-                  </span>
-                </div>
-                <div className="text-terminal-muted">{item.reason || "No reason recorded."}</div>
-              </div>
-            ))}
-          </div>
-        </TerminalPanel>
-      </div>
-
-      <DataQualityPanel report={dataQuality} loading={loading} />
+  const feed = useAnalyticsRead("ops-feed", async () => {
+    const data = await fetchFeedHealth();
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("Unreadable feed report");
+    return data;
+  });
+  const stops = useAnalyticsRead("ops-stops", async () => {
+    const data = await fetchKillSwitches();
+    if (!Array.isArray(data) || data.some(row => !row || typeof row.id !== "string")) throw new Error("Unreadable stops");
+    return data;
+  });
+  const quality = useAnalyticsRead("ops-quality", async () => {
+    const data = await fetchOpsDataQuality();
+    if (!data || !Array.isArray(data.symbols) || data.symbols.some(row => !row || typeof row.symbol !== "string")) throw new Error("Unreadable quality report");
+    return data;
+  });
+  const loading = feed.loading || stops.loading || quality.loading;
+  const panel = "min-w-0 space-y-3 rounded border border-terminal-border bg-terminal-panel p-3";
+  return <main aria-label="System Monitor compatibility workspace" className="min-w-0 space-y-4 p-3 text-sm [overflow-wrap:anywhere]">
+    <header className={panel}>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h1 className="text-xl font-semibold text-terminal-accent">System Monitor</h1><button className={opsControl} disabled={loading} onClick={() => { feed.reload(); stops.reload(); quality.reload(); }}>{loading ? "Refreshing monitor…" : "Refresh all monitor reads"}</button></div>
+      <p className="text-terminal-warn">Compatibility page · hidden from general navigation. Installation-wide measurements and configured global stops. No execution controls are exposed here.</p>
+    </header>
+    <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
+      <section aria-label="Feed health report" className={panel}>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base">Feed health</h2><button className={opsControl} disabled={feed.loading} onClick={feed.reload}>{feed.loading ? "Refreshing feed health…" : "Refresh feed health"}</button></div>
+        {feed.loading ? <p role="status">Loading feed measurements…</p> : feed.failed ? <p role="alert" className="text-terminal-neg">Feed health retrieval failed. Refresh to retry; no previous measurements are shown.</p> : feed.data && <dl className="grid min-w-0 gap-3 sm:grid-cols-2">
+          {[["Kite stream status", metricText(feed.data.kite_stream_status)], ["US primary provider", metricText(feed.data.us_primary_provider)], ["WebSocket clients", metricNumber(feed.data.ws_connected_clients)], ["WebSocket subscriptions", metricNumber(feed.data.ws_subscriptions)], ["Response timestamp · UTC", metricTime(feed.data.timestamp)]].map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-terminal-muted">{label}</dt><dd className="mt-1">{value}</dd></div>)}
+        </dl>}
+        <p className="text-terminal-muted">Measured runtime response; zero clients/subscriptions and a returned timestamp do not establish live provider coverage.</p>
+      </section>
+      <section aria-label="Configured global stops" className={panel}>
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base">Global kill switches</h2><button className={opsControl} disabled={stops.loading} onClick={stops.reload}>{stops.loading ? "Refreshing global stops…" : "Refresh global stops"}</button></div>
+        <p className="text-terminal-muted">Read-only · changes remain restricted to the administrator API. A disabled stop does not certify the system as operational.</p>
+        {stops.loading ? <p role="status">Loading configured stops…</p> : stops.failed ? <p role="alert" className="text-terminal-neg">Global-stop retrieval failed. Refresh to retry; no previous stop states are shown.</p> : !stops.data?.length ? <p role="status">No global kill switches are configured.</p> : <ul className="space-y-3">{stops.data.map((item, index) => <li key={`${item.id}-${index}`} className="min-w-0 space-y-2 rounded border border-terminal-border p-3">
+          <div className="flex flex-wrap justify-between gap-3"><h3>{metricText(item.scope)}</h3><span>{item.enabled === true ? "Stop enabled" : item.enabled === false ? "Stop disabled" : "State not supplied"}</span></div>
+          <p>Reason: {metricText(item.reason)}</p><p className="text-terminal-muted">Updated · UTC: {metricTime(item.updated_at)}</p>
+        </li>)}</ul>}
+      </section>
     </div>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: unknown }) {
-  const display = value === null || value === undefined || value === "" ? "UNKNOWN" : String(value);
-  return (
-    <div className="flex justify-between gap-3 border-b border-terminal-border/20 pb-1">
-      <span className="text-terminal-muted">{label}</span>
-      <span className="break-all text-right text-terminal-text">{display}</span>
-    </div>
-  );
+    <DataQualityPanel report={quality.data} loading={quality.loading} failed={quality.failed} onRefresh={quality.reload} />
+  </main>;
 }

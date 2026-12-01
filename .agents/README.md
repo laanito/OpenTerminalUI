@@ -1,5 +1,29 @@
 # External-agent project context
 
+#352 is merged. Current v3 slice: hidden System Monitor and Installed Plugins.
+Monitor reads feed health, configured global stops and data quality independently;
+readable tables/names/UTC times and sorted native values replace tiny fixed-width
+cells and inferred zeros. Empty/incomplete tick samples produce no fake sparkline.
+Stops remain read-only; a disabled stop is not labelled OPERATIONAL. Plugin cards
+retain the enable/disable/reload contracts, full metadata and declared permissions.
+Pending actions block duplicates; success re-reads state, failed actions withhold
+uncertain cards until manual refresh, and read failures never replay mutations.
+No real plugin lifecycle, global-stop or production action was invoked. Backend
+administrator gates, API authority and hidden classifications are unchanged.
+Coverage reaches 70 render entries (63 non-hidden + seven hidden); all 17 remain
+classified hidden, with 10 awaiting dedicated review (eight lab entries, OMS and
+Cockpit). Optional Mosaic and broader acceptance remain; no release prep. See
+`docs/design/v3/INSTALLATION_OPS_REVIEW.md`. Measurement/provider semantics and
+host plugin lifecycle/recovery remain v5 work. No backend/schema/dependency/model/
+navigation/permission expansion. User-owned dirt stays untouched.
+All 1,233 frontend tests / 186 files, production build and six installed-Chrome
+journeys pass, including native 200% zoom across both pages. Thirteen synthetic
+captures accompany the review. API/surface/mock/source, documentation-link/JSON
+and whitespace guards pass; all 355 smoke tests / 75 files are discoverable.
+Broad browser runs remain CI's unchanged three shards; unrelated backend suites
+and real host plugin lifecycle/stop enforcement were not exercised.
+Earlier handoffs below are historical.
+
 #351 is merged. Current v3 slice: hidden standalone Trade tape (`/equity/tape`).
 Retain the already reviewed shared TimeAndSales component unchanged; this page
 opts into readable labels/controls and keeps its virtual buffer/filter/follow/

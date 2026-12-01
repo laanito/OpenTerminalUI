@@ -587,20 +587,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": "The compatibility page is a measured system monitor; global controls are administrator-only.",
-      "source_hints": [
-        {
-          "line": 44,
-          "text": "<div className=\"text-[10px] text-terminal-muted\">"
-        },
-        {
-          "line": 64,
-          "text": "<div className=\"space-y-1 p-1 text-[10px]\">"
-        },
-        {
-          "line": 79,
-          "text": "<div key={item.id} className=\"border-b border-terminal-border/20 py-2 text-[10px]\">"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/equity/plugins",
@@ -609,12 +596,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": "Process-wide Python plugin lifecycle controls are restricted to local administrators.",
-      "source_hints": [
-        {
-          "line": 61,
-          "text": "<div className=\"mt-1 text-[11px] text-terminal-muted\">Permissions: {row.required_permissions.join(\", \") || \"none\"}</div>"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/equity/settings",
