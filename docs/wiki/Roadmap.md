@@ -1168,6 +1168,13 @@ Status reads and HTML downloads use existing endpoints; UI fixtures do not certi
 job lifecycle or model validity. v5 must verify Walk-Forward's single-backtest
 partitioning versus independently retrained windows, Sweep's fixed costs and
 absence of ModelRun history rows, and timeout/idempotency/recovery.
+The [Model Lab report review](../design/v3/MODEL_LAB_REPORT_REVIEW.md) adds run
+analytics and bounded Monte Carlo inspection: 77 reviewed entries (63 non-hidden +
+14 hidden). Three hidden entries remain: Model Lab comparison, OMS simulator and
+Cockpit, plus optional Mosaic and broader acceptance. v5 must verify cash-flow-
+based win/loss statistics, quantity/equity turnover, trailing-array benchmark
+alignment, server zero normalization and Monte Carlo sampling/calibration and
+process-local job recovery. UI inspection does not certify these models.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.

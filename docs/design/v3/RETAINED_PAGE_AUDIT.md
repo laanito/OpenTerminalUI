@@ -120,7 +120,12 @@ execution/model/ownership verification remains later functionality work. The
 returned observations and run history (76 reviewed entries: 63 non-hidden +
 13 hidden). Four hidden entries remain: Model Lab report/comparison, OMS simulator
 and Cockpit, plus optional Mosaic and broader acceptance. Engine and ownership
-verification remain separate; no route is promoted.
+verification remain separate; no route is promoted. The
+[Model Lab report review](MODEL_LAB_REPORT_REVIEW.md) adds readable run analytics
+and bounded Monte Carlo inspection (77 reviewed entries: 63 non-hidden + 14 hidden).
+Three hidden entries remain: Model Lab comparison, OMS simulator and Cockpit,
+plus optional Mosaic and broader acceptance. Host metric/simulation validity and
+ownership remain functionality work; hidden classifications stay unchanged.
 The counts and examples below describe the original audit baseline unless stated otherwise.
 The source ledger tracks current entry files; the 39 original browser probes and
 baseline screenshots stay unchanged.
