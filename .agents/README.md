@@ -1,5 +1,26 @@
 # External-agent project context
 
+#356 is merged. Current v3 slice: hidden Model Lab experiment detail. Readable
+saved configuration, labelled train/test/grid controls, bounded job actions and
+independent exact Walk-Forward/Sweep responses preserve existing payloads. Pending
+run rows use the existing status endpoint; completion/errors stop polling. Failed
+reads hide stale state; action retries clear previous results. Authenticated HTML
+downloads reuse the tear-sheet helper, retaining Portfolio Lab as its default.
+No actual engine/provider/DB action was invoked. Coverage reaches 76 entries
+(63 non-hidden + 13 hidden reviewed). Four hidden entries remain: Model Lab report/
+comparison, OMS simulator and Cockpit. Optional Mosaic and broader acceptance
+remain; no release prep. See `docs/design/v3/MODEL_LAB_DETAIL_REVIEW.md`.
+v5 must verify lifecycle/idempotency/recovery and ownership, Walk-Forward's
+single-backtest partitioning versus independent retraining, and Sweep's fixed
+costs/absence of ModelRun history rows. UI acceptance does not validate the engine.
+All 1,286 frontend tests / 190 files, production build and ten installed-Chrome
+journeys pass, including native 200% zoom and targeted Portfolio export regression
+checks. Sixteen synthetic captures accompany the review. API/surface/mock/source
+and documentation guards pass; 382 smoke tests / 79 files are discoverable.
+Broad browser runs remain CI's three shards. No backend/schema/dependency/model/
+permission expansion; routes remain hidden and installation-wide. User dirt stays
+untouched. Earlier handoffs below are historical.
+
 #355 is merged. Current v3 slice: hidden Model Lab registry, experiment builder
 and leaderboard. Full names/metadata, labelled filters and JSON fields, validated
 retained drafts and bounded save feedback replace tiny unlabelled controls.

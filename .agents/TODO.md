@@ -56,7 +56,21 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#355 are merged, including the Futures NSE/NFO-only v5 clarification.
+#331–#356 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: Model Lab experiment detail. Readable saved JSON, labelled job
+controls, bounded submissions, independent exact responses, pending-only status
+checks and authenticated HTML exports preserve existing endpoints/payloads.
+Coverage reaches 76 entries (63 non-hidden + 13 hidden reviewed). Four hidden
+entries remain: Model Lab report/comparison, OMS simulator and Cockpit. Optional
+Mosaic and broader acceptance remain; no release prep. See
+`docs/design/v3/MODEL_LAB_DETAIL_REVIEW.md`. v5 must verify lifecycle/idempotency/
+recovery and host HTML authorization/content. Walk-Forward currently partitions
+one backtest's observations rather than proving independently retrained rolling
+windows. Sweep submits sub-jobs without ModelRun history rows and uses fixed
+cash/zero-fee costs instead of the saved cost model, limiting history recovery.
+Preserve these findings alongside first-ticker/market fallback, provenance and
+ownership work. No real engine/provider/DB action was invoked. The following
+authoring slice is historical:
 Current v3 slice: Model Lab registry, experiment builder and leaderboard. Full
 saved identity, labelled filters/JSON, validated retained drafts, bounded save
 feedback and date/state-aware ranking preserve existing contracts. Coverage

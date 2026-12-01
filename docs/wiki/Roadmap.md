@@ -1160,6 +1160,14 @@ simulator and Cockpit, plus optional Mosaic and broader acceptance. Model/plugin
 availability, first-ticker execution and market fallback, cost semantics, score
 normalization and owner isolation remain functionality work; saved JSON does not
 establish execution coverage.
+The [Model Lab detail review](../design/v3/MODEL_LAB_DETAIL_REVIEW.md) adds
+experiment controls, returned observations and run history: 76 reviewed entries
+(63 non-hidden + 13 hidden). Four hidden entries remain: Model Lab report/
+comparison, OMS simulator and Cockpit, plus optional Mosaic and broader acceptance.
+Status reads and HTML downloads use existing endpoints; UI fixtures do not certify
+job lifecycle or model validity. v5 must verify Walk-Forward's single-backtest
+partitioning versus independently retrained windows, Sweep's fixed costs and
+absence of ModelRun history rows, and timeout/idempotency/recovery.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.

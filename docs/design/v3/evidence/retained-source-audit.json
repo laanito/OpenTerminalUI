@@ -948,16 +948,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": "Experiments and runs are installation-wide rather than owner-scoped.",
-      "source_hints": [
-        {
-          "line": 117,
-          "text": "<textarea className=\"h-20 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 font-mono text-[11px]\" value={sweepGrid} onChange={(e) => setSweepGrid(e.target.valu"
-        },
-        {
-          "line": 128,
-          "text": "<pre className=\"max-h-64 overflow-auto whitespace-pre-wrap bg-terminal-bg p-2 text-[11px] text-terminal-muted\">{robustnessOutput || \"No run yet.\"}</pre>"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/backtesting/model-lab/runs/:runId",
