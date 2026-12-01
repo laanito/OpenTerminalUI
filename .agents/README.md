@@ -1,5 +1,24 @@
 # External-agent project context
 
+#347 is merged. Current v3 slice: `/equity/rs`, the first dedicated hidden-route
+review. All four Relative Strength views retain readable exact native tables and
+disclosed plots, explicit universe/symbol Apply versus refresh, independent keyed
+read states and preserved drafts. Empty/degraded/fallback views produce no fake
+observations/plot; stale cache remains qualified. The real engine is still absent.
+No backend/provider/model/schema/dependency/permission or navigation change.
+Dedicated coverage reaches 64 entries (63 non-hidden + one hidden). All 17 remain
+classified hidden; 16 others, optional Mosaic and broader acceptance remain.
+No release prep. See `docs/design/v3/RELATIVE_STRENGTH_REVIEW.md`.
+Hotlists is a separate next slice: preserve its DenseTable sorting/CSV/column
+persistence/resizing/context actions, not just its unavailable notice. Insider,
+Bonds, Tape, labs and admin/simulator/Cockpit surfaces are not covered here.
+All 1,176 frontend tests / 181 files, build and ten affected/adjacent Chrome
+journeys pass, including native 200% zoom. API/surface/mock/source, local
+documentation-link/JSON and whitespace guards pass. Ten synthetic captures
+accompany the review; broad browser execution stays in CI's unchanged three
+shards. No live-provider/production access; unrelated backend suites were not
+rerun. User-owned dirt is preserved. Earlier handoffs below are historical.
+
 #346 is merged. Current v3 slice: Options Flow, explicitly chain-derived activity
 rather than an execution tape. Applied symbol/minimum drafts are separate from
 local side/expiry/sort filters and the independent default-basket summary. Full

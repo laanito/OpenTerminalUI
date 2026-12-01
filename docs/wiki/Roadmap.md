@@ -1116,7 +1116,11 @@ explicit calculation and captured results (62 reviewed entries). The
 [Flow review](../design/v3/FNO_FLOW_REVIEW.md) makes derived activity, native
 records and independently modeled summaries explicit (63 reviewed entries).
 All retained F&O entry pages have dedicated slices; 17 hidden entries, optional
-Mosaic and broader acceptance remain.
+Mosaic and broader acceptance remain. The
+[Relative Strength compatibility review](../design/v3/RELATIVE_STRENGTH_REVIEW.md)
+adds the first hidden page (64 reviewed entries total); 16 others, optional Mosaic
+and broader acceptance remain. All 17 retain their hidden classification. No
+Relative Strength engine/provider implementation is included.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
