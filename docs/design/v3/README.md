@@ -96,7 +96,10 @@ Flow, 17 hidden entries, optional Mosaic and broader acceptance. The
 payoffs (62 reviewed entries). The [Flow review](FNO_FLOW_REVIEW.md) makes derived
 activity, native records and independently modeled summaries explicit (63 reviewed
 entries). All retained F&O entry pages have dedicated slices; 17 hidden entries,
-optional Mosaic and broader acceptance remain.
+optional Mosaic and broader acceptance remain. The
+[Relative Strength compatibility review](RELATIVE_STRENGTH_REVIEW.md) adds the
+first hidden page (64 reviewed entries total). All 17 remain classified hidden;
+16 need dedicated review, alongside optional Mosaic and broader acceptance.
 Broader populated/keyboard/zoom and maintainer acceptance
 remain open; the icon-rail pass does not cover the entire tool menu.
 See [current scope](SCOPE.md); do not propose release prep merely because

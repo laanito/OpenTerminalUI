@@ -17,6 +17,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Relative Strength compatibility readability** — make its unavailable engine
+  explicit, label and apply universe/symbol scope correctly, retain full native
+  observations and separate failed/empty/degraded states. Keep plots and all four
+  views inspectable without promoting the hidden page or fabricating rankings.
 - **Options Flow readability and scope** — label chain-derived activity and
   modeled summary periods honestly, separate applied tape filters from the
   independent basket, and expose keyboard record context with full native values.
