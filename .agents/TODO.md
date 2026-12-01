@@ -56,16 +56,16 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#347 are merged, including the Futures NSE/NFO-only v5 clarification.
-Current v3 slice: Relative Strength's hidden compatibility presentation. All four
-views have labelled applied scope, exact native observations/disclosed plots,
-clear pending/failed/empty/degraded states, retained drafts and late-read isolation.
-No engine/provider/model implementation or navigation promotion. Coverage reaches
-64 entries (63 non-hidden + one hidden); 16 hidden entries still need dedicated
-review. Classification remains 17 hidden entries. Optional Mosaic and broader
-acceptance remain; no release prep. Hotlists is next and needs its retained
-DenseTable sorting/CSV/column/context interactions reviewed. Other hidden routes
-are not accepted here. See `docs/design/v3/RELATIVE_STRENGTH_REVIEW.md`. Pricing/model verification
+#331–#348 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: Hotlists compatibility presentation with its retained DenseTable
+sorting/CSV/column tools and symbol callbacks. Full company inspection, readable
+native cells/headers, bounded opt-in symbol menus and qualified missing/degraded/
+cached/time states do not implement a screener provider or promote the route.
+Coverage reaches 65 entries (63 non-hidden + two hidden); 15 hidden entries still
+need dedicated review. Classification remains 17 hidden entries. Optional Mosaic
+and broader acceptance remain; no release prep. Insider, Bonds, Tape, installation-
+wide labs and admin/simulator/Cockpit surfaces remain separate. See
+`docs/design/v3/HOTLISTS_REVIEW.md`. Pricing/model verification
 stays on v5: bond current yield is currently a coupon-rate proxy; audit fractional
 periods, yield-solver bounds/convergence, duration/convexity and DV01. Also verify
 Black-Scholes boundaries/time units, IV convergence/no-arbitrage, contract/currency

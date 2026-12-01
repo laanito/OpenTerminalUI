@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
+import { MemoryRouter } from "react-router-dom";
 import { DenseTable } from "../components/terminal/DenseTable";
 
 beforeEach(() => localStorage.clear());
@@ -48,4 +49,14 @@ it("reveals default-hidden evidence columns and persists that choice", () => {
   expect(screen.getByTitle("Original dated source")).toBeInTheDocument();
   unmount(); render(<DenseTable {...props} />);
   expect(screen.getByTitle("Original dated source")).toBeInTheDocument();
+});
+
+it("keeps opt-in readable symbol menus open while scrolling internally and closes on outside scrolling", async () => {
+ render(<MemoryRouter><DenseTable contextMenuReadable id="readable-menu" rows={[{ symbol: "AAPL" }]} rowKey={row => row.symbol} columns={[{ key: "symbol", title: "Symbol", getValue: row => row.symbol }]} /></MemoryRouter>);
+ const grid = screen.getByRole("grid"); grid.focus(); fireEvent.keyDown(grid, { key: "ArrowDown" }); fireEvent.keyDown(grid, { key: "F10", shiftKey: true }); const menu = await screen.findByRole("menu", { name: "Context menu for AAPL" }); expect(menu).toHaveStyle({ overflowY: "auto", maxHeight: `${Math.min(560, window.innerHeight - 16)}px` }); fireEvent.scroll(menu); expect(menu).toBeInTheDocument(); fireEvent.keyDown(menu, { key: "End" }); await waitFor(() => expect(within(menu).getByRole("menuitem", { name: /Copy Ticker/ })).toHaveFocus()); fireEvent.scroll(window); await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument()); expect(grid).toHaveFocus();
+});
+
+it("does not let a queued keyboard-row focus steal focus from a newly opened symbol menu", async () => {
+ render(<MemoryRouter><DenseTable contextMenuReadable id="focus-race" rows={[{ symbol: "AAPL" }]} rowKey={row => row.symbol} columns={[{ key: "symbol", title: "Symbol", getValue: row => row.symbol }]} /></MemoryRouter>);
+ const grid = screen.getByRole("grid"); grid.focus(); fireEvent.keyDown(grid, { key: "Home" }); fireEvent.keyDown(grid, { key: "F10", shiftKey: true }); const menu = await screen.findByRole("menu"); const first = within(menu).getByRole("menuitem", { name: /View Chart/ }); await new Promise<void>(resolve => requestAnimationFrame(() => resolve())); expect(first).toHaveFocus(); expect(menu).toBeInTheDocument();
 });

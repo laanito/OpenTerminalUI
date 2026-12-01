@@ -158,20 +158,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": "Every hotlist is empty until a suitable screener feed is connected.",
-      "source_hints": [
-        {
-          "line": 172,
-          "text": "className={`rounded border px-2 py-1 text-[10px] uppercase tracking-[0.12em] ${"
-        },
-        {
-          "line": 183,
-          "text": "<div className=\"inline-flex items-center gap-1 rounded border border-terminal-border bg-terminal-panel p-1 text-[10px] uppercase tracking-[0.12em]\">"
-        },
-        {
-          "line": 201,
-          "text": "<div className=\"mb-2 flex items-center justify-between text-[11px] text-terminal-muted\">"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/equity/insider",

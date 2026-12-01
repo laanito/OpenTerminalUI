@@ -41,6 +41,7 @@ type Props = {
   title?: string;
   market?: string;
   assetClass?: string;
+  readable?: boolean;
 };
 
 function normalizeSymbol(symbol: string | null): string {
@@ -145,6 +146,7 @@ export function SymbolContextMenu({
   title,
   market,
   assetClass,
+  readable = false,
 }: Props) {
   const navigate = useNavigate();
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -169,7 +171,10 @@ export function SymbolContextMenu({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
-    const onScroll = () => onClose();
+    const onScroll = (event: Event) => {
+      if (readable && event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+      onClose();
+    };
     window.addEventListener("mousedown", onMouseDown, true);
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("scroll", onScroll, true);
@@ -180,23 +185,29 @@ export function SymbolContextMenu({
       window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", onScroll);
     };
-  }, [onClose, open]);
+  }, [onClose, open, readable]);
 
   useEffect(() => {
     if (!open) return;
     const next = buttonRefs.current[activeIndex];
-    next?.focus();
-  }, [activeIndex, open]);
+    const root = menuRef.current;
+    if (readable && next && root) {
+      next.focus({ preventScroll: true });
+      const top = next.offsetTop, bottom = top + next.offsetHeight;
+      if (top < root.scrollTop) root.scrollTop = top;
+      else if (bottom > root.scrollTop + root.clientHeight) root.scrollTop = bottom - root.clientHeight;
+    } else next?.focus();
+  }, [activeIndex, open, readable]);
 
   const menuLeft = useMemo(() => {
     if (!anchor || typeof window === "undefined") return 0;
-    return Math.max(8, Math.min(anchor.x, window.innerWidth - 272));
-  }, [anchor]);
+    return Math.max(8, Math.min(anchor.x, window.innerWidth - (readable ? Math.min(352, window.innerWidth - 16) : 272)));
+  }, [anchor, readable]);
 
   const menuTop = useMemo(() => {
     if (!anchor || typeof window === "undefined") return 0;
-    return Math.max(8, Math.min(anchor.y, window.innerHeight - 320));
-  }, [anchor]);
+    return Math.max(8, Math.min(anchor.y, window.innerHeight - (readable ? Math.min(560, window.innerHeight - 16) : 320)));
+  }, [anchor, readable]);
 
   if (!open || !activeSymbol || typeof document === "undefined") return null;
 
@@ -205,8 +216,8 @@ export function SymbolContextMenu({
       ref={menuRef}
       role="menu"
       aria-label={title ? `${title} for ${activeSymbol}` : `Context menu for ${activeSymbol}`}
-      className="fixed z-[220] w-[17rem] overflow-hidden rounded-sm border border-terminal-border bg-[#0F141B] shadow-2xl"
-      style={{ left: menuLeft, top: menuTop }}
+      className={`fixed z-[220] w-[17rem] overflow-hidden rounded-sm border border-terminal-border bg-[#0F141B] shadow-2xl ${readable ? "[&_button]:min-h-11 [&_button]:!text-sm [&_span]:!text-sm [&_.font-mono]:!text-sm [&_.uppercase]:!text-sm [&_.truncate]:whitespace-normal [&_.truncate]:overflow-visible [&_.truncate]:[overflow-wrap:anywhere]" : ""}`}
+      style={{ left: menuLeft, top: menuTop, ...(readable ? { width: Math.max(0, Math.min(352, window.innerWidth - 16)), maxHeight: Math.max(0, Math.min(560, window.innerHeight - 16)), overflowY: "auto" as const } : {}) }}
       onKeyDown={(event) => {
         if (!actions.length) return;
         if (event.key === "ArrowDown") {

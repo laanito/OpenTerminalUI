@@ -17,6 +17,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Hotlists compatibility readability** — retain sorting, CSV and saved column/
+  symbol tools with readable records, full company inspection and bounded symbol
+  menus. Separate unavailable/failed/stale states and missing/zero values without
+  fabricated prices, sparklines or live rankings; the route stays hidden.
 - **Relative Strength compatibility readability** — make its unavailable engine
   explicit, label and apply universe/symbol scope correctly, retain full native
   observations and separate failed/empty/degraded states. Keep plots and all four
