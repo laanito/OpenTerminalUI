@@ -1,347 +1,79 @@
-import { useDeferredValue, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-
-import {
-  fetchInsiderClusterBuys,
-  fetchRecentInsiderTrades,
-  fetchTopInsiderBuyers,
-  fetchTopInsiderSellers,
-} from "../api/client";
-import { DenseTable } from "../components/terminal/DenseTable";
-import { TerminalBadge } from "../components/terminal/TerminalBadge";
-import { TerminalInput } from "../components/terminal/TerminalInput";
-import { TerminalPanel } from "../components/terminal/TerminalPanel";
-import { TerminalTabs, type TerminalTabItem } from "../components/terminal/TerminalTabs";
+import { fetchInsiderClusterBuys, fetchRecentInsiderTrades, fetchTopInsiderBuyers, fetchTopInsiderSellers } from "../api/client";
+import { DenseTable, type DenseTableColumn } from "../components/terminal/DenseTable";
 import { DegradedBanner } from "../components/common/DegradedBanner";
+import type { DegradedInfo } from "../api/types";
 import type { InsiderClusterRow, InsiderTopActivityRow, InsiderTrade } from "../types";
 
-type InsiderTab = "recent" | "buyers" | "sellers" | "clusters";
-
-const TABS: TerminalTabItem[] = [
-  { id: "recent", label: "Recent Trades" },
-  { id: "buyers", label: "Top Buyers" },
-  { id: "sellers", label: "Top Sellers" },
-  { id: "clusters", label: "Cluster Buys" },
-];
-
-function formatCurrency(value: number | null | undefined): string {
-  const numeric = Number(value);
-  if (!Number.isFinite(numeric)) return "-";
-  return `$${numeric.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
-}
-
-function formatPrice(value: number | null | undefined): string {
-  const numeric = Number(value);
-  if (!Number.isFinite(numeric)) return "-";
-  return `$${numeric.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-function SummaryCard({
-  label,
-  value,
-  positive,
-  onClick,
-}: {
-  label: string;
-  value: string;
-  positive?: boolean | null;
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`rounded-sm border border-terminal-border bg-terminal-panel px-3 py-3 text-left ${
-        onClick ? "transition-colors hover:border-terminal-accent" : ""
-      }`}
-    >
-      <div className="ot-type-label text-terminal-muted">{label}</div>
-      <div
-        className={`mt-2 text-xl ${
-          positive == null ? "text-terminal-text" : positive ? "text-terminal-pos" : "text-terminal-neg"
-        }`}
-      >
-        {value}
-      </div>
-    </button>
-  );
-}
-
-function filterTradesByDateRange(rows: InsiderTrade[], fromDate: string, toDate: string): InsiderTrade[] {
-  if (!fromDate && !toDate) return rows;
-  const fromTs = fromDate ? new Date(fromDate).getTime() : Number.NEGATIVE_INFINITY;
-  const toTs = toDate ? new Date(toDate).getTime() : Number.POSITIVE_INFINITY;
-  return rows.filter((row) => {
-    const tradeTs = new Date(row.date).getTime();
-    return tradeTs >= fromTs && tradeTs <= toTs;
-  });
-}
-
-function RankedActivityPanel({
-  title,
-  subtitle,
-  rows,
-  rowLabel,
-}: {
-  title: string;
-  subtitle: string;
-  rows: InsiderTopActivityRow[];
-  rowLabel: string;
-}) {
-  const chartRows = rows.slice(0, 10).map((row) => ({
-    symbol: row.symbol,
-    total_value: row.total_value,
-  }));
-
-  return (
-    <div className="grid gap-2 xl:grid-cols-[1.25fr_0.95fr]">
-      <TerminalPanel title={title} subtitle={subtitle}>
-        <DenseTable
-          id={`insider-${rowLabel}`}
-          rows={rows}
-          columns={[
-            { key: "rank", title: "#", width: 70, align: "right", getValue: (_, index) => index + 1, render: (_, index) => index + 1 },
-            {
-              key: "symbol",
-              title: "Symbol",
-              width: 110,
-              render: (row) => (
-                <Link className="text-terminal-accent hover:underline" to={`/equity/security/${row.symbol}`}>
-                  {row.symbol}
-                </Link>
-              ),
-              getValue: (row) => row.symbol,
-            },
-            { key: "name", title: "Name", width: 220, sortable: true, getValue: (row) => row.name },
-            { key: "total_value", title: "Total Value", type: "currency", align: "right", sortable: true, render: (row) => formatCurrency(row.total_value), getValue: (row) => row.total_value },
-            { key: "trade_count", title: "Trades", type: "number", align: "right", sortable: true, getValue: (row) => row.trade_count },
-            { key: "latest_date", title: "Latest", width: 130, sortable: true, getValue: (row) => row.latest_date },
-          ]}
-          rowKey={(row, index) => `${row.symbol}-${index}`}
-          height={360}
-        />
-      </TerminalPanel>
-
-      <TerminalPanel title="Value Ladder" subtitle="Top 10 by disclosed value">
-        <div className="h-[360px]">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartRows} layout="vertical" margin={{ top: 8, right: 20, left: 8, bottom: 8 }}>
-              <CartesianGrid stroke="#253041" strokeDasharray="3 3" />
-              <XAxis type="number" tick={{ fill: "#94a3b8", fontSize: 11 }} tickFormatter={(value) => `$${Math.round(Number(value) / 1_000_000)}M`} />
-              <YAxis type="category" dataKey="symbol" tick={{ fill: "#e2e8f0", fontSize: 11 }} width={90} />
-              <Tooltip
-                cursor={{ fill: "rgba(255,107,0,0.08)" }}
-                formatter={(value) => [formatCurrency(Number(value ?? 0)), "Value"]}
-                contentStyle={{ background: "#0f1720", border: "1px solid #334155", color: "#e2e8f0" }}
-              />
-              <Bar dataKey="total_value" fill="#FF6B00" radius={[0, 3, 3, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </TerminalPanel>
-    </div>
-  );
-}
+type Tab = "recent" | "buyers" | "sellers" | "clusters";
+type Row = Partial<InsiderTrade & InsiderTopActivityRow & InsiderClusterRow> & { symbol: string };
+const tabs: { id: Tab; label: string }[] = [{ id: "recent", label: "Recent Trades" }, { id: "buyers", label: "Top Buyers" }, { id: "sellers", label: "Top Sellers" }, { id: "clusters", label: "Cluster Buys" }];
+const control = "min-h-11 min-w-0 max-w-full rounded border border-terminal-border bg-terminal-bg px-3 py-2 text-sm disabled:opacity-50";
+const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+const number = (value: unknown) => finite(value) ? value.toLocaleString("en-US", { maximumFractionDigits: 12 }) : "Not supplied";
+const text = (value: unknown) => typeof value === "string" && value.trim() ? value : "Not supplied";
+const fields: Record<string, string> = { date: "Trade date", symbol: "Symbol", name: "Company", insider_name: "Insider name", designation: "Designation", type: "Type", quantity: "Quantity · units", price: "Price · native", value: "Value · native", post_holding_pct: "Post-holding · %", total_value: "Total value · native", trade_count: "Trades", avg_price: "Average price · native", latest_date: "Latest trade date" };
+const numeric = new Set(["quantity", "price", "value", "post_holding_pct", "total_value", "trade_count", "avg_price"]);
+const display = (row: Row, key: string) => numeric.has(key) ? number(row[key as keyof Row]) : text(row[key as keyof Row]);
 
 export function InsiderActivityPage() {
-  const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<InsiderTab>("recent");
-  const [days, setDays] = useState(30);
-  const [minValue, setMinValue] = useState(1_000_000);
-  const [typeFilter, setTypeFilter] = useState<"" | "buy" | "sell">("");
-  const [symbolSearch, setSymbolSearch] = useState("");
-  const [fromDate, setFromDate] = useState("");
-  const [toDate, setToDate] = useState("");
-  const [expandedCluster, setExpandedCluster] = useState<string | null>(null);
-  const deferredSymbolSearch = useDeferredValue(symbolSearch.trim().toUpperCase());
-
-  const summaryQuery = useQuery({
-    queryKey: ["insider", "summary", 30],
-    queryFn: () => fetchRecentInsiderTrades({ days: 30, min_value: 0, limit: 250 }),
-    staleTime: 60_000,
+  const [tab, setTab] = useState<Tab>("recent");
+  const [draft, setDraft] = useState({ days: "30", min: "1000000", type: "", from: "", to: "", search: "" });
+  const [applied, setApplied] = useState(draft);
+  const [error, setError] = useState("");
+  const [selection, setSelection] = useState<{ row: Row; scope: string; snapshot: string } | null>(null);
+  const selectedRef = useRef<HTMLElement>(null), originRef = useRef<HTMLButtonElement | null>(null), gridRef = useRef<HTMLDivElement>(null);
+  const scope = JSON.stringify([tab, tab === "recent" ? applied : null]);
+  const query = useQuery({ queryKey: ["insider-readable", scope], queryFn: async () => {
+    let rows: unknown, degraded: DegradedInfo | undefined;
+    if (tab === "recent") { const data = await fetchRecentInsiderTrades({ days: Number(applied.days), min_value: Number(applied.min), type: applied.type as "" | "buy" | "sell", limit: 100 }); rows = data?.trades; degraded = data?.degraded; }
+    else if (tab === "buyers") { const data = await fetchTopInsiderBuyers(90, 20); rows = data?.buyers; degraded = data?.degraded; }
+    else if (tab === "sellers") { const data = await fetchTopInsiderSellers(90, 20); rows = data?.sellers; degraded = data?.degraded; }
+    else { const data = await fetchInsiderClusterBuys(30, 3); rows = data?.clusters; degraded = data?.degraded; }
+    if (!Array.isArray(rows) || rows.some(row => !row || typeof row.symbol !== "string" || !row.symbol.trim() || (tab === "clusters" && (!Array.isArray(row.insiders) || row.insiders.some((i: unknown) => !i || typeof i !== "object"))))) throw new Error("Unreadable insider response");
+    return { rows: rows as Row[], degraded };
+  }, staleTime: 60_000, retry: false });
+  const data = query.isError ? undefined : query.data;
+  const withheld = Boolean(data?.degraded && data.degraded.source !== "stale_cache");
+  const rows = !data || withheld ? [] : data.rows.filter(row => {
+    if (tab !== "recent") return true;
+    const day = typeof row.date === "string" ? row.date.slice(0, 10) : "";
+    if ((applied.from || applied.to) && (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(Date.parse(day)))) return false;
+    return (!applied.from || day >= applied.from) && (!applied.to || day <= applied.to)
+      && (!applied.search.trim() || `${row.symbol} ${row.name ?? ""}`.toUpperCase().includes(applied.search.trim().toUpperCase()));
   });
-  const recentQuery = useQuery({
-    queryKey: ["insider", "recent", days, minValue, typeFilter],
-    queryFn: () => fetchRecentInsiderTrades({ days, min_value: minValue, type: typeFilter, limit: 100 }),
-    staleTime: 60_000,
-  });
-  const topBuyersQuery = useQuery({
-    queryKey: ["insider", "buyers"],
-    queryFn: () => fetchTopInsiderBuyers(90, 20),
-    staleTime: 60_000,
-  });
-  const topSellersQuery = useQuery({
-    queryKey: ["insider", "sellers"],
-    queryFn: () => fetchTopInsiderSellers(90, 20),
-    staleTime: 60_000,
-  });
-  const clusterQuery = useQuery({
-    queryKey: ["insider", "clusters"],
-    queryFn: () => fetchInsiderClusterBuys(30, 3),
-    staleTime: 60_000,
-  });
-
-  const summaryTrades = summaryQuery.data?.trades ?? [];
-  const totalBuyValue = summaryTrades.reduce((sum, row) => sum + (row.type === "buy" ? Number(row.value || 0) : 0), 0);
-  const totalSellValue = summaryTrades.reduce((sum, row) => sum + (row.type === "sell" ? Number(row.value || 0) : 0), 0);
-  const netFlow = totalBuyValue - totalSellValue;
-
-  const recentRows = useMemo(() => {
-    let rows = recentQuery.data?.trades ?? [];
-    rows = filterTradesByDateRange(rows, fromDate, toDate);
-    if (deferredSymbolSearch) {
-      rows = rows.filter((row) => row.symbol.includes(deferredSymbolSearch) || row.name.toUpperCase().includes(deferredSymbolSearch));
-    }
-    return rows;
-  }, [deferredSymbolSearch, fromDate, recentQuery.data?.trades, toDate]);
-
-  const clusterRows = clusterQuery.data?.clusters ?? [];
-
-  return (
-    <div className="h-full min-h-0 overflow-auto p-2">
-      <div className="grid gap-2">
-        <DegradedBanner info={recentQuery.data?.degraded ?? summaryQuery.data?.degraded} />
-        <div className="grid gap-2 lg:grid-cols-4">
-          <SummaryCard label="Total Buy Value (30d)" value={formatCurrency(totalBuyValue)} positive />
-          <SummaryCard label="Total Sell Value (30d)" value={formatCurrency(totalSellValue)} positive={false} />
-          <SummaryCard label="Net Insider Flow (30d)" value={formatCurrency(netFlow)} positive={netFlow >= 0} />
-          <SummaryCard label="Cluster Buy Stocks" value={String(clusterRows.length)} positive={null} onClick={() => setActiveTab("clusters")} />
-        </div>
-
-        <TerminalPanel
-          title="Insider Activity"
-          subtitle="Officer and director accumulation / distribution tracker"
-          actions={<TerminalTabs items={TABS} value={activeTab} onChange={(value) => setActiveTab(value as InsiderTab)} variant="accent" />}
-        >
-          {activeTab === "recent" ? (
-            <div className="grid gap-2">
-              <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-5">
-                <TerminalInput as="select" aria-label="Recent insider date range" value={String(days)} onChange={(event) => setDays(Number(event.target.value))}>
-                  <option value="7">Last 7d</option>
-                  <option value="30">Last 30d</option>
-                  <option value="90">Last 90d</option>
-                  <option value="365">Last 1y</option>
-                </TerminalInput>
-                <TerminalInput aria-label="Recent insider from date" type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} />
-                <TerminalInput aria-label="Recent insider to date" type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} />
-                <TerminalInput aria-label="Recent insider minimum value" type="number" min={0} value={minValue} onChange={(event) => setMinValue(Number(event.target.value) || 0)} placeholder="Min value" />
-                <div className="grid grid-cols-[120px_1fr] gap-2">
-                  <TerminalInput as="select" aria-label="Recent insider type" value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as "" | "buy" | "sell")}>
-                    <option value="">All</option>
-                    <option value="buy">Buy</option>
-                    <option value="sell">Sell</option>
-                  </TerminalInput>
-                  <TerminalInput aria-label="Recent insider symbol search" value={symbolSearch} onChange={(event) => setSymbolSearch(event.target.value)} placeholder="Symbol" />
-                </div>
-              </div>
-
-              <DenseTable
-                id="insider-recent-trades"
-                rows={recentRows}
-                columns={[
-                  { key: "date", title: "Date", type: "text", width: 120, sortable: true, getValue: (row) => row.date },
-                  {
-                    key: "symbol",
-                    title: "Symbol",
-                    width: 110,
-                    render: (row) => (
-                      <button type="button" className="text-terminal-accent hover:underline" onClick={() => navigate(`/equity/security/${row.symbol}`)}>
-                        {row.symbol}
-                      </button>
-                    ),
-                    getValue: (row) => row.symbol,
-                  },
-                  { key: "insider_name", title: "Insider Name", width: 200, sortable: true, getValue: (row) => row.insider_name },
-                  { key: "designation", title: "Designation", width: 180, sortable: true, getValue: (row) => row.designation },
-                  {
-                    key: "type",
-                    title: "Type",
-                    width: 100,
-                    sortable: true,
-                    render: (row) => <TerminalBadge variant={row.type === "buy" ? "success" : "danger"}>{row.type.toUpperCase()}</TerminalBadge>,
-                    getValue: (row) => row.type,
-                  },
-                  { key: "quantity", title: "Qty", type: "volume", align: "right", sortable: true, getValue: (row) => row.quantity },
-                  { key: "price", title: "Price", type: "currency", align: "right", sortable: true, render: (row) => formatPrice(row.price), getValue: (row) => row.price },
-                  { key: "value", title: "Value", type: "currency", align: "right", sortable: true, render: (row) => formatCurrency(row.value), getValue: (row) => row.value },
-                  {
-                    key: "post_holding_pct",
-                    title: "Post-Holding %",
-                    type: "number",
-                    align: "right",
-                    sortable: true,
-                    render: (row) => (row.post_holding_pct == null ? "-" : `${row.post_holding_pct.toFixed(2)}%`),
-                    getValue: (row) => row.post_holding_pct,
-                  },
-                ]}
-                rowKey={(row, index) => `${row.symbol}-${row.insider_name}-${row.date}-${index}`}
-                height={420}
-              />
-            </div>
-          ) : null}
-
-          {activeTab === "buyers" ? (
-            <RankedActivityPanel title="Top Buyers" subtitle="Highest accumulated insider buy value over 90 days" rows={topBuyersQuery.data?.buyers ?? []} rowLabel="buyers" />
-          ) : null}
-
-          {activeTab === "sellers" ? (
-            <RankedActivityPanel title="Top Sellers" subtitle="Highest insider sell value over 90 days" rows={topSellersQuery.data?.sellers ?? []} rowLabel="sellers" />
-          ) : null}
-
-          {activeTab === "clusters" ? (
-            <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
-              {clusterRows.map((cluster: InsiderClusterRow) => {
-                const expanded = expandedCluster === cluster.symbol;
-                return (
-                  <div
-                    key={cluster.symbol}
-                    className="rounded-sm border border-terminal-accent/50 bg-terminal-panel p-3 shadow-[0_0_18px_rgba(255,107,0,0.12)]"
-                    data-testid="cluster-buy-card"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <button type="button" className="text-left text-terminal-accent hover:underline" onClick={() => navigate(`/equity/security/${cluster.symbol}`)}>
-                          <div className="text-lg">{cluster.symbol}</div>
-                        </button>
-                        <div className="text-xs text-terminal-muted">{cluster.name}</div>
-                      </div>
-                      <TerminalBadge variant="accent">{cluster.insider_count} insiders</TerminalBadge>
-                    </div>
-                    <div className="mt-3 text-sm text-terminal-text">{formatCurrency(cluster.total_value)}</div>
-                    <button
-                      type="button"
-                      className="mt-3 text-xs text-terminal-accent hover:underline"
-                      onClick={() => setExpandedCluster(expanded ? null : cluster.symbol)}
-                    >
-                      {expanded ? "Hide insider list" : "Show insider list"}
-                    </button>
-                    {expanded ? (
-                      <div className="mt-3 grid gap-2">
-                        {cluster.insiders.map((insider) => (
-                          <div key={`${cluster.symbol}-${insider.name}`} className="rounded-sm border border-terminal-border bg-terminal-bg px-2 py-2">
-                            <div className="flex items-center justify-between gap-2">
-                              <div>
-                                <div className="text-sm text-terminal-text">{insider.name}</div>
-                                <div className="text-[11px] text-terminal-muted">{insider.designation || "Insider"}</div>
-                              </div>
-                              <div className="text-right">
-                                <div className="text-sm text-terminal-accent">{formatCurrency(insider.value)}</div>
-                                <div className="text-[11px] text-terminal-muted">{insider.date || "-"}</div>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          ) : null}
-        </TerminalPanel>
-      </div>
-    </div>
-  );
+  const keys = tab === "recent" ? Object.keys(fields).slice(0, 10) : ["symbol", "name", "total_value", "trade_count", "avg_price", "latest_date"];
+  const snapshot = JSON.stringify(rows), selected = selection?.scope === scope && selection.snapshot === snapshot && data && !withheld ? selection.row : null;
+  useEffect(() => { if (selected) selectedRef.current?.focus(); }, [selection]); // Only an explicit inspection moves focus.
+  useEffect(() => { if (selection && !selected) setSelection(null); }, [scope, snapshot, query.isError, withheld]);
+  const inspect = (row: Row, origin?: HTMLButtonElement) => { originRef.current = origin ?? null; setSelection({ row, scope, snapshot }); };
+  const columns: DenseTableColumn<Row>[] = keys.map(key => ({ key, title: fields[key], sortable: true, width: Math.max(numeric.has(key) ? 250 : 220, ...rows.map(row => display(row, key).length * 9 + 90)), align: numeric.has(key) ? "right" : "left", getValue: row => numeric.has(key) ? (finite(row[key as keyof Row]) ? row[key as keyof Row] : null) : row[key as keyof Row] ?? null, render: row => key === "name" ? <button className="min-h-11 text-left text-terminal-accent underline" aria-label={`Inspect record ${row.symbol}`} onClick={event => inspect(row, event.currentTarget)}>{display(row, key)}</button> : display(row, key) }));
+  const label = tabs.find(item => item.id === tab)!.label;
+  return <main aria-label="Insider Activity compatibility workspace" className="min-w-0 space-y-4 p-3 text-sm [overflow-wrap:anywhere]">
+    <header className="space-y-2"><h1 className="text-xl font-semibold text-terminal-accent">Insider Activity</h1><p className="rounded border border-terminal-warn/60 bg-terminal-warn/10 p-3 text-terminal-warn">Compatibility page · hidden from general navigation. Production filing ingestion is not wired; an empty response does not establish that no insider activity occurred.</p></header>
+    <section aria-label="Insider scope" className="min-w-0 space-y-3 rounded border border-terminal-border bg-terminal-panel p-3">
+      <nav aria-label="Insider views" className="flex flex-wrap gap-2">{tabs.map(item => <button className={`${control} ${tab === item.id ? "text-terminal-accent border-terminal-accent" : ""}`} aria-pressed={tab === item.id} key={item.id} onClick={() => setTab(item.id)}>{item.label}</button>)}</nav>
+      {tab === "recent" && <form className="space-y-3" onSubmit={event => { event.preventDefault(); if (!draft.min.trim() || !Number.isFinite(Number(draft.min)) || Number(draft.min) < 0 || (draft.from && draft.to && draft.from > draft.to)) { setError("Enter a non-negative minimum value and an ordered date range."); return; } setError(""); setApplied({ ...draft }); }}>
+        <div className="grid min-w-0 items-end gap-3 sm:grid-cols-2 xl:grid-cols-6">
+          <label className="min-w-0 space-y-1"><span className="block">Recent insider date range</span><select className={`${control} w-full`} value={draft.days} onChange={event => setDraft({ ...draft, days: event.target.value })}>{[7, 30, 90, 365].map(day => <option key={day} value={day}>Last {day} days</option>)}</select></label>
+          <label className="min-w-0 space-y-1"><span className="block">Recent insider minimum value · native</span><input className={`${control} w-full`} type="number" min="0" step="any" value={draft.min} onChange={event => setDraft({ ...draft, min: event.target.value })} /></label>
+          <label className="min-w-0 space-y-1"><span className="block">Recent insider type</span><select className={`${control} w-full`} value={draft.type} onChange={event => setDraft({ ...draft, type: event.target.value })}><option value="">All</option><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
+          {([['from', 'Recent insider from date'], ['to', 'Recent insider to date'], ['search', 'Recent insider symbol or company']] as const).map(([key, title]) => <label key={key} className="min-w-0 space-y-1"><span className="block">{title}</span><input className={`${control} w-full`} type={key === 'search' ? 'search' : 'date'} value={draft[key]} onChange={event => setDraft({ ...draft, [key]: event.target.value })} /></label>)}
+        </div><button className={control}>Apply recent filters</button>{JSON.stringify(draft) !== JSON.stringify(applied) && <p role="status">Unapplied filter changes · results retain the applied scope.</p>}{error && <p role="alert">{error}</p>}
+      </form>}
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base">Applied scope · {label}</h2><button className={control} disabled={query.isFetching} onClick={() => void query.refetch()}>{query.isFetching ? "Refreshing insider records…" : "Refresh insider records"}</button></div>
+      <p className="text-terminal-muted">{tab === "recent" ? `Last ${applied.days} days · minimum ${number(Number(applied.min))} native · ${applied.type || "all types"} · at most 100 records. Local filters: ${applied.from || "any start"} to ${applied.to || "any end"} (inclusive); ${applied.search || "all symbols/companies"}. Date and search filters narrow only the returned records.` : tab === "clusters" ? "Last 30 days · at least 3 distinct insiders per company · service-reported clusters." : "Last 90 days · at most 20 companies · service-reported value ordering; not a currency-normalized ranking."}</p>
+      <p className="text-terminal-muted">Native monetary values · currency not supplied.</p><details><summary className="min-h-11 cursor-pointer py-3 text-terminal-accent">Currency and coverage limits</summary><p className="py-2 text-terminal-muted">Currency, conversion and filing-source links are not supplied. Monetary values remain unconverted native numbers. The former market-wide totals and value chart are withheld because the response is capped and currencies cannot be compared reliably.</p></details>
+    </section>
+    {query.isPending ? <p role="status">Loading insider records…</p> : query.isError ? <p role="alert" className="rounded border border-terminal-neg p-3 text-terminal-neg">Insider retrieval failed or returned unreadable records. Refresh to retry; no previous rows or inspection are shown.</p> : data && <>
+      <DegradedBanner info={data.degraded} className="!text-sm" />{data.degraded?.source === "stale_cache" && <p role="status" className="text-terminal-warn">Stale cached insider records · verify against original filings.</p>}
+      {withheld ? <p role="status">Non-live fallback records are withheld.</p> : !rows.length ? <p role="status">No insider records returned for this scope. Broaden filters or check ingestion coverage.</p> : <>
+        <p>{rows.length} {tab === "clusters" ? "clusters" : "records"} shown · response coverage only, not the whole market.</p>
+        {tab === "clusters" ? <section aria-label="Cluster buy records" className="grid min-w-0 gap-3 lg:grid-cols-2">{rows.map((row, index) => <article data-testid="cluster-buy-card" className="min-w-0 space-y-3 rounded border border-terminal-border bg-terminal-panel p-3" key={`${row.symbol}-${index}`}><h2 className="text-base"><Link className="text-terminal-accent underline" to={`/equity/security/${encodeURIComponent(row.symbol)}`}>{row.symbol}</Link> · {text(row.name)}</h2><p>{number(row.insider_count)} insiders · total value {number(row.total_value)} native</p><details className="min-w-0"><summary className="min-h-11 cursor-pointer py-3 text-terminal-accent">Insider list · {row.symbol}</summary><ul className="space-y-3">{row.insiders?.map((insider, i) => <li key={i} className="space-y-1 rounded border border-terminal-border p-3"><p>{text(insider.name)}</p><p className="text-terminal-muted">{text(insider.designation)}</p><p>Value · native: {number(insider.value)}</p><p>Latest trade date: {text(insider.date)}</p></li>)}</ul></details></article>)}</section> : <div ref={gridRef} className="min-w-0 [&_[role=gridcell]]:!text-sm [&_.ot-type-table-header]:!text-sm [&_.ot-type-label]:!text-sm [&_button]:!text-sm [&_button]:whitespace-nowrap [&_button:not([role=separator])]:min-h-8 [&_[role=gridcell]_button]:!min-h-11"><DenseTable key={tab} id={tab === "recent" ? "insider-recent-trades" : `insider-${tab}`} rows={rows} columns={columns} rowKey={(row, i) => `${row.symbol}-${i}`} ariaLabel="Insider records grid" height={440} rowHeight={48} headerHeight={48} contextMenuReadable onRowClick={row => inspect(row)} onViewDetails={row => inspect(row)} /></div>}
+        {selected && <section ref={selectedRef} tabIndex={-1} aria-label="Selected insider record" className="min-w-0 space-y-3 rounded border border-terminal-accent bg-terminal-panel p-3"><div className="flex flex-wrap justify-between gap-3"><h2 className="text-base">{text(selected.name)} · {selected.symbol}</h2><button className={control} onClick={() => { setSelection(null); if (originRef.current?.isConnected) originRef.current.focus(); else gridRef.current?.querySelector<HTMLElement>('[role="grid"]')?.focus(); }}>Close record</button></div><dl className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">{keys.map(key => <div key={key} className="min-w-0"><dt className="text-terminal-muted">{fields[key]}</dt><dd className="mt-1 whitespace-pre-wrap">{display(selected, key)}</dd></div>)}</dl><Link className="inline-flex min-h-11 items-center text-terminal-accent underline" to={`/equity/security/${encodeURIComponent(selected.symbol)}`}>Open Security Hub</Link></section>}
+      </>}
+    </>}
+  </main>;
 }

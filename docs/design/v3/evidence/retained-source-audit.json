@@ -169,16 +169,8 @@
       "hidden_compatibility_reason": "The query layer exists, but no production insider filing ingestion is wired.",
       "source_hints": [
         {
-          "line": 220,
-          "text": "<div className=\"grid gap-2 md:grid-cols-2 xl:grid-cols-5\">"
-        },
-        {
-          "line": 327,
-          "text": "<div className=\"text-[11px] text-terminal-muted\">{insider.designation || \"Insider\"}</div>"
-        },
-        {
-          "line": 331,
-          "text": "<div className=\"text-[11px] text-terminal-muted\">{insider.date || \"-\"}</div>"
+          "line": 59,
+          "text": "<div className=\"grid min-w-0 items-end gap-3 sm:grid-cols-2 xl:grid-cols-6\">"
         }
       ]
     },

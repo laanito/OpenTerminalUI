@@ -85,7 +85,11 @@ first hidden page (64 reviewed entries total). All 17 remain classified hidden;
 16 need dedicated review, alongside optional Mosaic and broader acceptance. The
 [Hotlists compatibility review](HOTLISTS_REVIEW.md) adds the second hidden page
 (65 reviewed entries total), preserving its table tools. Fifteen hidden entries,
-optional Mosaic and broader acceptance remain; classifications stay unchanged.
+optional Mosaic and broader acceptance remain; classifications stay unchanged. The
+[Insider Activity compatibility review](INSIDER_REVIEW.md) adds the third hidden
+page (66 reviewed entries total), retaining query/table workflows while qualifying
+currency and ingestion gaps. Fourteen hidden entries, optional Mosaic and broader
+acceptance remain; no route is promoted.
 The counts and examples below describe the original audit baseline unless stated otherwise.
 The source ledger tracks current entry files; the 39 original browser probes and
 baseline screenshots stay unchanged.

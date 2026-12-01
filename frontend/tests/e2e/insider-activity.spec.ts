@@ -144,15 +144,15 @@ test("insider activity page and security hub insider tab render", async ({ page 
   await page.goto("/equity/insider", { waitUntil: "domcontentloaded" });
 
   await expect(page.getByText("Insider Activity")).toBeVisible();
-  await expect(page.getByText("Total Buy Value (30d)")).toBeVisible();
+  await expect(page.getByText("Native monetary values · currency not supplied.", { exact: true })).toBeVisible();
   await expect(page.getByText("Dense Table").first()).toBeVisible();
 
-  await page.getByRole("tab", { name: "Cluster Buys" }).click();
+  await page.getByRole("button", { name: "Cluster Buys", exact: true }).click();
   await expect(page.locator('[data-testid="cluster-buy-card"]').first()).toBeVisible();
 
-  await page.getByRole("tab", { name: "Top Buyers" }).click();
-  await expect(page.getByText("Value Ladder")).toBeVisible();
-  await expect(page.getByText("Highest accumulated insider buy value over 90 days")).toBeVisible();
+  await page.getByRole("button", { name: "Top Buyers", exact: true }).click();
+  await expect(page.getByText(/not a currency-normalized ranking/)).toBeVisible();
+  await expect(page.getByRole("grid", { name: "Insider records grid" })).toBeVisible();
 
   await page.goto("/equity/security?ticker=RELIANCE", { waitUntil: "domcontentloaded" });
   await page.getByRole("tab", { name: "Insider" }).click();

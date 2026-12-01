@@ -56,16 +56,20 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#348 are merged, including the Futures NSE/NFO-only v5 clarification.
-Current v3 slice: Hotlists compatibility presentation with its retained DenseTable
-sorting/CSV/column tools and symbol callbacks. Full company inspection, readable
-native cells/headers, bounded opt-in symbol menus and qualified missing/degraded/
-cached/time states do not implement a screener provider or promote the route.
-Coverage reaches 65 entries (63 non-hidden + two hidden); 15 hidden entries still
+#331–#349 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: Insider Activity compatibility presentation with retained
+DenseTable sorting/CSV/column tools, all four query views, explicit filter Apply,
+full native record inspection and readable cluster disclosure. Currency-less,
+capped responses do not establish dollar totals or a comparable value chart.
+Independent failed/empty/fallback/stale states do not add filing ingestion.
+Coverage reaches 66 entries (63 non-hidden + three hidden); 14 hidden entries still
 need dedicated review. Classification remains 17 hidden entries. Optional Mosaic
-and broader acceptance remain; no release prep. Insider, Bonds, Tape, installation-
+and broader acceptance remain; no release prep. Bonds, Tape, installation-
 wide labs and admin/simulator/Cockpit surfaces remain separate. See
-`docs/design/v3/HOTLISTS_REVIEW.md`. Pricing/model verification
+`docs/design/v3/INSIDER_REVIEW.md`. Insider v5 follow-up must validate filing
+provenance/deduplication/corrections and currency-aware aggregation/ranking;
+legacy totals currently omit currency and the UI cannot recover that metadata.
+Pricing/model verification
 stays on v5: bond current yield is currently a coupon-rate proxy; audit fractional
 periods, yield-solver bounds/convergence, duration/convexity and DV01. Also verify
 Black-Scholes boundaries/time units, IV convergence/no-arbitrage, contract/currency
