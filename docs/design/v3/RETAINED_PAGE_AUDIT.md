@@ -82,7 +82,10 @@ entries). All retained F&O entry pages have dedicated slices; 17 hidden entries,
 optional Mosaic and broader acceptance remain. The
 [Relative Strength compatibility review](RELATIVE_STRENGTH_REVIEW.md) adds the
 first hidden page (64 reviewed entries total). All 17 remain classified hidden;
-16 need dedicated review, alongside optional Mosaic and broader acceptance.
+16 need dedicated review, alongside optional Mosaic and broader acceptance. The
+[Hotlists compatibility review](HOTLISTS_REVIEW.md) adds the second hidden page
+(65 reviewed entries total), preserving its table tools. Fifteen hidden entries,
+optional Mosaic and broader acceptance remain; classifications stay unchanged.
 The counts and examples below describe the original audit baseline unless stated otherwise.
 The source ledger tracks current entry files; the 39 original browser probes and
 baseline screenshots stay unchanged.

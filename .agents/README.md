@@ -1,5 +1,28 @@
 # External-agent project context
 
+#348 is merged. Current v3 slice: hidden Hotlists, with its existing DenseTable
+sorting/CSV/column persistence/reorder/resize/hide and symbol callbacks retained.
+Readable native cells, complete initial headers, full company inspection and
+qualified response timestamps replace tiny labels, inferred zeros and live copy.
+All eight categories and independent US/India scope remain; production still
+returns empty/degraded data. Non-stale fallback prices/sparklines are withheld;
+stale cache is qualified. Timestamp-only polling keeps unchanged inspection open.
+Hotlists opts into bounded readable symbol menus; other menus retain defaults.
+A queued grid-row focus is cancelled when a context menu opens; readable menus
+scroll only themselves and return focus on close. No provider/backend/model/
+schema/dependency/permission or navigation expansion. Coverage reaches 65 render
+entries (63 non-hidden + two hidden). All 17 stay classified hidden; 15 others,
+optional Mosaic and broader acceptance remain. No release prep. See
+`docs/design/v3/HOTLISTS_REVIEW.md`. Insider, Bonds, Tape, labs and admin/simulator/
+Cockpit surfaces are still separate reviews. All 1,190 frontend tests / 182 files,
+build and fifteen affected/adjacent installed-Chrome journeys pass on final source,
+including native 200% zoom. API/surface/mock/source, local documentation-link/JSON
+and whitespace guards pass. Thirteen synthetic captures accompany the review;
+broad browser execution stays in CI's unchanged three shards. No live-provider/
+production access; unrelated backend suites were not rerun. User-owned dirt is
+preserved.
+Earlier handoffs below are historical.
+
 #347 is merged. Current v3 slice: `/equity/rs`, the first dedicated hidden-route
 review. All four Relative Strength views retain readable exact native tables and
 disclosed plots, explicit universe/symbol Apply versus refresh, independent keyed

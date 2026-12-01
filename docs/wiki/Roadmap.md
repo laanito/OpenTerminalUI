@@ -1120,7 +1120,11 @@ Mosaic and broader acceptance remain. The
 [Relative Strength compatibility review](../design/v3/RELATIVE_STRENGTH_REVIEW.md)
 adds the first hidden page (64 reviewed entries total); 16 others, optional Mosaic
 and broader acceptance remain. All 17 retain their hidden classification. No
-Relative Strength engine/provider implementation is included.
+Relative Strength engine/provider implementation is included. The
+[Hotlists compatibility review](../design/v3/HOTLISTS_REVIEW.md) adds the second
+hidden page (65 reviewed entries total) with its table interactions preserved.
+Fifteen hidden entries, optional Mosaic and broader acceptance remain. Hotlists
+still has no live screener feed; no provider work or navigation promotion is added.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.

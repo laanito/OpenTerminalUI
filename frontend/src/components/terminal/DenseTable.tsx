@@ -77,6 +77,7 @@ type Props<T> = {
   csvFileName?: string;
   bufferRows?: number;
   ariaLabel?: string;
+  contextMenuReadable?: boolean;
 };
 
 type PersistedColumnState = {
@@ -162,9 +163,12 @@ export function DenseTable<T>({
   csvFileName = "dense-table-export.csv",
   bufferRows = 20,
   ariaLabel = "Dense data table",
+  contextMenuReadable = false,
 }: Props<T>) {
   const storageKey = `dense-table:${id}:columns:v1`;
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const rowFocusFrame = useRef<number | null>(null);
+  useEffect(() => () => { if (rowFocusFrame.current !== null) cancelAnimationFrame(rowFocusFrame.current); }, []);
   const columnMenuTrigger = useRef<HTMLButtonElement | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [sort, setSort] = useState<SortState | null>(null);
@@ -378,6 +382,7 @@ export function DenseTable<T>({
   }, []);
 
   const openContextMenuForRow = (row: T, index: number, anchor: { x: number; y: number }) => {
+    if (rowFocusFrame.current !== null) { cancelAnimationFrame(rowFocusFrame.current); rowFocusFrame.current = null; }
     const symbol = resolveRowSymbol(row);
     if (!symbol) return;
     setSelectedRows(new Set([index]));
@@ -560,7 +565,11 @@ export function DenseTable<T>({
                   if (top < host.scrollTop) host.scrollTop = top;
                   else if (bottom > host.scrollTop + height) host.scrollTop = bottom - height;
                   setScrollTop(host.scrollTop);
-                  requestAnimationFrame(() => host.querySelector<HTMLElement>(`[data-row-index="${next.index}"]`)?.focus({ preventScroll: true }));
+                  if (rowFocusFrame.current !== null) cancelAnimationFrame(rowFocusFrame.current);
+                  rowFocusFrame.current = requestAnimationFrame(() => {
+                    rowFocusFrame.current = null;
+                    host.querySelector<HTMLElement>(`[data-row-index="${next.index}"]`)?.focus({ preventScroll: true });
+                  });
                 }
               }
               return;
@@ -675,9 +684,13 @@ export function DenseTable<T>({
       {contextMenu ? (
         <SymbolContextMenu
           open={Boolean(contextMenu)}
+          readable={contextMenuReadable}
           symbol={contextMenu.symbol}
           anchor={{ x: contextMenu.x, y: contextMenu.y }}
-          onClose={() => setContextMenu(null)}
+          onClose={() => {
+            setContextMenu(null);
+            if (contextMenuReadable) hostRef.current?.focus({ preventScroll: true });
+          }}
           customActions={[
             ...(onRowOpenInChart
               ? [
