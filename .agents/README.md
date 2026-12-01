@@ -1,5 +1,26 @@
 # External-agent project context
 
+#357 is merged. Current v3 slice: hidden Model Lab run report. Main chart and
+full metric labels share the wide layout; exact tables preserve distinct
+Underwater, undated rolling samples, monthly duplicates, histogram gaps and
+fractional trade fields. Model plots expose isolated points without joining gaps.
+Monte Carlo uses actual endpoint defaults/result fields, pending-only polling and
+bounded jobs; errors hide old outputs and keep known jobs for manual recovery.
+No fabricated progress/fixed horizon or missing-source zero forecast remains.
+Coverage reaches 77 entries (63 non-hidden + 14 hidden reviewed). Three hidden
+entries remain: Model Lab comparison, OMS simulator and Cockpit. Optional Mosaic
+and broader acceptance remain; no release prep. See
+`docs/design/v3/MODEL_LAB_REPORT_REVIEW.md`. v5 must verify host metric definitions,
+normalization, sampling/calibration, provenance and process-local job recovery;
+ownership remains installation-wide. No actual model/provider/DB was invoked.
+All 1,300 frontend tests / 191 files, production build and ten installed-Chrome
+journeys pass, including native 200% zoom and targeted Portfolio regressions.
+Nineteen synthetic captures accompany the review. API/surface/mock/source and
+documentation guards pass; 389 smoke tests / 80 files are discoverable. Broad
+browser runs remain CI's three shards. No backend/schema/dependency/permission
+expansion; hidden classifications stay unchanged.
+User dirt stays untouched. Earlier handoffs below are historical.
+
 #356 is merged. Current v3 slice: hidden Model Lab experiment detail. Readable
 saved configuration, labelled train/test/grid controls, bounded job actions and
 independent exact Walk-Forward/Sweep responses preserve existing payloads. Pending

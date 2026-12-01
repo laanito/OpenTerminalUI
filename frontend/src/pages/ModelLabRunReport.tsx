@@ -1,426 +1,102 @@
-import { useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import {
-  Area,
-  AreaChart,
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Scatter,
-  ScatterChart,
-  Tooltip,
-  XAxis,
-  YAxis,
-  ZAxis,
-} from "recharts";
-
+import { useQuery } from "@tanstack/react-query";
 import { getModelRunReport } from "../api/client";
 import { api } from "../api/base";
-import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { InstallationWideLabNotice } from "../components/labs/InstallationWideLabNotice";
-
-type ReportTab = "summary" | "robustness";
-type MonteCarloJob = {
-  job_id: string;
-  status: string;
-  progress?: number;
-  probability_of_profit?: number;
-  result?: Record<string, unknown>;
-};
-type ConeRow = { step: number; date?: string; p05: number; p25: number; p50: number; p75: number; p95: number };
-type HistogramRow = { bucket: string; count: number };
-
-function pct(value: number | undefined): string {
-  if (!Number.isFinite(Number(value))) return "-";
-  return `${(Number(value) * 100).toFixed(2)}%`;
-}
-
-export function ModelLabRunReportPage() {
-  const { runId = "" } = useParams();
-  const [tab, setTab] = useState<ReportTab>("summary");
-  const [mcJobId, setMcJobId] = useState<string | null>(null);
-
-  const reportQuery = useQuery({
-    queryKey: ["model-lab", "report", runId],
-    queryFn: () => getModelRunReport(runId),
-    enabled: Boolean(runId),
-    refetchInterval: 2000,
-  });
-
-  const mergedEquity = useMemo(() => {
-    const report = reportQuery.data;
-    if (!report) return [] as Array<{ date: string; equity: number; benchmark: number | null }>;
-    const benchByDate = new Map(report.series.benchmark_curve.map((item) => [item.date, item.value]));
-    return report.series.equity_curve.map((item) => ({
-      date: item.date,
-      equity: item.value,
-      benchmark: benchByDate.get(item.date) ?? null,
-    }));
-  }, [reportQuery.data]);
-
-  const drawdownRows = reportQuery.data?.series?.drawdown || [];
-  const rollingRows = useMemo(() => {
-    const rows30 = reportQuery.data?.series?.rolling_sharpe_30 || [];
-    const rows90 = reportQuery.data?.series?.rolling_sharpe_90 || [];
-    const size = Math.max(rows30.length, rows90.length);
-    return Array.from({ length: size }, (_, idx) => ({
-      idx,
-      sharpe30: rows30[idx] ?? null,
-      sharpe90: rows90[idx] ?? null,
-    }));
-  }, [reportQuery.data]);
-
-  const worstDrawdowns = useMemo(
-    () => [...drawdownRows].sort((a, b) => Number(a.value) - Number(b.value)).slice(0, 8),
-    [drawdownRows],
-  );
-
-  const monthlyMap = useMemo(() => {
-    const rows = reportQuery.data?.series?.monthly_returns || [];
-    const map = new Map<string, number>();
-    for (const row of rows) map.set(`${row.year}-${row.month}`, row.return_pct);
-    const years = Array.from(new Set(rows.map((item) => item.year))).sort((a, b) => a - b);
-    return { map, years };
-  }, [reportQuery.data]);
-
-  const histogramRows = useMemo(() => {
-    const hist = reportQuery.data?.series?.returns_histogram;
-    if (!hist) return [] as Array<{ bin: number; count: number }>;
-    return hist.bins.map((bin, idx) => ({ bin, count: hist.counts[idx] || 0 }));
-  }, [reportQuery.data]);
-
-  const startMonteCarlo = useMutation({
-    mutationFn: async () => {
-      const { data } = await api.post<MonteCarloJob>(`/model-lab/runs/${encodeURIComponent(runId)}/monte-carlo`, {
-        simulations: 1000,
-        horizon_days: 252,
-      });
-      return data;
-    },
-    onSuccess: (data) => setMcJobId(data.job_id),
-  });
-
-  const monteCarloQuery = useQuery({
-    queryKey: ["model-lab", "monte-carlo", mcJobId],
-    queryFn: async () => {
-      const { data } = await api.get<MonteCarloJob>(`/model-lab/monte-carlo/${encodeURIComponent(mcJobId || "")}`);
-      return data;
-    },
-    enabled: Boolean(mcJobId),
-    refetchInterval: (query) => {
-      const status = String(query.state.data?.status || "").toLowerCase();
-      return status === "succeeded" || status === "done" || status === "failed" ? false : 2000;
-    },
-  });
-
-  const mcResult = monteCarloQuery.data?.result || {};
-  const mcConeRows = useMemo<ConeRow[]>(() => {
-    const raw = (mcResult.confidence_cone || mcResult.percentile_bands || mcResult.cone || []) as Array<Record<string, unknown>>;
-    return raw.map((row, index) => ({
-      step: Number(row.step ?? index),
-      date: typeof row.date === "string" ? row.date : undefined,
-      p05: Number(row.p05 ?? row.p5 ?? row["5"] ?? row.lower ?? 0),
-      p25: Number(row.p25 ?? row["25"] ?? 0),
-      p50: Number(row.p50 ?? row.median ?? row["50"] ?? 0),
-      p75: Number(row.p75 ?? row["75"] ?? 0),
-      p95: Number(row.p95 ?? row.p95 ?? row["95"] ?? row.upper ?? 0),
-    })).filter((row) => Number.isFinite(row.p50));
-  }, [mcResult]);
-
-  const mcHistogramRows = useMemo<HistogramRow[]>(() => {
-    const hist = mcResult.terminal_wealth_distribution || mcResult.wealth_distribution || mcResult.histogram;
-    if (!hist || typeof hist !== "object") return [];
-    const bins = ((hist as { bins?: unknown[] }).bins || []) as unknown[];
-    const counts = ((hist as { counts?: unknown[] }).counts || []) as unknown[];
-    return bins.map((bin, idx) => ({ bucket: String(bin), count: Number(counts[idx] || 0) }));
-  }, [mcResult]);
-
-  const mcProbabilityOfProfit = Number(
-    monteCarloQuery.data?.probability_of_profit ??
-    mcResult.probability_of_profit ??
-    mcResult.profit_probability ??
-    0,
-  );
-  const mcProfitPct = mcProbabilityOfProfit > 1 ? mcProbabilityOfProfit / 100 : mcProbabilityOfProfit;
-
-  const openTearSheet = () => {
-    if (!runId) return;
-    window.open(`/api/reports/tearsheets/model-lab/${encodeURIComponent(runId)}?download=false`, "_blank", "noopener,noreferrer");
+import { labControl, labFinite, labNumber, labPanel, labPercent, labText } from "../components/labs/LabAuthoring";
+import { LabReportTable, LabSeriesPanel, LabTearSheet, labComplete, labObject, labPending, type LabRow } from "../components/labs/PortfolioLabReportUI";
+import { ModelMonthlyReturns, ModelObservationPanel, ModelRecords, ModelRiskReturn, modelNative } from "../components/labs/ModelLabReportUI";
+const metrics = [
+  { key: "cagr", name: "Compound annual growth rate", percent: true }, { key: "sharpe", name: "Sharpe ratio" }, { key: "sortino", name: "Sortino ratio" },
+  { key: "max_drawdown", name: "Maximum drawdown", percent: true }, { key: "vol_annual", name: "Annualized volatility", percent: true }, { key: "calmar", name: "Calmar ratio" }, { key: "win_rate", name: "Win rate · reported", percent: true }, { key: "turnover", name: "Turnover · reported" },
+];
+const rowSeries = ["equity_curve", "benchmark_curve", "drawdown", "underwater", "monthly_returns", "trades"];
+function ModelMonteCarlo({ runId, available }: { runId: string; available: boolean }) {
+  const [jobId, setJobId] = useState(""), [starting, setStarting] = useState(false), [feedback, setFeedback] = useState<{ failed: boolean; message: string } | null>(null);
+  const locked = useRef(false), mounted = useRef(true), feedbackRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+  useEffect(() => { if (feedback) feedbackRef.current?.focus({ preventScroll: true }); }, [feedback]);
+  const job = useQuery({ queryKey: ["model-lab", "monte-carlo", jobId, runId], queryFn: async () => {
+    const { data } = await api.get(`/model-lab/monte-carlo/${encodeURIComponent(jobId)}`);
+    if (!labObject(data) || data.job_id !== jobId || data.run_id !== runId || typeof data.status !== "string" || !data.status.trim()) throw new Error("Unreadable job");
+    if (labComplete(data.status)) {
+      if (!labObject(data.result)) throw new Error("Unreadable result");
+      if (data.result.confidence_cones != null && (!Array.isArray(data.result.confidence_cones) || data.result.confidence_cones.some(row => !labObject(row)))) throw new Error("Unreadable cone");
+      for (const key of ["terminal_wealth", "worst_case_drawdown"]) if (data.result[key] != null && !labObject(data.result[key])) throw new Error("Unreadable result fields");
+    }
+    return data;
+  }, enabled: Boolean(jobId) && available, retry: false, refetchOnWindowFocus: false, refetchInterval: query => available && query.state.status !== "error" && labPending(query.state.data?.status) ? 2500 : false });
+  const data = job.isError ? undefined : job.data, result = data && labComplete(data.status) ? data.result as LabRow : undefined;
+  const unresolved = Boolean(jobId && (!data || labPending(data.status) || !["succeeded", "completed", "done", "failed"].includes(String(data.status))));
+  const start = async () => {
+    if (locked.current || unresolved || !available) return;
+    locked.current = true; setStarting(true); setJobId(""); setFeedback(null);
+    try {
+      const { data } = await api.post(`/model-lab/runs/${encodeURIComponent(runId)}/monte-carlo`, { paths: 1000, method: "bootstrap", block_size: 20 });
+      if (!labObject(data) || typeof data.job_id !== "string" || !data.job_id.trim() || data.run_id !== runId || typeof data.status !== "string" || !data.status.trim()) throw new Error("Unconfirmed job");
+      if (mounted.current) { setJobId(data.job_id); setFeedback({ failed: false, message: `Monte Carlo job recorded · ${data.job_id}. Checks do not submit another simulation.` }); }
+    } catch { if (mounted.current) setFeedback({ failed: true, message: "Monte Carlo submission failed or could not be confirmed. Processing may continue on the host. Check host job state before manually retrying. No previous result is shown; the request will not automatically repeat." }); }
+    finally { locked.current = false; if (mounted.current) setStarting(false); }
   };
-
-  if (!runId) return <div className="p-3 text-sm text-terminal-neg">Missing run id.</div>;
-
-  return (
-    <div className="space-y-3 p-3">
-      <InstallationWideLabNotice name="Model Lab" />
-      <TerminalPanel title="Model Lab / Report" subtitle={runId}>
-        {reportQuery.isLoading && <div className="text-xs text-terminal-muted">Loading report...</div>}
-        {reportQuery.isError && <div className="text-xs text-terminal-neg">Failed to load report.</div>}
-        {reportQuery.data && (
-          <div className="flex items-center justify-between text-xs">
-            <div>Status: <span className="text-terminal-accent">{reportQuery.data.status}</span></div>
-            <div className="flex gap-2">
-              {reportQuery.data.status === "succeeded" && <button type="button" className="rounded border border-terminal-border px-2 py-1" onClick={openTearSheet}>Tear-sheet</button>}
-              {reportQuery.data.experiment_id && <Link className="rounded border border-terminal-border px-2 py-1" to={`/backtesting/model-lab/experiments/${reportQuery.data.experiment_id}`}>Experiment</Link>}
-              <Link className="rounded border border-terminal-border px-2 py-1" to={`/backtesting/model-lab/compare?runs=${runId}`}>Compare</Link>
-            </div>
-          </div>
-        )}
-      </TerminalPanel>
-
-      {reportQuery.data && (
-        <>
-          <div className="flex flex-wrap gap-1 text-xs">
-            {[
-              ["summary", "Summary"],
-              ["robustness", "Robustness"],
-            ].map(([id, label]) => (
-              <button key={id} type="button" className={`rounded border px-3 py-1 ${tab === id ? "border-terminal-accent bg-terminal-accent/10 text-terminal-accent" : "border-terminal-border text-terminal-muted"}`} onClick={() => setTab(id as ReportTab)}>
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {tab === "summary" && (
-            <>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8 text-xs">
-            <div className="rounded border border-terminal-border p-2">CAGR<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.cagr)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Sharpe<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.sharpe || 0).toFixed(2)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Sortino<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.sortino || 0).toFixed(2)}</span></div>
-            <div className="rounded border border-terminal-border p-2">MaxDD<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.max_drawdown)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Vol<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.vol_annual)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Calmar<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.calmar || 0).toFixed(2)}</span></div>
-            <div className="rounded border border-terminal-border p-2">WinRate<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.win_rate)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Turnover<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.turnover || 0).toFixed(4)}</span></div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            <TerminalPanel title="Equity vs Benchmark" subtitle="Line chart">
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={mergedEquity}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" hide />
-                    <YAxis />
-                    <Tooltip />
-                    <Legend />
-                    <Line dataKey="equity" stroke="#34d399" dot={false} strokeWidth={2} />
-                    <Line dataKey="benchmark" stroke="#60a5fa" dot={false} strokeWidth={1.5} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </TerminalPanel>
-
-            <TerminalPanel title="Drawdown" subtitle="Area/line">
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={drawdownRows}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" hide />
-                    <YAxis />
-                    <Tooltip />
-                    <Area dataKey="value" stroke="#f87171" fill="#f87171" fillOpacity={0.3} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </TerminalPanel>
-
-            <TerminalPanel title="Underwater" subtitle="Drawdown over time">
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={drawdownRows}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" hide />
-                    <YAxis />
-                    <Tooltip />
-                    <Line dataKey="value" stroke="#fb923c" dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </TerminalPanel>
-
-            <TerminalPanel title="Rolling Sharpe" subtitle="30/90 day">
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={rollingRows}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="idx" />
-                    <YAxis />
-                    <Tooltip />
-                    <Legend />
-                    <Line dataKey="sharpe30" stroke="#a78bfa" dot={false} />
-                    <Line dataKey="sharpe90" stroke="#38bdf8" dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </TerminalPanel>
-
-            <TerminalPanel title="Monthly Returns Heatmap" subtitle="Simple grid">
-              <div className="overflow-auto">
-                <table className="min-w-full text-[11px]">
-                  <thead>
-                    <tr>
-                      <th className="px-1 py-1 text-left">Year</th>
-                      {["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((m) => <th key={m} className="px-1 py-1">{m}</th>)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {monthlyMap.years.map((year) => (
-                      <tr key={year} className="border-t border-terminal-border/40">
-                        <td className="px-1 py-1">{year}</td>
-                        {Array.from({ length: 12 }, (_, idx) => idx + 1).map((month) => {
-                          const value = monthlyMap.map.get(`${year}-${month}`);
-                          const cls = value == null
-                            ? "bg-terminal-border/20"
-                            : value >= 0
-                              ? "bg-terminal-pos/20 text-terminal-pos"
-                              : "bg-terminal-neg/20 text-terminal-neg";
-                          return <td key={`${year}-${month}`} className="px-1 py-1"><div className={`rounded px-1 py-0.5 text-center ${cls}`}>{value == null ? "-" : value.toFixed(1)}</div></td>;
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </TerminalPanel>
-
-            <TerminalPanel title="Returns Histogram" subtitle="Distribution">
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={histogramRows}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="bin" hide />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar dataKey="count" fill="#22c55e" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </TerminalPanel>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            <TerminalPanel title="Worst Drawdowns" subtitle="Top N">
-              <table className="min-w-full text-[11px]">
-                <thead>
-                  <tr className="border-b border-terminal-border/40">
-                    <th className="px-1 py-1 text-left">Date</th>
-                    <th className="px-1 py-1 text-right">Drawdown</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {worstDrawdowns.map((row) => (
-                    <tr key={row.date} className="border-t border-terminal-border/30">
-                      <td className="px-1 py-1">{row.date}</td>
-                      <td className="px-1 py-1 text-right text-terminal-neg">{pct(row.value)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TerminalPanel>
-
-            <TerminalPanel title="Trades" subtitle="Audit table">
-              <table className="min-w-full text-[11px]">
-                <thead>
-                  <tr className="border-b border-terminal-border/40">
-                    <th className="px-1 py-1 text-left">Date</th>
-                    <th className="px-1 py-1 text-left">Action</th>
-                    <th className="px-1 py-1 text-right">Qty</th>
-                    <th className="px-1 py-1 text-right">Price</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {((reportQuery.data as any).series?.trades || []).map((trade: any, idx: number) => (
-                    <tr key={`${trade.date}-${idx}`} className="border-t border-terminal-border/30">
-                      <td className="px-1 py-1">{trade.date}</td>
-                      <td className="px-1 py-1">{trade.action}</td>
-                      <td className="px-1 py-1 text-right">{Number(trade.quantity || 0).toFixed(2)}</td>
-                      <td className="px-1 py-1 text-right">{Number(trade.price || 0).toFixed(2)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TerminalPanel>
-          </div>
-
-          <TerminalPanel title="Return vs MaxDD" subtitle="Risk-return scatter">
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <ScatterChart>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis type="number" dataKey="x" name="Return" />
-                  <YAxis type="number" dataKey="y" name="MaxDD" />
-                  <ZAxis type="number" dataKey="z" range={[100, 100]} />
-                  <Tooltip cursor={{ strokeDasharray: "3 3" }} />
-                  <Scatter
-                    name="Run"
-                    data={[{ x: Number(reportQuery.data.metrics.total_return || 0), y: Number(reportQuery.data.metrics.max_drawdown || 0), z: 1 }]}
-                    fill="#facc15"
-                  />
-                </ScatterChart>
-              </ResponsiveContainer>
-            </div>
-          </TerminalPanel>
-            </>
-          )}
-
-          {tab === "robustness" && (
-            <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1.2fr_0.8fr]">
-              <TerminalPanel
-                title="Monte Carlo Robustness"
-                subtitle={mcJobId ? `Job ${mcJobId}` : "1000 simulations / 252 sessions"}
-                actions={
-                  <button type="button" className="rounded border border-terminal-accent bg-terminal-accent/10 px-2 py-1 text-xs text-terminal-accent disabled:opacity-50" onClick={() => startMonteCarlo.mutate()} disabled={startMonteCarlo.isPending || !runId}>
-                    {startMonteCarlo.isPending ? "Starting..." : "Run MC"}
-                  </button>
-                }
-              >
-                <div className="mb-2 grid grid-cols-3 gap-2 text-xs">
-                  <div className="rounded border border-terminal-border bg-terminal-bg p-2">Status<br /><span className="text-terminal-accent">{monteCarloQuery.data?.status || (mcJobId ? "polling" : "idle")}</span></div>
-                  <div className="rounded border border-terminal-border bg-terminal-bg p-2">Progress<br /><span className="text-terminal-accent">{Number(monteCarloQuery.data?.progress || 0).toFixed(0)}%</span></div>
-                  <div className="rounded border border-terminal-border bg-terminal-bg p-2">Profit Prob<br /><span className="text-terminal-accent">{pct(mcProfitPct)}</span></div>
-                </div>
-                <div className="h-80">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={mcConeRows}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="date" hide={!mcConeRows.some((row) => row.date)} />
-                      <YAxis />
-                      <Tooltip />
-                      <Legend />
-                      <Area dataKey="p95" name="P95" stroke="#38bdf8" fill="#38bdf8" fillOpacity={0.08} dot={false} />
-                      <Area dataKey="p75" name="P75" stroke="#60a5fa" fill="#60a5fa" fillOpacity={0.16} dot={false} />
-                      <Area dataKey="p50" name="Median" stroke="#34d399" fill="#34d399" fillOpacity={0.08} dot={false} />
-                      <Area dataKey="p25" name="P25" stroke="#f59e0b" fill="#f59e0b" fillOpacity={0.12} dot={false} />
-                      <Area dataKey="p05" name="P05" stroke="#f87171" fill="#f87171" fillOpacity={0.08} dot={false} />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-              </TerminalPanel>
-
-              <TerminalPanel title="Terminal Wealth" subtitle="Distribution histogram">
-                <div className="h-80">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={mcHistogramRows}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="bucket" hide />
-                      <YAxis />
-                      <Tooltip />
-                      <Bar dataKey="count" fill="#22c55e" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                {!mcHistogramRows.length && <div className="text-xs text-terminal-muted">Run Monte Carlo to populate terminal-wealth buckets.</div>}
-              </TerminalPanel>
-            </div>
-          )}
-        </>
-      )}
-    </div>
-  );
+  const cones = Array.isArray(result?.confidence_cones) ? result.confidence_cones as LabRow[] : [];
+  const sourceMissing = result?.source === "none" || result?.paths === 0;
+  const probability = result?.probability_of_profit;
+  const probabilityValid = labFinite(probability) && probability >= 0 && probability <= 1;
+  return <section aria-label="Monte Carlo Robustness" className={labPanel}><div className="flex min-w-0 flex-wrap items-start justify-between gap-3"><h2 className="text-base">Monte Carlo Robustness</h2><div className="flex min-w-0 flex-wrap gap-3"><button className={labControl} disabled={starting || unresolved || !available} onClick={() => void start()}>{starting ? "Submitting Monte Carlo…" : "Run MC"}</button>{jobId && <button className={labControl} disabled={job.isFetching} onClick={() => void job.refetch()}>{job.isFetching ? "Checking Monte Carlo…" : "Refresh Monte Carlo status"}</button>}</div></div>
+    <p className="text-terminal-muted">Requests 1,000 bootstrap paths. The host derives path length from the source observations; no fixed future date or 252-session horizon is assumed. Status is reported by the host; progress percentages are not supplied.</p>
+    {feedback && <p ref={feedbackRef} tabIndex={-1} role={feedback.failed ? "alert" : "status"} className={feedback.failed ? "text-terminal-neg" : ""}>{feedback.message}</p>}
+    {jobId && <p>Job: {jobId} · status: {data ? labText(data.status) : job.isPending ? "Loading" : "Unavailable"}</p>}
+    {job.isError && <p role="alert" className="text-terminal-neg">Monte Carlo retrieval failed or returned mismatched/unreadable data. Automatic checks stopped. Refresh this job before starting another; no previous result is shown.</p>}
+    {data && labPending(data.status) && <p role="status">Simulation queued or processing. Checks continue without repeating the submission; no completed result is shown.</p>}
+    {data?.status === "failed" && <p role="status" className="text-terminal-neg">This simulation failed. No completed result is shown. Check host logs for diagnostics before manually retrying.</p>}
+    {data && !labPending(data.status) && !labComplete(data.status) && data.status !== "failed" && <p role="status">No completed simulation is available for this reported status. Refresh manually to check again.</p>}
+    {result && <>
+      <dl className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">{[["Reported paths", modelNative(result.paths)], ["Method", labText(result.method)], ["Source", labText(result.source)], ["Probability of profit · reported", sourceMissing ? "Unavailable · no usable source" : probabilityValid ? labPercent(probability) : labFinite(probability) ? `${labNumber(probability)} · out of range (expected 0–1)` : "Not supplied"]].map(([label, value]) => <div key={label} className="min-w-0 rounded border border-terminal-border p-3"><dt className="text-terminal-muted">{label}</dt><dd className="mt-2 tabular-nums">{value}</dd></div>)}</dl>
+      {!sourceMissing && <ModelObservationPanel title="Monte Carlo Confidence Cone" rows={cones} xKey="step" xLabel="Reported simulation step" lines={[{ key: "p5", name: "5th percentile" }, { key: "p25", name: "25th percentile" }, { key: "p50", name: "Median" }, { key: "p75", name: "75th percentile" }, { key: "p95", name: "95th percentile" }]}><p className="text-terminal-muted">Reported percentile lines, not stacked areas or a calibrated market forecast. Wealth currency is not supplied. Exact records preserve every returned field.</p></ModelObservationPanel>}
+      {[{ key: "terminal_wealth", title: "Terminal Wealth", description: "Reported percentile and summary values; the service supplies no histogram buckets or currency." }, { key: "worst_case_drawdown", title: "Simulated Worst-case Drawdown", description: "Native reported drawdown fractions, not percentages or guarantees." }].map(group => <section key={group.key} aria-label={group.title} className={labPanel}><h3 className="text-base">{group.title}</h3><p className="text-terminal-muted">{group.description}</p>{sourceMissing ? <p>No usable simulation source was reported.</p> : !labObject(result[group.key]) || !Object.keys(result[group.key] as LabRow).length ? <p>No observations returned for this section.</p> : <LabReportTable name={`${group.title} records`} headers={["Reported field", "Native value"]} rows={Object.entries(result[group.key] as LabRow).map(([key, value]) => [key, modelNative(value)])} />}</section>)}
+      <details><summary className="min-h-11 cursor-pointer py-3 text-terminal-accent">Complete Monte Carlo response</summary><pre className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{JSON.stringify(data, null, 2)}</pre></details>
+    </>}
+  </section>;
+}
+export function ModelLabRunReportPage() { const { runId = "" } = useParams(); return <ModelRunView key={runId} runId={runId} />; }
+function ModelRunView({ runId }: { runId: string }) {
+  const [view, setView] = useState<"summary" | "robustness">("summary");
+  const query = useQuery({ queryKey: ["model-lab", "report", runId], queryFn: async () => {
+    const data: unknown = await getModelRunReport(runId);
+    if (!labObject(data) || data.run_id !== runId || typeof data.status !== "string" || !data.status.trim() || !labObject(data.metrics) || !labObject(data.series)) throw new Error("Unreadable report");
+    if (labComplete(data.status) && (typeof data.experiment_id !== "string" || !data.experiment_id.trim())) throw new Error("Missing experiment");
+    for (const key of rowSeries) if (data.series[key] != null && (!Array.isArray(data.series[key]) || data.series[key].some(row => !labObject(row)))) throw new Error("Unreadable series");
+    for (const key of ["rolling_sharpe_30", "rolling_sharpe_90"]) if (data.series[key] != null && (!Array.isArray(data.series[key]) || data.series[key].some(value => value !== null && typeof value !== "number"))) throw new Error("Unreadable rolling values");
+    const histogram = data.series.returns_histogram;
+    if (histogram != null && (!labObject(histogram) || !Array.isArray(histogram.bins) || !Array.isArray(histogram.counts))) throw new Error("Unreadable histogram");
+    return data as LabRow & { status: string; metrics: LabRow; series: LabRow };
+  }, enabled: Boolean(runId), retry: false, refetchOnWindowFocus: false, refetchInterval: value => value.state.status !== "error" && labPending(value.state.data?.status) ? 2500 : false });
+  const report = query.isError ? undefined : query.data, completed = Boolean(report && labComplete(report.status));
+  const rows = (key: string) => Array.isArray(report?.series[key]) ? report.series[key] as LabRow[] : [];
+  const rolling30 = report?.series.rolling_sharpe_30 as unknown[] | undefined ?? [], rolling90 = report?.series.rolling_sharpe_90 as unknown[] | undefined ?? [];
+  const rolling = Array.from({ length: Math.max(rolling30.length, rolling90.length) }, (_, index) => ({ index, sharpe30: rolling30[index], sharpe90: rolling90[index] }));
+  const histogram = report?.series.returns_histogram as { bins: unknown[]; counts: unknown[] } | undefined;
+  const histRows = Array.from({ length: Math.max(histogram?.bins.length ?? 0, histogram?.counts.length ?? 0) }, (_, i) => ({ bin: histogram?.bins[i], count: histogram?.counts[i] }));
+  const drawdowns = rows("drawdown"), worst = drawdowns.filter(row => labFinite(row.value)).sort((a, b) => (a.value as number) - (b.value as number)).slice(0, 8);
+  return <main aria-label="Model Lab run report workspace" className="min-w-0 space-y-4 p-3 text-sm [overflow-wrap:anywhere]">
+    <header className="space-y-3"><div className="flex min-w-0 flex-wrap items-start justify-between gap-3"><div className="min-w-0 flex-1 basis-64 space-y-2"><h1 className="text-xl font-semibold text-terminal-accent">Model Lab / Report</h1><p className="text-terminal-muted">Identifier: {runId || "Not supplied"}</p></div><Link className={`${labControl} inline-flex items-center`} to="/backtesting/model-lab">All experiments</Link></div><div className="[&>div]:!text-sm"><InstallationWideLabNotice name="Model Lab" /></div></header>
+    <section aria-label="Model report retrieval" className={labPanel}><div className="flex min-w-0 flex-wrap items-center justify-between gap-3"><h2 className="text-base">Reported status: {report ? labText(report.status) : runId && query.isPending ? "Loading" : "Unavailable"}</h2><div className="flex min-w-0 flex-wrap items-start gap-3"><button className={labControl} disabled={query.isFetching || !runId} onClick={() => void query.refetch()}>{query.isFetching ? "Refreshing report…" : "Refresh report"}</button>{report && <>{typeof report.experiment_id === "string" && report.experiment_id.trim() && <Link className={`${labControl} inline-flex items-center`} to={`/backtesting/model-lab/experiments/${encodeURIComponent(report.experiment_id)}`}>Experiment</Link>}<Link className={`${labControl} inline-flex items-center`} to={`/backtesting/model-lab/compare?runs=${encodeURIComponent(runId)}`}>Compare</Link>{completed && <LabTearSheet lab="model-lab" runId={runId} />}</>}</div></div><div className="flex min-w-0 flex-wrap items-start justify-between gap-3"><details className="min-w-0 flex-1 basis-80"><summary className="min-h-11 cursor-pointer py-3 text-terminal-accent">Report coverage and refresh behavior</summary><p className="text-terminal-muted">Checks every 2.5 seconds only for queued/running reports; errors stop automatic checks. Report caching, metric definitions, model/data provenance, costs and currency require functional verification.</p></details>{completed && <nav aria-label="Model report sections" className="flex min-w-0 flex-wrap gap-3">{(["summary", "robustness"] as const).map(item => <button key={item} className={labControl} aria-pressed={view === item} onClick={() => setView(item)}>{item === "summary" ? "Summary" : "Robustness"}</button>)}</nav>}</div></section>
+    {!runId ? <p role="alert">No run identifier was supplied.</p> : query.isPending ? <p role="status">Loading model report…</p> : query.isError ? <p role="alert" className="rounded border border-terminal-neg p-3 text-terminal-neg">Report retrieval failed or returned mismatched/unreadable data. Refresh to retry; no previous metrics, plots or simulation results are shown.</p> : report && !completed ? <p role="status" className={labPanel}>{labPending(report.status) ? "This run is queued or processing. Checks continue without resubmitting the run." : "This run has no completed report. Partial fields are not presented as completed analysis."}</p> : report && <>
+      {view === "summary" && <>
+        <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(20rem,1fr)]"><LabSeriesPanel showPoints title="Equity vs Benchmark" defaultPlot series={[{ name: "Model equity", rows: rows("equity_curve") }, { name: "Benchmark equity", rows: rows("benchmark_curve") }]}><p className="text-terminal-muted">Native reported equity values. Currency/normalization is not supplied; exact-date alignment does not forward-fill missing values.</p></LabSeriesPanel>
+          <section aria-label="Reported model metrics" className={labPanel}><h2 className="text-base">Reported metrics</h2>{!Object.keys(report.metrics).length ? <p>No metrics returned for this run.</p> : <dl className="grid min-w-0 gap-3 sm:grid-cols-2">{metrics.map(field => <div key={field.key} className="min-w-0 rounded border border-terminal-border p-3"><dt className="text-terminal-muted">{field.name}</dt><dd className="mt-2 text-lg tabular-nums">{field.percent ? labPercent(report.metrics[field.key]) : labNumber(report.metrics[field.key])}</dd></div>)}</dl>}<p className="text-terminal-muted">Finite reported values only; missing fields are not zero. Labelled percentages convert reported fractions. Metric names do not establish independently verified definitions.</p><details><summary className="min-h-11 cursor-pointer py-3 text-terminal-accent">All reported metric fields</summary><LabReportTable name="All reported metrics" headers={["Metric key", "Native reported value"]} rows={Object.entries(report.metrics).map(([key, value]) => [key, modelNative(value)])} /></details></section>
+        </div>
+        <LabSeriesPanel showPoints title="Drawdown and Underwater" series={[{ name: "Drawdown", rows: rows("drawdown") }, { name: "Underwater", rows: rows("underwater") }]} />
+        <ModelObservationPanel title="Rolling Sharpe 30/90" rows={rolling} xKey="index" xLabel="Returned observation index (zero-based)" lines={[{ key: "sharpe30", name: "Sharpe 30" }, { key: "sharpe90", name: "Sharpe 90" }]}><p className="text-terminal-muted">The service returns undated arrays; shared indices do not establish date alignment between windows.</p></ModelObservationPanel>
+        <ModelMonthlyReturns rows={rows("monthly_returns")} />
+        <ModelObservationPanel title="Returns Histogram" rows={histRows} xKey="bin" xLabel="Reported return bin center · fraction" lines={[{ key: "count", name: "Observation count" }]} bars canPlot={histRows.every(row => row.count == null || labFinite(row.count) && row.count >= 0)}><p className="text-terminal-muted">Bins are reported centers, not lower/upper boundaries. Missing counts remain missing; unequal bin/count arrays remain inspectable.</p></ModelObservationPanel>
+        <section aria-label="Worst Drawdowns" className={labPanel}><h2 className="text-base">Worst Drawdowns</h2><p className="text-terminal-muted">Lowest eight finite reported drawdown observations, not independent episodes. Equal values retain source order; full observations remain above.</p>{!worst.length ? <p>No numeric drawdown observations returned.</p> : <LabReportTable name="Worst drawdown records" headers={["Date · reported", "Drawdown · %"]} rows={worst.map(row => [labText(row.date), labPercent(row.value)])} />}</section>
+        <section aria-label="Trades" className={labPanel}><h2 className="text-base">Trades</h2><p className="text-terminal-muted">Complete returned execution fields, including fractional quantity and extra metadata. Currency is not inferred.</p><ModelRecords name="Trade records" rows={rows("trades")} /></section>
+        <ModelRiskReturn metrics={report.metrics} />
+        <details className={labPanel}><summary className="min-h-11 cursor-pointer py-3 text-terminal-accent">Complete reported data</summary><pre className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{JSON.stringify(report, null, 2)}</pre></details>
+      </>}
+    </>}
+    <div hidden={!completed || view !== "robustness"}><ModelMonteCarlo runId={runId} available={completed} /></div>
+  </main>;
 }

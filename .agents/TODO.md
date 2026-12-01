@@ -56,7 +56,20 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#356 are merged, including the Futures NSE/NFO-only v5 clarification.
+#331–#357 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: Model Lab run report. Readable charts/metric labels, exact
+observations and bounded Monte Carlo use existing endpoints and actual fields.
+Coverage reaches 77 entries (63 non-hidden + 14 hidden reviewed). Three hidden
+entries remain: Model Lab comparison, OMS simulator and Cockpit. Optional Mosaic
+and broader acceptance remain; no release prep. See
+`docs/design/v3/MODEL_LAB_REPORT_REVIEW.md`. v5 must verify cash-flow-sign win/loss
+statistics, quantity/equity turnover, trailing-array benchmark alignment and
+server missing-to-zero normalization. Monte Carlo needs trade matching/fees/units,
+bootstrap calibration/reproducibility and process-local job durability/discovery/
+restart/multi-worker recovery. Its path length is source-derived, not fixed 252
+sessions. Report materialization/caching and host auth/HTML content still need
+functional acceptance. No actual engine/provider/DB action was invoked. The
+following detail slice is historical:
 Current v3 slice: Model Lab experiment detail. Readable saved JSON, labelled job
 controls, bounded submissions, independent exact responses, pending-only status
 checks and authenticated HTML exports preserve existing endpoints/payloads.

@@ -80,7 +80,7 @@ Direct entry-file hints identify small text, truncation, fixed widths or dense g
 | `/backtesting` | [BacktestingPage](../../../frontend/src/pages/Backtesting.tsx) | supported | 1 |
 | `/backtesting/model-lab` | [ModelLabPage](../../../frontend/src/pages/ModelLab.tsx) | Hidden compatibility | 0 |
 | `/backtesting/model-lab/experiments/:id` | [ModelLabExperimentDetailPage](../../../frontend/src/pages/ModelLabExperimentDetail.tsx) | Hidden compatibility | 0 |
-| `/backtesting/model-lab/runs/:runId` | [ModelLabRunReportPage](../../../frontend/src/pages/ModelLabRunReport.tsx) | Hidden compatibility | 4 |
+| `/backtesting/model-lab/runs/:runId` | [ModelLabRunReportPage](../../../frontend/src/pages/ModelLabRunReport.tsx) | Hidden compatibility | 0 |
 | `/backtesting/model-lab/compare` | [ModelLabComparePage](../../../frontend/src/pages/ModelLabCompare.tsx) | Hidden compatibility | 3 |
 | `/backtesting/model-governance` | [ModelGovernancePage](../../../frontend/src/pages/ModelGovernance.tsx) | Other direct | 0 |
 | `/backtesting/algorithm-framework` | [AlgorithmFrameworkLab](../../../frontend/src/pages/AlgorithmFrameworkLab.tsx) | Other direct | 0 |

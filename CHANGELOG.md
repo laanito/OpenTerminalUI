@@ -17,6 +17,13 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Model Lab report readability** — put the main chart beside full metric labels,
+  retain distinct Underwater observations, precise trade records and missing/zero
+  values, and provide readable exact inspection for optional secondary plots.
+  Monte Carlo uses the actual endpoint defaults and result fields, with bounded
+  submissions, pending-only checks and clear recovery states; no invented progress,
+  fixed horizon or missing-value forecasts. Routes remain hidden and installation-
+  wide; backend research methods are unchanged.
 - **Model Lab experiment detail readability** — retain full saved configuration,
   labelled train/test and grid controls, bounded job requests and independent exact
   response inspection. Clear old results on failed retries, check pending statuses
