@@ -1,5 +1,31 @@
 # External-agent project context
 
+#353 is merged. Current v3 slice: Portfolio Lab authoring, covering only the
+definitions/leaderboard entry and blend registry/builder. Full saved names and
+reported fields, explicit labels/fraction units, responsive disclosures, draft
+validation and bounded create feedback replace cramped forms and inferred zeros.
+Shared helper preserves draft/payload contracts, blocks duplicate creates and
+cancels older registry reads before post-save refresh. Recency and service state
+use the backend's date/string fields rather than numeric coercion; local ranking
+is qualified as sorting returned, capped rows. Existing US/India/legacy market
+mapping, model options and installation-wide ownership notice stay explicit.
+No run/holdings/order mutation or actual lab database/provider work was invoked.
+Coverage reaches 72 render entries (63 non-hidden + nine hidden); all 17 remain
+classified hidden, with eight awaiting dedicated review: Portfolio Lab detail/
+report, four Model Lab entries, OMS simulator and Cockpit. Optional Mosaic and
+broader acceptance remain; no release prep. See
+`docs/design/v3/PORTFOLIO_LAB_AUTHORING_REVIEW.md`. Ownership, model/parameter/
+constraint validation, server score normalization and market/data provenance
+remain later functionality work. No backend/API/schema/dependency or permission
+expansion; main navigation is unchanged. User-owned dirt stays untouched.
+All 1,247 frontend tests / 187 files, production build and seven installed-Chrome
+journeys (six authoring + retained compatibility flow) pass, including native 200%
+zoom. Fourteen synthetic captures accompany the review. API/surface/mock/source,
+documentation-link/JSON and whitespace guards pass; all 361 smoke tests / 76 files
+are discoverable. Broad browser runs remain CI's unchanged three shards; unrelated
+backend suites and actual model/ownership functionality were not exercised.
+Earlier handoffs below are historical.
+
 #352 is merged. Current v3 slice: hidden System Monitor and Installed Plugins.
 Monitor reads feed health, configured global stops and data quality independently;
 readable tables/names/UTC times and sorted native values replace tiny fixed-width

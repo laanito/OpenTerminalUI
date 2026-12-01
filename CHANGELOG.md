@@ -17,6 +17,12 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Portfolio Lab authoring readability** — retain definitions and blend registries
+  with full names, labelled fraction/JSON inputs, disclosed builders and validated
+  drafts. Bound create requests and refresh beyond older list reads; keep failed
+  registries/scores separate from saved-request feedback. Show actual leaderboard
+  date/state fields without inferred zero scores or governance approval. Lab routes
+  remain hidden and installation-wide.
 - **Installation operations readability** — make System Monitor reads independent
   with full names/UTC times, sortable native metrics and honest tick-rate samples.
   Keep global stops read-only without inferring overall operational health.

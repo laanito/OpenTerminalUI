@@ -12,6 +12,8 @@ test("portfolio lab e2e: create portfolio -> run -> report and create blend", as
   const portfolios = [{ id: "pf_1", name: "Core Portfolio", description: "", tags: ["core"], benchmark_symbol: "NIFTY50", start_date: "2025-01-01", end_date: "2025-12-31", rebalance_frequency: "WEEKLY", weighting_method: "RISK_PARITY", created_at: "2026-02-20" }];
   const blends = [{ id: "blend_1", name: "Balanced Blend", strategies_json: [{ model_key: "sma_crossover", weight: 0.5 }, { model_key: "mean_reversion", weight: 0.5 }], blend_method: "WEIGHTED_SUM_RETURNS" }];
 
+  await page.context().routeWebSocket("**/*", socket => socket.close());
+  await page.context().route("**/api/**", route => route.fulfill({ json: { count: 0, items: [], data: [], results: [], alerts: [] } }));
   await page.route("**/api/portfolio-lab/**", async (route) => {
     const url = route.request().url();
     const method = route.request().method();
@@ -98,7 +100,7 @@ test("portfolio lab e2e: create portfolio -> run -> report and create blend", as
       return;
     }
 
-    await route.continue();
+    await route.fulfill({ status: method === "GET" ? 200 : 405, json: { items: [] } });
   });
 
   await page.addInitScript(([at, rt]) => {
@@ -107,6 +109,7 @@ test("portfolio lab e2e: create portfolio -> run -> report and create blend", as
   }, [accessToken, refreshToken]);
 
   await page.goto("/portfolio-lab");
+  await page.getByText("New portfolio definition", { selector: "summary", exact: true }).click();
   await expect(page.getByRole("button", { name: "Create Portfolio" })).toBeVisible();
 
   await page.getByRole("button", { name: "Create Portfolio" }).click();
@@ -116,6 +119,7 @@ test("portfolio lab e2e: create portfolio -> run -> report and create blend", as
 
   await page.goto("/portfolio-lab/blends", { waitUntil: "domcontentloaded" });
   await expect(page.getByText("Blend Builder")).toBeVisible();
+  await page.getByText("Blend Builder", { selector: "summary", exact: true }).click();
   await page.getByRole("button", { name: "Save Blend" }).click();
   await expect(page.getByText("Saved Blends")).toBeVisible();
 });

@@ -1,270 +1,105 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createPortfolioDefinition, listPortfolioDefinitions, type RebalanceFrequency, type WeightingMethod } from "../api/client";
 import { api } from "../api/base";
-import { TerminalPanel } from "../components/terminal/TerminalPanel";
-import { InstallationWideLabNotice } from "../components/labs/InstallationWideLabNotice";
+import { LabAuthoringHeader, LabField, labControl, labDate, labFinite, labNumber, labPanel, labPercent, labText, refreshLabRegistry, useLabCreate } from "../components/labs/LabAuthoring";
 import { useSettingsStore } from "../store/settingsStore";
 import { benchmarkForMarket, DEFAULT_EQUITY_MARKET, equityRegionForMarket } from "../types/markets";
 
-type LeaderboardSortKey = "sharpe" | "cagr" | "max_drawdown" | "turnover" | "stability" | "recency" | "governance";
-type PortfolioLeaderboardRow = {
-  run_id?: string;
-  portfolio_id?: string;
-  name?: string;
-  market?: string;
-  sharpe?: number;
-  cagr?: number;
-  max_drawdown?: number;
-  turnover?: number;
-  stability?: number;
-  recency?: number;
-  governance?: number;
-};
-
-function normalizeIsoDate(input: string): string {
-  const value = input.trim();
-  if (!value) return value;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  const dmy = value.match(/^(\d{2})-(\d{2})-(\d{4})$/);
-  if (dmy) {
-    const [, dd, mm, yyyy] = dmy;
-    return `${yyyy}-${mm}-${dd}`;
-  }
-  return value;
-}
-
+type LeaderRow = Record<string, unknown>;
+const metrics = [
+  { key: "sharpe", label: "Sharpe", direction: -1 }, { key: "cagr", label: "CAGR · %", direction: -1, percent: true },
+  { key: "max_drawdown", label: "Maximum drawdown · %", direction: 1, percent: true }, { key: "turnover", label: "Turnover", direction: 1 },
+  { key: "stability", label: "Stability", direction: -1 }, { key: "recency", label: "Run recency · reported", direction: -1, text: true },
+  { key: "governance_state", label: "Service state", direction: 1, text: true },
+];
 export function PortfolioLabPage() {
-  const queryClient = useQueryClient();
-  const selectedMarket = useSettingsStore((state) => state.selectedMarket);
-  const [leaderboardMarket, setLeaderboardMarket] = useState<"US" | "India">(
-    equityRegionForMarket(selectedMarket) === "IN" ? "India" : "US",
-  );
-  const [leaderboardSort, setLeaderboardSort] = useState<LeaderboardSortKey>("sharpe");
-  const [name, setName] = useState("Core Multi-Asset");
-  const [description, setDescription] = useState("Portfolio lab baseline");
-  const [tags, setTags] = useState("core,multi-asset");
-  const [tickers, setTickers] = useState("AAPL,MSFT,GOOGL,AMZN");
-  const [startDate, setStartDate] = useState("2025-01-01");
-  const [endDate, setEndDate] = useState("2025-12-31");
-  const [benchmark, setBenchmark] = useState<string>(() => benchmarkForMarket(selectedMarket));
-  const [rebalanceFrequency, setRebalanceFrequency] = useState<RebalanceFrequency>("WEEKLY");
-  const [weightingMethod, setWeightingMethod] = useState<WeightingMethod>("RISK_PARITY");
-  const [maxWeight, setMaxWeight] = useState(0.25);
-  const [cashBuffer, setCashBuffer] = useState(0);
-  const [createMessage, setCreateMessage] = useState<string | null>(null);
-
+  const client = useQueryClient(), selectedMarket = useSettingsStore(state => state.selectedMarket);
+  const [boardMarket, setBoardMarket] = useState<"US" | "India">(equityRegionForMarket(selectedMarket) === "IN" ? "India" : "US");
+  const [sortKey, setSortKey] = useState("sharpe");
+  const [draft, setDraft] = useState({ name: "Core Multi-Asset", description: "Portfolio lab baseline", tags: "core,multi-asset", tickers: "AAPL,MSFT,GOOGL,AMZN", start: "2025-01-01", end: "2025-12-31", benchmark: benchmarkForMarket(selectedMarket) as string, frequency: "WEEKLY" as RebalanceFrequency, weighting: "RISK_PARITY" as WeightingMethod, max: "0.25", cash: "0" });
+  const definitionMarket = ["NSE", "BSE", "NYSE", "NASDAQ"].includes(selectedMarket) ? selectedMarket : DEFAULT_EQUITY_MARKET;
   useEffect(() => {
-    setLeaderboardMarket(equityRegionForMarket(selectedMarket) === "IN" ? "India" : "US");
-    setBenchmark((current) => current === "SPY" || current === "^NSEI" ? benchmarkForMarket(selectedMarket) : current);
+    setBoardMarket(equityRegionForMarket(selectedMarket) === "IN" ? "India" : "US");
+    setDraft(current => ({ ...current, benchmark: ["SPY", "^NSEI"].includes(current.benchmark) ? benchmarkForMarket(selectedMarket) : current.benchmark }));
   }, [selectedMarket]);
-
-  const portfolios = useQuery({
-    queryKey: ["portfolio-lab", "portfolios"],
-    queryFn: () => listPortfolioDefinitions(),
-  });
-  const leaderboardQuery = useQuery({
-    queryKey: ["portfolio-lab", "leaderboard", leaderboardMarket],
-    queryFn: async () => {
-      const { data } = await api.get<{ items?: PortfolioLeaderboardRow[]; rows?: PortfolioLeaderboardRow[] } | PortfolioLeaderboardRow[]>("/portfolio-lab/leaderboard", {
-        params: { market: leaderboardMarket },
-      });
-      if (Array.isArray(data)) return data;
-      return data.items || data.rows || [];
-    },
-  });
-
-  const createMutation = useMutation({
-    mutationFn: createPortfolioDefinition,
-    onSuccess: (created) => {
-      setCreateMessage(`Portfolio created: ${created.name}`);
-      void queryClient.invalidateQueries({ queryKey: ["portfolio-lab", "portfolios"] });
-    },
-    onError: (err: unknown) => {
-      let detail = "Failed to create portfolio";
-      if (typeof err === "object" && err && "response" in err) {
-        const maybeResponse = (err as { response?: { data?: { detail?: string } } }).response;
-        if (maybeResponse?.data?.detail) detail = maybeResponse.data.detail;
-      } else if (err instanceof Error && err.message) {
-        detail = err.message;
-      }
-      setCreateMessage(detail);
-    },
-  });
-
-  const tickerList = useMemo(
-    () => tickers.split(",").map((item) => item.trim().toUpperCase()).filter(Boolean),
-    [tickers],
-  );
-  const sortedLeaderboard = useMemo(() => {
-    const direction = leaderboardSort === "max_drawdown" || leaderboardSort === "turnover" ? 1 : -1;
-    return [...(leaderboardQuery.data || [])].sort((a, b) => direction * (Number(a[leaderboardSort] ?? 0) - Number(b[leaderboardSort] ?? 0)));
-  }, [leaderboardQuery.data, leaderboardSort]);
-
-  const onCreate = (event: FormEvent) => {
-    event.preventDefault();
-    setCreateMessage(null);
-    const normalizedStart = normalizeIsoDate(startDate);
-    const normalizedEnd = normalizeIsoDate(endDate);
-    createMutation.mutate({
-      name: name.trim(),
-      description,
-      tags: tags.split(",").map((row) => row.trim()).filter(Boolean),
-      universe_json: {
-        tickers: tickerList,
-        market: selectedMarket === "NSE" || selectedMarket === "BSE" || selectedMarket === "NYSE" || selectedMarket === "NASDAQ"
-          ? selectedMarket
-          : DEFAULT_EQUITY_MARKET,
-      },
-      benchmark_symbol: benchmark.trim().toUpperCase() || undefined,
-      start_date: normalizedStart,
-      end_date: normalizedEnd,
-      rebalance_frequency: rebalanceFrequency,
-      weighting_method: weightingMethod,
-      constraints_json: {
-        max_weight: maxWeight,
-        cash_buffer: cashBuffer,
-      },
-    });
+  const registry = useQuery({ queryKey: ["portfolio-lab", "portfolios"], queryFn: async () => {
+    const rows = await listPortfolioDefinitions();
+    if (!Array.isArray(rows) || rows.some(row => !row || typeof row.id !== "string" || !row.id.trim())) throw new Error("Unreadable registry");
+    return rows;
+  }, retry: false });
+  const leaderboard = useQuery({ queryKey: ["portfolio-lab", "leaderboard", boardMarket], queryFn: async () => {
+    const { data } = await api.get("/portfolio-lab/leaderboard", { params: { market: boardMarket } });
+    const rows = Array.isArray(data) ? data : data?.items ?? data?.rows;
+    if (!Array.isArray(rows) || rows.some(row => !row || typeof row !== "object" || Array.isArray(row))) throw new Error("Unreadable leaderboard");
+    return rows as LeaderRow[];
+  }, retry: false });
+  const create = useLabCreate(createPortfolioDefinition, () => refreshLabRegistry(client, ["portfolio-lab", "portfolios"]));
+  const list = registry.isError ? [] : registry.data ?? [];
+  const sort = metrics.find(item => item.key === sortKey)!;
+  const sortValue = (row: LeaderRow): number | string | null => {
+    if (sort.key === "recency") { const value = typeof row.recency === "string" ? Date.parse(row.recency) : NaN; return Number.isFinite(value) ? value : null; }
+    if (sort.text) return typeof row[sort.key] === "string" && String(row[sort.key]).trim() ? String(row[sort.key]) : null;
+    return labFinite(row[sort.key]) ? row[sort.key] as number : null;
   };
-
-  return (
-    <div className="space-y-3 p-3">
-      <InstallationWideLabNotice name="Portfolio Lab" />
-      <div className="rounded border border-terminal-border bg-terminal-panel p-3">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-sm font-semibold uppercase tracking-wide text-terminal-accent">Portfolio</div>
-          <span className="rounded border border-terminal-border bg-terminal-bg px-2 py-0.5 text-[11px] text-terminal-muted">
-            Mode: Portfolio Lab
-          </span>
-        </div>
-        <div className="flex flex-wrap gap-1">
-          <Link className="rounded border border-terminal-border px-2 py-1 text-xs text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent" to="/equity/portfolio">
-            Equity
-          </Link>
-          <Link className="rounded border border-terminal-border px-2 py-1 text-xs text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent" to="/equity/mutual-funds">
-            Mutual Funds
-          </Link>
-          <Link className="rounded border border-terminal-accent px-2 py-1 text-xs text-terminal-accent" to="/equity/portfolio/lab">
-            Open Portfolio Lab
-          </Link>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1.2fr_1fr]">
-        <TerminalPanel title="Portfolio Definitions" subtitle="Saved universes and construction policies">
-          <div className="space-y-2 text-xs">
-            {portfolios.isLoading && <div className="text-terminal-muted">Loading portfolios...</div>}
-            {portfolios.isError && <div className="text-terminal-neg">Failed to load portfolios.</div>}
-            {(portfolios.data || []).map((portfolio) => (
-              <div className="rounded border border-terminal-border/50 p-2" key={portfolio.id}>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="font-semibold text-terminal-text">{portfolio.name}</div>
-                    <div className="text-terminal-muted">{portfolio.weighting_method} | {portfolio.rebalance_frequency}</div>
-                  </div>
-                  <Link className="rounded border border-terminal-accent px-2 py-1 text-terminal-accent" to={`/equity/portfolio/lab/portfolios/${portfolio.id}`}>
-                    Open
-                  </Link>
-                </div>
-              </div>
-            ))}
+  const leaders = [...(leaderboard.isError ? [] : leaderboard.data ?? [])].sort((a, b) => {
+    const left = sortValue(a), right = sortValue(b);
+    if (left === null || right === null) return left === right ? 0 : left === null ? 1 : -1;
+    return sort.direction * (typeof left === "number" && typeof right === "number" ? left - right : String(left).localeCompare(String(right)));
+  });
+  const update = (key: keyof typeof draft, value: string) => setDraft(current => ({ ...current, [key]: value }));
+  return <main aria-label="Portfolio Lab definitions workspace" className="min-w-0 space-y-4 p-3 text-sm [overflow-wrap:anywhere]">
+    <LabAuthoringHeader page="Definitions" />
+    <section aria-label="Saved portfolio definitions" className={labPanel}>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base">Portfolio Definitions</h2><button className={labControl} disabled={registry.isFetching} onClick={() => void registry.refetch()}>{registry.isFetching ? "Refreshing definitions…" : "Refresh definitions"}</button></div>
+      {registry.isPending ? <p role="status">Loading portfolio definitions…</p> : registry.isError ? <p role="alert" className="text-terminal-neg">Definition retrieval failed or returned unreadable rows. Refresh to retry; no previous definitions are shown.</p> : !list.length ? <p role="status">No portfolio definitions saved in this installation.</p> : <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,28rem),1fr))] gap-3">{list.map((row, index) => <article key={`${row.id}-${index}`} className="min-w-0 space-y-2 rounded border border-terminal-border p-3">
+        <div className="flex min-w-0 flex-wrap items-start justify-between gap-3"><h3 className="min-w-0 flex-1 basis-64 text-base text-terminal-accent">{labText(row.name)}</h3><Link className={`${labControl} inline-flex items-center`} to={`/equity/portfolio/lab/portfolios/${encodeURIComponent(row.id)}`}>Open definition</Link></div>
+        <p>Weighting: {labText(row.weighting_method)} · rebalance: {labText(row.rebalance_frequency)}</p>
+        <p className="whitespace-pre-wrap text-terminal-muted">{labText(row.description)}</p>
+        <details><summary className="min-h-11 cursor-pointer py-3 text-terminal-accent">Saved definition details · {row.id}</summary><dl className="grid min-w-0 gap-3 py-2 sm:grid-cols-2">{[["Definition ID", row.id], ["Benchmark", row.benchmark_symbol], ["Start date", row.start_date], ["End date", row.end_date], ["Tags", Array.isArray(row.tags) ? row.tags.join(", ") : null], ["Created · reported", row.created_at]].map(([label, value]) => <div key={label!} className="min-w-0"><dt className="text-terminal-muted">{label}</dt><dd className="mt-1 whitespace-pre-wrap">{labText(value)}</dd></div>)}</dl></details>
+      </article>)}</div>}
+    </section>
+    <details className={labPanel}>
+      <summary className="min-h-11 cursor-pointer py-3 text-base text-terminal-accent">New portfolio definition</summary>
+      <form noValidate className="space-y-3" onSubmit={event => {
+        event.preventDefault(); const tickers = draft.tickers.split(",").map(item => item.trim().toUpperCase()).filter(Boolean), max = Number(draft.max), cash = Number(draft.cash);
+        if (!draft.name.trim() || draft.name.trim().length > 160 || !tickers.length || !labDate(draft.start) || !labDate(draft.end) || draft.start > draft.end || !draft.max.trim() || !draft.cash.trim() || !Number.isFinite(max) || max < 0.05 || max > 1 || !Number.isFinite(cash) || cash < 0 || cash > 0.9) { create.invalid("Enter a name (1–160 characters), at least one ticker, an ordered valid date range, maximum weight 0.05–1 and cash buffer 0–0.9. Your draft is kept."); return; }
+        void create.save({ name: draft.name.trim(), description: draft.description, tags: draft.tags.split(",").map(item => item.trim()).filter(Boolean), universe_json: { tickers, market: definitionMarket }, benchmark_symbol: draft.benchmark.trim().toUpperCase() || undefined, start_date: draft.start, end_date: draft.end, rebalance_frequency: draft.frequency, weighting_method: draft.weighting, constraints_json: { max_weight: max, cash_buffer: cash } });
+      }}>
+        <p className="text-terminal-muted">Definition market: {definitionMarket} · workspace selector: {selectedMarket}. {definitionMarket !== selectedMarket && `The legacy form maps this context to ${definitionMarket}; it does not establish support for the selected market. `}Weights are fractions, not percentages.</p>
+        <fieldset disabled={create.saving} className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <LabField label="Definition name"><input className={`${labControl} w-full`} maxLength={160} value={draft.name} onChange={event => update("name", event.target.value)} /></LabField>
+          <LabField label="Benchmark symbol"><input className={`${labControl} w-full`} value={draft.benchmark} onChange={event => update("benchmark", event.target.value)} /></LabField>
+          <LabField label="Tags · comma-separated"><input className={`${labControl} w-full`} value={draft.tags} onChange={event => update("tags", event.target.value)} /></LabField>
+          <LabField label="Start date"><input className={`${labControl} w-full`} type="date" value={draft.start} onChange={event => update("start", event.target.value)} /></LabField>
+          <LabField label="End date"><input className={`${labControl} w-full`} type="date" value={draft.end} onChange={event => update("end", event.target.value)} /></LabField>
+          <LabField label="Rebalance frequency"><select className={`${labControl} w-full`} value={draft.frequency} onChange={event => update("frequency", event.target.value)}>{["DAILY", "WEEKLY", "MONTHLY"].map(value => <option key={value}>{value}</option>)}</select></LabField>
+          <LabField label="Weighting method"><select className={`${labControl} w-full`} value={draft.weighting} onChange={event => update("weighting", event.target.value)}>{["EQUAL", "VOL_TARGET", "RISK_PARITY"].map(value => <option key={value}>{value}</option>)}</select></LabField>
+          <LabField label="Maximum asset weight · fraction"><input className={`${labControl} w-full`} type="number" min="0.05" max="1" step="0.01" value={draft.max} onChange={event => update("max", event.target.value)} /></LabField>
+          <LabField label="Cash buffer · fraction"><input className={`${labControl} w-full`} type="number" min="0" max="0.9" step="0.01" value={draft.cash} onChange={event => update("cash", event.target.value)} /></LabField>
+          <div className="col-span-full grid min-w-0 gap-3 sm:grid-cols-2">
+          <LabField label="Description"><textarea className={`${labControl} min-h-24 w-full`} value={draft.description} onChange={event => update("description", event.target.value)} /></LabField>
+          <LabField label="Universe tickers · comma-separated"><textarea className={`${labControl} min-h-24 w-full`} value={draft.tickers} onChange={event => update("tickers", event.target.value)} /></LabField>
           </div>
-        </TerminalPanel>
-
-        <TerminalPanel title="New Portfolio" subtitle="Universe + constraints + benchmark">
-          <form onSubmit={onCreate} className="space-y-2 text-xs">
-            <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} />
-            <textarea className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
-            <textarea className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder="Tickers comma-separated" value={tickers} onChange={(e) => setTickers(e.target.value)} />
-            <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder="Benchmark" value={benchmark} onChange={(e) => setBenchmark(e.target.value)} />
-            <div className="grid grid-cols-2 gap-2">
-              <input type="date" className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-              <input type="date" className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <select className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={rebalanceFrequency} onChange={(e) => setRebalanceFrequency(e.target.value as RebalanceFrequency)}>
-                <option value="DAILY">DAILY</option>
-                <option value="WEEKLY">WEEKLY</option>
-                <option value="MONTHLY">MONTHLY</option>
-              </select>
-              <select className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={weightingMethod} onChange={(e) => setWeightingMethod(e.target.value as WeightingMethod)}>
-                <option value="EQUAL">EQUAL</option>
-                <option value="VOL_TARGET">VOL_TARGET</option>
-                <option value="RISK_PARITY">RISK_PARITY</option>
-              </select>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <label>
-                Max Weight
-                <input type="number" min={0.05} max={1} step={0.01} className="mt-1 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={maxWeight} onChange={(e) => setMaxWeight(Number(e.target.value))} />
-              </label>
-              <label>
-                Cash Buffer
-                <input type="number" min={0} max={0.9} step={0.01} className="mt-1 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={cashBuffer} onChange={(e) => setCashBuffer(Number(e.target.value))} />
-              </label>
-            </div>
-            <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" placeholder="Tags" value={tags} onChange={(e) => setTags(e.target.value)} />
-            <button type="submit" className="rounded border border-terminal-accent bg-terminal-accent/10 px-3 py-1 font-semibold text-terminal-accent" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Saving..." : "Create Portfolio"}
-            </button>
-            {createMessage && (
-              <div className={`rounded border px-2 py-1 ${createMutation.isError ? "border-terminal-neg/60 text-terminal-neg" : "border-terminal-pos/60 text-terminal-pos"}`}>
-                {createMessage}
-              </div>
-            )}
-          </form>
-        </TerminalPanel>
-      </div>
-
-      <TerminalPanel title="Portfolio Leaderboard" subtitle={`${leaderboardMarket} market / sortable construction quality`}>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex gap-1">
-            {(["India", "US"] as const).map((marketOpt) => (
-              <button key={marketOpt} type="button" className={`rounded border px-2 py-1 ${leaderboardMarket === marketOpt ? "border-terminal-accent bg-terminal-accent/10 text-terminal-accent" : "border-terminal-border text-terminal-muted"}`} onClick={() => setLeaderboardMarket(marketOpt)}>
-                {marketOpt}
-              </button>
-            ))}
-          </div>
-          <select className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={leaderboardSort} onChange={(event) => setLeaderboardSort(event.target.value as LeaderboardSortKey)}>
-            <option value="sharpe">Sharpe</option>
-            <option value="cagr">CAGR</option>
-            <option value="max_drawdown">Max drawdown</option>
-            <option value="turnover">Turnover</option>
-            <option value="stability">Stability</option>
-            <option value="recency">Recency</option>
-            <option value="governance">Governance</option>
-          </select>
-        </div>
-        <div className="overflow-auto">
-          <table className="min-w-full text-[11px]">
-            <thead>
-              <tr className="border-b border-terminal-border/50 text-terminal-muted">
-                {["Run", "Portfolio", "Market", "Sharpe", "CAGR", "MaxDD", "Turnover", "Stability", "Recency", "Governance"].map((header) => <th key={header} className="px-2 py-1 text-left">{header}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {sortedLeaderboard.map((row, index) => (
-                <tr key={`${row.run_id || row.portfolio_id || row.name}-${index}`} className="border-b border-terminal-border/30">
-                  <td className="px-2 py-1">{row.run_id ? <Link className="text-terminal-accent" to={`/equity/portfolio/lab/runs/${row.run_id}`}>{row.run_id}</Link> : "-"}</td>
-                  <td className="px-2 py-1">{row.name || row.portfolio_id || "-"}</td>
-                  <td className="px-2 py-1">{row.market || leaderboardMarket}</td>
-                  <td className="px-2 py-1 text-right">{Number(row.sharpe || 0).toFixed(2)}</td>
-                  <td className="px-2 py-1 text-right">{Number(row.cagr || 0).toLocaleString(undefined, { style: "percent", maximumFractionDigits: 2 })}</td>
-                  <td className="px-2 py-1 text-right text-terminal-neg">{Number(row.max_drawdown || 0).toLocaleString(undefined, { style: "percent", maximumFractionDigits: 2 })}</td>
-                  <td className="px-2 py-1 text-right">{Number(row.turnover || 0).toFixed(3)}</td>
-                  <td className="px-2 py-1 text-right">{Number(row.stability || 0).toFixed(2)}</td>
-                  <td className="px-2 py-1 text-right">{Number(row.recency || 0).toFixed(2)}</td>
-                  <td className="px-2 py-1 text-right">{Number(row.governance || 0).toFixed(2)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!sortedLeaderboard.length && <div className="p-3 text-xs text-terminal-muted">{leaderboardQuery.isLoading ? "Loading leaderboard..." : "No leaderboard rows."}</div>}
-        </div>
-      </TerminalPanel>
-    </div>
-  );
+          <p className="col-span-full text-terminal-muted">0.25 means 25%. Saved constraints are not a guarantee of feasible weights or model correctness.</p>
+        </fieldset>
+        <button className={labControl} disabled={create.saving}>{create.saving ? "Saving definition…" : "Create Portfolio"}</button>
+        {create.status && <p ref={create.feedbackRef} tabIndex={-1} role={create.status.failed ? "alert" : "status"} className={create.status.failed ? "text-terminal-neg" : "text-terminal-text"}>{create.status.message}</p>}
+        {create.status?.id && <Link className={`${labControl} inline-flex items-center`} to={`/equity/portfolio/lab/portfolios/${encodeURIComponent(create.status.id)}`}>Open created definition</Link>}
+      </form>
+    </details>
+    <section aria-label="Portfolio Lab leaderboard" className={labPanel}>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base">Portfolio Leaderboard</h2><button className={labControl} disabled={leaderboard.isFetching} onClick={() => void leaderboard.refetch()}>{leaderboard.isFetching ? "Refreshing leaderboard…" : "Refresh leaderboard"}</button></div>
+      <div className="flex min-w-0 flex-wrap items-end gap-3"><label className="min-w-0 space-y-1"><span className="block">Leaderboard request market</span><select className={`${labControl} block`} value={boardMarket} onChange={event => setBoardMarket(event.target.value as "US" | "India")}><option>US</option><option>India</option></select></label><label className="min-w-0 space-y-1"><span className="block">Sort returned rows by</span><select className={`${labControl} block w-full`} value={sortKey} onChange={event => setSortKey(event.target.value)}>{metrics.map(metric => <option key={metric.key} value={metric.key}>{metric.label} · {metric.direction === 1 ? "ascending" : "descending"}</option>)}</select></label></div>
+      <p className="text-terminal-muted">Requested market: {boardMarket}. Local sort covers returned rows only; the service defaults to at most 50 preselected runs. Recency is a reported date. Service state is inferred from run status, not independent governance approval.</p>
+      {leaderboard.isPending ? <p role="status">Loading leaderboard…</p> : leaderboard.isError ? <p role="alert" className="text-terminal-neg">Leaderboard retrieval failed or returned unreadable rows. Refresh to retry; no previous scores are shown.</p> : !leaders.length ? <p role="status">No leaderboard rows returned for this request market.</p> : <div role="region" aria-label="Portfolio leaderboard records" tabIndex={0} className="min-w-0 overflow-auto rounded border border-terminal-border">
+        <table className="w-full text-left text-sm"><caption className="sr-only">Returned portfolio run scores</caption><thead><tr>{["Run", "Portfolio definition", "Reported market", ...metrics.map(metric => metric.label)].map(label => <th key={label} scope="col" className="whitespace-nowrap px-3 py-3 font-medium">{label}</th>)}</tr></thead><tbody>{leaders.map((row, index) => <tr key={index} className="border-t border-terminal-border">
+          <td className="min-w-[14rem] px-3 py-3 align-top">{typeof row.run_id === "string" && row.run_id.trim() ? <Link className="text-terminal-accent underline" to={`/equity/portfolio/lab/runs/${encodeURIComponent(row.run_id)}`}>{row.run_id}</Link> : "Not supplied"}</td>
+          <td className="min-w-[20rem] whitespace-pre-wrap px-3 py-3 align-top">{labText(row.name || row.portfolio_id)}</td><td className="min-w-[10rem] px-3 py-3 align-top">{labText(row.market)}</td>
+          {metrics.map(metric => <td key={metric.key} className={`px-3 py-3 align-top ${metric.text ? "min-w-[12rem] whitespace-pre-wrap" : "whitespace-nowrap text-right tabular-nums"}`}>{metric.text ? labText(row[metric.key]) : metric.percent ? labPercent(row[metric.key]) : labNumber(row[metric.key])}</td>)}
+        </tr>)}</tbody></table>
+      </div>}
+    </section>
+  </main>;
 }

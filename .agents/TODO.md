@@ -56,17 +56,22 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#352 are merged, including the Futures NSE/NFO-only v5 clarification.
-Current v3 slice: System Monitor and Installed Plugins. Independent measured reads,
-full operational records, missing/zero distinction and valid sample inspection
-replace tiny coupled panels. Global stops stay read-only and do not certify system
-health. Plugin action feedback, synchronous duplicate guards and fresh-state reads
-retain administrator/API contracts without running real host lifecycle actions.
-Coverage reaches 70 entries (63 non-hidden + seven hidden); 10 hidden entries still
+#331–#353 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: Portfolio Lab definitions/leaderboard and blend authoring.
+Readable saved records, labelled fraction/JSON fields, disclosed builders,
+validated retained drafts and duplicate guards preserve create contracts. Post-save
+refresh cancels older reads; independent failures hide stale registries/scores.
+Recency and service state use actual date/string fields without approval claims.
+Coverage reaches 72 entries (63 non-hidden + nine hidden); eight hidden entries still
 need dedicated review. Classification remains 17 hidden entries. Optional Mosaic
-and broader acceptance remain; no release prep. Eight installation-wide lab entries,
-OMS simulator and Cockpit remain separate. See
-`docs/design/v3/INSTALLATION_OPS_REVIEW.md`. Ops v5 must verify measured coverage,
+and broader acceptance remain; no release prep. Portfolio Lab detail/report, four
+Model Lab entries, OMS simulator and Cockpit remain separate. See
+`docs/design/v3/PORTFOLIO_LAB_AUTHORING_REVIEW.md`. Lab ownership remains installation-
+wide and hidden. v5 must verify parameter/constraint feasibility, blend execution
+semantics, candidate-window/market ranking, server zero-score normalization and
+status-derived governance, plus provider/currency/benchmark provenance and legacy
+EU/CRYPTO→NASDAQ mapping. No engine/model or owner-isolation work is included.
+Ops v5 must verify measured coverage,
 clocks/latency, bar expectations and health thresholds; plugin runtime permissions,
 reload/failure recovery and API helper malformed-envelope normalization still need
 functional/host acceptance. UI fixtures do not load trusted Python code.
