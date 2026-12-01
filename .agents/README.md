@@ -1,5 +1,30 @@
 # External-agent project context
 
+#351 is merged. Current v3 slice: hidden standalone Trade tape (`/equity/tape`).
+Retain the already reviewed shared TimeAndSales component unchanged; this page
+opts into readable labels/controls and keeps its virtual buffer/filter/follow/
+summary behavior. Explicit symbol Load updates the existing workspace ticker;
+scoped quote/history queries replace global stock.load and stale global quotes.
+No historical close substitutes for a missing quote and no absolute change is
+inferred. Historical context keeps the last 60 returned 5m/1mo rows, with full
+UTC inspection, genuine plot height and qualified currency/time/source metadata.
+Failed/mismatched context hides prior results; fallback is withheld and stale
+cache qualified. Tape and context reads remain independent. Coverage reaches 68
+render entries (63 non-hidden + five hidden); all 17 remain classified hidden,
+with 12 awaiting dedicated review. Labs and admin/simulator/Cockpit surfaces,
+optional Mosaic and broader acceptance remain. No release prep. See
+`docs/design/v3/TAPE_REVIEW.md`. Provider routing, side/size/time normalization,
+history-adapter missing-value/provenance loss and tick precision remain v5 work.
+No shared component/API/backend/model/schema/dependency/navigation/permission
+change or live-provider/production access. User-owned dirt stays untouched.
+All 1,220 frontend tests / 184 files, production build and eleven installed-Chrome
+journeys (five Tape + six adjacent DOM) pass, including native 200% zoom. Ten
+synthetic captures accompany the review. API/surface/mock/source, documentation-
+link/JSON and whitespace guards pass; all 349 smoke tests / 74 files are
+discoverable. Broad browser runs remain CI's unchanged three shards; unrelated
+backend suites were not rerun.
+Earlier handoffs below are historical.
+
 #350 is merged. Current v3 slice: hidden Bonds & Fixed Income, with all three
 query views retained. Explicit filter Apply, readable native tables and per-view
 loading/refresh/error/empty/fallback/stale feedback replace tiny labels and silent

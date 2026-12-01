@@ -56,17 +56,22 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#350 are merged, including the Futures NSE/NFO-only v5 clarification.
-Current v3 slice: Bonds compatibility presentation with all three query views,
-readable native tables, applied filters, independently scoped read states and
-disclosed spread plot/context. Source rows establish neither fixed 30/90-day
-coverage nor verified pricing/units. Bounded authenticated client reads retain
-the endpoint contracts. All three production services remain empty/degraded.
-Coverage reaches 67 entries (63 non-hidden + four hidden); 13 hidden entries still
+#331–#351 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: standalone Trade tape presentation, retaining the already
+reviewed shared virtual tape unchanged. Scoped symbol/quote/history reads replace
+global stock.load and stale global quote reuse. Readable controls, exact UTC close
+inspection and independent availability feedback avoid fabricated quote/change or
+live microstructure claims. Polling/buffer/filter/follow contracts stay unchanged.
+Coverage reaches 68 entries (63 non-hidden + five hidden); 12 hidden entries still
 need dedicated review. Classification remains 17 hidden entries. Optional Mosaic
-and broader acceptance remain; no release prep. Tape, installation-
+and broader acceptance remain; no release prep. Installation-
 wide labs and admin/simulator/Cockpit surfaces remain separate. See
-`docs/design/v3/BONDS_REVIEW.md`. Bonds v5 must define currency/price basis,
+`docs/design/v3/TAPE_REVIEW.md`. Tape v5 must verify adapter routing/coverage,
+side inference before timestamp sorting, 2-decimal price/value rounding,
+integer/minimum-one quantity coercion and fallback-to-now timestamps. History
+adapter Number(null) normalization and discarded availability/warning metadata
+can obscure source gaps before this page receives them; audit centrally in v5.
+Bonds v5 must define currency/price basis,
 yield conventions, spread units/benchmark/universe, source dates, rating agency
 and non-India filter taxonomy before functional acceptance. No provider was added.
 Insider v5 follow-up must validate filing

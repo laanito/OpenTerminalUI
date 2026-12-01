@@ -671,20 +671,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": "No production recent-trades adapter is wired for the standalone tape.",
-      "source_hints": [
-        {
-          "line": 52,
-          "text": "<div className=\"text-[11px] uppercase tracking-[0.22em] text-terminal-muted\">Tape Reader</div>"
-        },
-        {
-          "line": 70,
-          "text": "<div className=\"text-[10px] uppercase tracking-[0.18em] text-terminal-muted\">Last</div>"
-        },
-        {
-          "line": 74,
-          "text": "<div className=\"text-[10px] uppercase tracking-[0.18em] text-terminal-muted\">Change</div>"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/equity/launchpad",
