@@ -1141,7 +1141,12 @@ coverage. Twelve hidden entries, optional Mosaic and broader acceptance remain. 
 [installation operations review](../design/v3/INSTALLATION_OPS_REVIEW.md) adds
 System Monitor and Installed Plugins (70 reviewed entries total). Global stops
 remain read-only and plugin lifecycle gates stay administrator-only. Ten hidden
-entries, optional Mosaic and broader acceptance remain; no route is promoted.
+entries, optional Mosaic and broader acceptance remain; no route is promoted. The
+[Portfolio Lab authoring review](../design/v3/PORTFOLIO_LAB_AUTHORING_REVIEW.md) adds
+two pages (72 reviewed entries total): definitions/leaderboard and blend authoring.
+The ownership notice and hidden classification remain. Eight hidden entries,
+optional Mosaic and broader acceptance remain; execution/report analytics are
+separate reviews.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2066,6 +2071,13 @@ isn't worth keeping). Pull into a milestone as data sources are chosen.
 - **ETF screener & fund flows** (`/api/etf/screener`, `/api/etf/flows`) — need an
   ETF data provider. (ETF **holdings**/**overlap** already use real Yahoo
   `topHoldings`; they degrade only when Yahoo returns nothing.)
+- **Installation-wide lab authoring** — ownership isolation remains a prerequisite
+  for wider exposure. v5 must verify parameter/constraint feasibility and blend
+  execution semantics, candidate-window/market ranking and zero-score normalization,
+  status-derived service governance, and provider/currency/benchmark provenance.
+  The existing form maps EU/CRYPTO to NASDAQ and the leaderboard uses US/India;
+  readable scope labels do not establish wider market support. v3 authoring fixes
+  form/read-state handling, not the lab engines or ownership model.
 - **Installation operations** (`/api/ops/*`, `/api/plugins*`) — v3 improves the
   hidden monitor and local administrator presentation; v5 still needs measured
   feed coverage/clock/latency/bar-expectation and health-threshold verification,

@@ -340,16 +340,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": "Definitions, blends, and runs are installation-wide rather than owner-scoped.",
-      "source_hints": [
-        {
-          "line": 139,
-          "text": "<span className=\"rounded border border-terminal-border bg-terminal-bg px-2 py-0.5 text-[11px] text-terminal-muted\">"
-        },
-        {
-          "line": 242,
-          "text": "<table className=\"min-w-full text-[11px]\">"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/equity/portfolio/lab/portfolios/:id",
@@ -385,12 +376,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": "Definitions, blends, and runs are installation-wide rather than owner-scoped.",
-      "source_hints": [
-        {
-          "line": 112,
-          "text": "<textarea className=\"mt-2 h-14 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 font-mono text-[11px]\" value={row.params_json} onChange={(e) => {"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/equity/mutual-funds",

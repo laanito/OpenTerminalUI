@@ -28,10 +28,10 @@ Direct entry-file hints identify small text, truncation, fixed widths or dense g
 | `/equity/factors` | [FactorDashboardPage](../../../frontend/src/pages/FactorDashboard.tsx) | Other direct | 0 |
 | `/equity/intelligence-timeline` | [IntelligenceTimelinePage](../../../frontend/src/pages/IntelligenceTimelinePage.tsx) | Other direct | 0 |
 | `/equity/portfolio` | [PortfolioPage](../../../frontend/src/pages/Portfolio.tsx) | supported | 11 |
-| `/equity/portfolio/lab` | [PortfolioLabPage](../../../frontend/src/pages/PortfolioLab.tsx) | Hidden compatibility | 2 |
+| `/equity/portfolio/lab` | [PortfolioLabPage](../../../frontend/src/pages/PortfolioLab.tsx) | Hidden compatibility | 0 |
 | `/equity/portfolio/lab/portfolios/:id` | [PortfolioLabDetailPage](../../../frontend/src/pages/PortfolioLabDetail.tsx) | Hidden compatibility | 0 |
 | `/equity/portfolio/lab/runs/:runId` | [PortfolioLabRunReportPage](../../../frontend/src/pages/PortfolioLabRunReport.tsx) | Hidden compatibility | 2 |
-| `/equity/portfolio/lab/blends` | [PortfolioLabBlendsPage](../../../frontend/src/pages/PortfolioLabBlends.tsx) | Hidden compatibility | 1 |
+| `/equity/portfolio/lab/blends` | [PortfolioLabBlendsPage](../../../frontend/src/pages/PortfolioLabBlends.tsx) | Hidden compatibility | 0 |
 | `/equity/mutual-funds` | [MutualFundsPage](../../../frontend/src/pages/MutualFunds.tsx) | Other direct | 0 |
 | `/equity/bonds` | [BondsPage](../../../frontend/src/pages/equity/bonds/Bonds.tsx) | Hidden compatibility | 0 |
 | `/equity/watchlist` | [WatchlistPage](../../../frontend/src/pages/Watchlist.tsx) | supported | 0 |

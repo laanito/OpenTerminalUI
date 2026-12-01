@@ -98,7 +98,11 @@ acceptance remain; no route is promoted. The
 [installation operations review](INSTALLATION_OPS_REVIEW.md) adds System Monitor
 and Installed Plugins (70 reviewed entries total), preserving read-only stop
 controls and backend administrator restrictions. Ten hidden entries, optional
-Mosaic and broader acceptance remain; all classifications stay unchanged.
+Mosaic and broader acceptance remain; all classifications stay unchanged. The
+[Portfolio Lab authoring review](PORTFOLIO_LAB_AUTHORING_REVIEW.md) adds its
+definitions/leaderboard and blend-authoring pages (72 reviewed entries total),
+retaining the installation-wide notice. Eight hidden entries, optional Mosaic
+and broader acceptance remain; detail/report analytics are separate reviews.
 Initial probes and source hints do not replace the
 populated, keyboard/zoom and maintainer checks below. Hidden compatibility and
 configuration classifications remain unchanged; no new features are added.

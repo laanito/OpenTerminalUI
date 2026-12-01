@@ -9,6 +9,8 @@ import { PortfolioLabDetailPage } from "../pages/PortfolioLabDetail";
 import { PortfolioLabRunReportPage } from "../pages/PortfolioLabRunReport";
 import { PortfolioLabBlendsPage } from "../pages/PortfolioLabBlends";
 
+vi.mock("../api/base", () => ({ api: { get: vi.fn(async () => ({ data: { items: [] } })) } }));
+
 vi.mock("../api/portfolioLab", () => ({
   createPortfolioDefinition: vi.fn(async () => ({ id: "pf_1" })),
   listPortfolioDefinitions: vi.fn(async () => ([{
