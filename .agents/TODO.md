@@ -56,17 +56,20 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#349 are merged, including the Futures NSE/NFO-only v5 clarification.
-Current v3 slice: Insider Activity compatibility presentation with retained
-DenseTable sorting/CSV/column tools, all four query views, explicit filter Apply,
-full native record inspection and readable cluster disclosure. Currency-less,
-capped responses do not establish dollar totals or a comparable value chart.
-Independent failed/empty/fallback/stale states do not add filing ingestion.
-Coverage reaches 66 entries (63 non-hidden + three hidden); 14 hidden entries still
+#331–#350 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: Bonds compatibility presentation with all three query views,
+readable native tables, applied filters, independently scoped read states and
+disclosed spread plot/context. Source rows establish neither fixed 30/90-day
+coverage nor verified pricing/units. Bounded authenticated client reads retain
+the endpoint contracts. All three production services remain empty/degraded.
+Coverage reaches 67 entries (63 non-hidden + four hidden); 13 hidden entries still
 need dedicated review. Classification remains 17 hidden entries. Optional Mosaic
-and broader acceptance remain; no release prep. Bonds, Tape, installation-
+and broader acceptance remain; no release prep. Tape, installation-
 wide labs and admin/simulator/Cockpit surfaces remain separate. See
-`docs/design/v3/INSIDER_REVIEW.md`. Insider v5 follow-up must validate filing
+`docs/design/v3/BONDS_REVIEW.md`. Bonds v5 must define currency/price basis,
+yield conventions, spread units/benchmark/universe, source dates, rating agency
+and non-India filter taxonomy before functional acceptance. No provider was added.
+Insider v5 follow-up must validate filing
 provenance/deduplication/corrections and currency-aware aggregation/ranking;
 legacy totals currently omit currency and the UI cannot recover that metadata.
 Pricing/model verification

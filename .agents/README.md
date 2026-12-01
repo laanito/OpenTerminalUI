@@ -1,5 +1,27 @@
 # External-agent project context
 
+#350 is merged. Current v3 slice: hidden Bonds & Fixed Income, with all three
+query views retained. Explicit filter Apply, readable native tables and per-view
+loading/refresh/error/empty/fallback/stale feedback replace tiny labels and silent
+failures. The bounded authenticated API client replaces raw axios; endpoint
+contracts and authority stay unchanged. Chronological spread context and an
+optional plot describe returned observations, not invented 30/90-day coverage.
+Missing numeric values stay distinct from zero; rating actions are not inferred.
+All three production services still return empty/degraded data. Currency, price/
+yield basis, unit provenance, agencies/universe and feed work remain for v5.
+Coverage reaches 67 render entries (63 non-hidden + four hidden); all 17 remain
+classified hidden, with 13 awaiting dedicated review. Tape, labs and admin/
+simulator/Cockpit surfaces, optional Mosaic and broader acceptance remain.
+No release prep. See `docs/design/v3/BONDS_REVIEW.md`. No backend/provider/model/
+schema/dependency/navigation/permission changes or live-provider/production access.
+User-owned dirt stays untouched.
+All 1,210 frontend tests / 183 files, production build and five installed-Chrome
+journeys pass, including native 200% zoom. Thirteen synthetic captures accompany
+the review. API/surface/mock/source, documentation-link/JSON and whitespace
+guards pass; all 344 smoke tests / 73 files are discoverable. Broad browser runs
+remain in CI's unchanged three shards; unrelated backend suites were not rerun.
+Earlier handoffs below are historical.
+
 #349 is merged. Current v3 slice: hidden Insider Activity, preserving all four
 query views and existing DenseTable identities/tools. Readable native values,
 explicit applied filters, inclusive local date bounds, complete record inspection

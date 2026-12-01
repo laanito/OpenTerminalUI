@@ -17,6 +17,11 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Bonds compatibility readability** — retain screener, spread and rating views
+  with applied filters, full issuer names, native values and independently scoped
+  loading/failure/coverage feedback. Use bounded authenticated reads, show spread
+  context for returned observations and disclose the plot without inventing time
+  windows or rating actions. The page stays hidden; no live feed is added.
 - **Insider Activity compatibility readability** — retain four query views and
   table tools with labelled applied filters, full record inspection and readable
   cluster lists. Separate unavailable/failed/stale results and missing/zero native

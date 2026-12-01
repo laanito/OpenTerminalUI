@@ -1129,7 +1129,11 @@ still has no live screener feed; no provider work or navigation promotion is add
 third hidden page (66 reviewed entries total), retaining readable query/inspection
 workflows without inferring currency or whole-market totals. Fourteen hidden
 entries, optional Mosaic and broader acceptance remain. Filing ingestion stays
-unwired; classifications are unchanged.
+unwired; classifications are unchanged. The
+[Bonds compatibility review](../design/v3/BONDS_REVIEW.md) adds the fourth hidden
+page (67 reviewed entries total), with readable records, explicit filters and
+qualified spread context. Thirteen hidden entries, optional Mosaic and broader
+acceptance remain. All three bond services still lack a live source.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2026,7 +2030,11 @@ isn't worth keeping). Pull into a milestone as data sources are chosen.
 - **Bonds & fixed income** (`/api/bonds/*` — screener, credit spreads, ratings
   migration) — no live provider. Needs a fixed-income feed (e.g. FRED for
   rates/spreads, a bond reference-data provider for the screener/ratings). Until
-  then the Bonds page is empty + degraded.
+  then the Bonds page is empty + degraded. v5 must establish currency/price
+  basis, yield conventions, spread units/benchmark/universe, source observation
+  dates and rating agency/correction provenance. Review the inherited India-first
+  rating/issuer-type filters when choosing US/EU coverage; frontend validation
+  and readable plots do not verify those provider/model assumptions.
 - **Hotlists / movers** (`/api/hotlists`) — needs a market screener feed exposing
   the fields a basic quote lacks: volume, avg volume, 52-week high/low, prior
   close/open (for gainers/losers/most-active/52w/gap/unusual-volume). `QuoteResponse`
