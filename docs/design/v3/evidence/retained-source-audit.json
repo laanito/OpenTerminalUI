@@ -408,32 +408,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": "Bond screening, spreads, and migrations have no live provider.",
-      "source_hints": [
-        {
-          "line": 100,
-          "text": "<label className=\"text-[10px] uppercase text-terminal-muted\">Rating</label>"
-        },
-        {
-          "line": 114,
-          "text": "<label className=\"text-[10px] uppercase text-terminal-muted\">Type</label>"
-        },
-        {
-          "line": 132,
-          "text": "<tr className=\"border-b border-terminal-border text-left text-[10px] uppercase text-terminal-muted\">"
-        },
-        {
-          "line": 151,
-          "text": "<span className={`rounded px-1 py-0.5 text-[9px] font-bold ${b.rating === \"AAA\" || b.rating === \"SOV\" ? \"bg-green-900/30 text-green-400\" : \"bg-yellow-900/30 text-yellow-400\"}`}>"
-        },
-        {
-          "line": 209,
-          "text": "<div className=\"flex justify-between text-[8px] text-terminal-muted\">"
-        },
-        {
-          "line": 223,
-          "text": "<tr className=\"border-b border-terminal-border text-left text-[10px] uppercase text-terminal-muted\">"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/equity/watchlist",

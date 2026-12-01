@@ -33,7 +33,7 @@ Direct entry-file hints identify small text, truncation, fixed widths or dense g
 | `/equity/portfolio/lab/runs/:runId` | [PortfolioLabRunReportPage](../../../frontend/src/pages/PortfolioLabRunReport.tsx) | Hidden compatibility | 2 |
 | `/equity/portfolio/lab/blends` | [PortfolioLabBlendsPage](../../../frontend/src/pages/PortfolioLabBlends.tsx) | Hidden compatibility | 1 |
 | `/equity/mutual-funds` | [MutualFundsPage](../../../frontend/src/pages/MutualFunds.tsx) | Other direct | 0 |
-| `/equity/bonds` | [BondsPage](../../../frontend/src/pages/equity/bonds/Bonds.tsx) | Hidden compatibility | 6 |
+| `/equity/bonds` | [BondsPage](../../../frontend/src/pages/equity/bonds/Bonds.tsx) | Hidden compatibility | 0 |
 | `/equity/watchlist` | [WatchlistPage](../../../frontend/src/pages/Watchlist.tsx) | supported | 0 |
 | `/equity/news` | [NewsPage](../../../frontend/src/pages/News.tsx) | supported | 0 |
 | `/equity/alerts` | [AlertsPage](../../../frontend/src/pages/Alerts.tsx) | supported | 0 |

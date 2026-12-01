@@ -106,7 +106,11 @@ optional Mosaic and broader acceptance remain; classifications stay unchanged. T
 [Insider Activity compatibility review](INSIDER_REVIEW.md) adds the third hidden
 page (66 reviewed entries total), retaining query/table workflows while qualifying
 currency and ingestion gaps. Fourteen hidden entries, optional Mosaic and broader
-acceptance remain; no route is promoted.
+acceptance remain; no route is promoted. The
+[Bonds compatibility review](BONDS_REVIEW.md) adds the fourth hidden page (67
+reviewed entries total), qualifying all three source gaps and retaining readable
+query/table/plot workflows. Thirteen hidden entries, optional Mosaic and broader
+acceptance remain; classifications stay unchanged.
 Broader populated/keyboard/zoom and maintainer acceptance
 remain open; the icon-rail pass does not cover the entire tool menu.
 See [current scope](SCOPE.md); do not propose release prep merely because
