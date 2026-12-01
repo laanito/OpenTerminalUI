@@ -1,331 +1,120 @@
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { useLocation } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createModelExperiment, listModelExperiments } from "../api/client";
 import { api } from "../api/base";
-import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { InstallationWideLabNotice } from "../components/labs/InstallationWideLabNotice";
+import { LabField, labControl, labDate, labFinite, labNumber, labPanel, labPercent, labText, refreshLabRegistry, useLabCreate } from "../components/labs/LabAuthoring";
 import { useSettingsStore } from "../store/settingsStore";
 import { benchmarkForMarket, DEFAULT_EQUITY_MARKET, equityRegionForMarket } from "../types/markets";
 
-const DEFAULT_JSON = '{"tickers":["AAPL"]}';
-const DEFAULT_PARAMS = '{"short_window":20,"long_window":50}';
-type LeaderboardSortKey = "sharpe" | "cagr" | "max_drawdown" | "turnover" | "stability" | "recency" | "governance";
-type LeaderboardRow = {
-  run_id?: string;
-  experiment_id?: string;
-  name?: string;
-  model_key?: string;
-  market?: string;
-  sharpe?: number;
-  cagr?: number;
-  max_drawdown?: number;
-  turnover?: number;
-  stability?: number;
-  recency?: number;
-  governance?: number;
-};
-
-function metric(row: LeaderboardRow, key: LeaderboardSortKey): number {
-  return Number(row[key] ?? 0);
+type LeaderRow = Record<string, unknown>;
+const metrics = [
+  { key: "sharpe", label: "Sharpe", direction: -1 }, { key: "cagr", label: "CAGR · %", direction: -1, percent: true },
+  { key: "max_drawdown", label: "Maximum drawdown · %", direction: 1, percent: true }, { key: "turnover", label: "Turnover", direction: 1 },
+  { key: "stability", label: "Stability", direction: -1 }, { key: "recency", label: "Run recency · reported", direction: -1, text: true },
+  { key: "governance_state", label: "Service state", direction: 1, text: true },
+];
+function jsonObject(text: string, label: string): Record<string, unknown> {
+  let value: unknown;
+  try { value = JSON.parse(text, (_key, item) => { if (typeof item === "number" && !Number.isFinite(item)) throw new Error("Non-finite number"); return item; }); } catch { throw new Error(`${label} must contain valid JSON.`); }
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`${label} must be a JSON object, not an array or scalar.`);
+  return value as Record<string, unknown>;
 }
-
-function pct(value: unknown): string {
-  const n = Number(value);
-  return Number.isFinite(n) ? `${(n * 100).toFixed(2)}%` : "-";
-}
-
 export function ModelLabPage() {
-  const location = useLocation();
-  const queryClient = useQueryClient();
-  const selectedMarket = useSettingsStore((state) => state.selectedMarket);
-  const [tag, setTag] = useState("");
-  const [model, setModel] = useState("");
-  const [leaderboardMarket, setLeaderboardMarket] = useState<"US" | "India">(
-    equityRegionForMarket(selectedMarket) === "IN" ? "India" : "US",
-  );
-  const [leaderboardSort, setLeaderboardSort] = useState<LeaderboardSortKey>("sharpe");
-
-  const [name, setName] = useState("SMA Baseline");
-  const [description, setDescription] = useState("Baseline trend model");
-  const [tags, setTags] = useState("baseline,trend");
-  const [modelKey, setModelKey] = useState("sma_crossover");
-  const [benchmark, setBenchmark] = useState<string>(() => benchmarkForMarket(selectedMarket));
-  const [startDate, setStartDate] = useState("2025-01-01");
-  const [endDate, setEndDate] = useState("2025-12-31");
-  const [universeJson, setUniverseJson] = useState(DEFAULT_JSON);
-  const [paramsJson, setParamsJson] = useState(DEFAULT_PARAMS);
-  const [costJson, setCostJson] = useState('{"commission_bps":1,"slippage_bps":2,"initial_cash":100000}');
-  const [error, setError] = useState<string | null>(null);
-
+  const client = useQueryClient(), selectedMarket = useSettingsStore(state => state.selectedMarket);
+  const [tag, setTag] = useState(""), [model, setModel] = useState("");
+  const [boardMarket, setBoardMarket] = useState<"US" | "India">(equityRegionForMarket(selectedMarket) === "IN" ? "India" : "US");
+  const [sortKey, setSortKey] = useState("sharpe");
+  const [draft, setDraft] = useState({ name: "SMA Baseline", description: "Baseline trend model", tags: "baseline,trend", modelKey: "sma_crossover", benchmark: benchmarkForMarket(selectedMarket) as string, start: "2025-01-01", end: "2025-12-31", universe: '{"tickers":["AAPL"]}', params: '{"short_window":20,"long_window":50}', cost: '{"commission_bps":1,"slippage_bps":2,"initial_cash":100000}' });
+  const definitionMarket = ["NSE", "BSE", "NYSE", "NASDAQ"].includes(selectedMarket) ? selectedMarket : DEFAULT_EQUITY_MARKET;
   useEffect(() => {
-    setLeaderboardMarket(equityRegionForMarket(selectedMarket) === "IN" ? "India" : "US");
-    setBenchmark((current) => current === "SPY" || current === "^NSEI" ? benchmarkForMarket(selectedMarket) : current);
+    setBoardMarket(equityRegionForMarket(selectedMarket) === "IN" ? "India" : "US");
+    setDraft(current => ({ ...current, benchmark: ["SPY", "^NSEI"].includes(current.benchmark) ? benchmarkForMarket(selectedMarket) : current.benchmark }));
   }, [selectedMarket]);
-
-  const experimentsQuery = useQuery({
-    queryKey: ["model-lab", "experiments", tag, model],
-    queryFn: () => listModelExperiments({ tag: tag || undefined, model: model || undefined }),
-  });
-  const leaderboardQuery = useQuery({
-    queryKey: ["model-lab", "leaderboard", leaderboardMarket],
-    queryFn: async () => {
-      const { data } = await api.get<{ items?: LeaderboardRow[]; rows?: LeaderboardRow[] } | LeaderboardRow[]>("/model-lab/leaderboard", {
-        params: { market: leaderboardMarket },
-      });
-      if (Array.isArray(data)) return data;
-      return data.items || data.rows || [];
-    },
-  });
-
-  const createMutation = useMutation({
-    mutationFn: createModelExperiment,
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["model-lab", "experiments"] });
-      setError(null);
-    },
-    onError: (err) => setError(err instanceof Error ? err.message : "Failed to create experiment"),
-  });
-
-  const tagList = useMemo(() => tags.split(",").map((item) => item.trim()).filter(Boolean), [tags]);
-  const allExperiments = experimentsQuery.data || [];
-  const availableTags = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          allExperiments
-            .flatMap((item) => item.tags || [])
-            .map((entry) => String(entry || "").trim())
-            .filter(Boolean),
-        ),
-      ).sort((a, b) => a.localeCompare(b)),
-    [allExperiments],
-  );
-  const availableModels = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          allExperiments
-            .map((item) => String(item.model_key || "").trim())
-            .filter(Boolean),
-        ),
-      ).sort((a, b) => a.localeCompare(b)),
-    [allExperiments],
-  );
-  const sortedLeaderboard = useMemo(() => {
-    const direction = leaderboardSort === "max_drawdown" || leaderboardSort === "turnover" ? 1 : -1;
-    return [...(leaderboardQuery.data || [])].sort((a, b) => direction * (metric(a, leaderboardSort) - metric(b, leaderboardSort)));
-  }, [leaderboardQuery.data, leaderboardSort]);
-
-  const onCreate = (event: FormEvent) => {
-    event.preventDefault();
-    try {
-      const parsedUniverse = JSON.parse(universeJson) as Record<string, unknown>;
-      const parsedParams = JSON.parse(paramsJson) as Record<string, unknown>;
-      const parsedCost = JSON.parse(costJson) as Record<string, unknown>;
-      createMutation.mutate({
-        name,
-        description,
-        tags: tagList,
-        model_key: modelKey,
-        benchmark_symbol: benchmark || undefined,
-        start_date: startDate,
-        end_date: endDate,
-        universe_json: {
-          market: selectedMarket === "NSE" || selectedMarket === "BSE" || selectedMarket === "NYSE" || selectedMarket === "NASDAQ"
-            ? selectedMarket
-            : DEFAULT_EQUITY_MARKET,
-          ...parsedUniverse,
-        },
-        params_json: parsedParams,
-        cost_model_json: parsedCost,
-      });
-    } catch {
-      setError("Invalid JSON in params/universe/cost fields");
-    }
+  const registry = useQuery({ queryKey: ["model-lab", "experiments", tag, model], queryFn: async () => {
+    const rows = await listModelExperiments({ tag: tag || undefined, model: model || undefined });
+    if (!Array.isArray(rows) || rows.some(row => !row || typeof row.id !== "string" || !row.id.trim())) throw new Error("Unreadable registry");
+    return rows;
+  }, retry: false });
+  const leaderboard = useQuery({ queryKey: ["model-lab", "leaderboard", boardMarket], queryFn: async () => {
+    const { data } = await api.get("/model-lab/leaderboard", { params: { market: boardMarket } });
+    const rows = Array.isArray(data) ? data : data?.items ?? data?.rows;
+    if (!Array.isArray(rows) || rows.some(row => !row || typeof row !== "object" || Array.isArray(row))) throw new Error("Unreadable leaderboard");
+    return rows as LeaderRow[];
+  }, retry: false });
+  const create = useLabCreate(createModelExperiment, () => refreshLabRegistry(client, ["model-lab", "experiments"]));
+  const list = registry.isError ? [] : registry.data ?? [];
+  const availableTags = [...new Set(list.flatMap(row => Array.isArray(row.tags) ? row.tags.filter((item): item is string => typeof item === "string" && Boolean(item.trim())) : []))].sort();
+  const availableModels = [...new Set(list.map(row => row.model_key).filter(value => typeof value === "string" && Boolean(value.trim())))].sort();
+  const sort = metrics.find(item => item.key === sortKey)!;
+  const sortValue = (row: LeaderRow): number | string | null => {
+    if (sort.key === "recency") { const value = typeof row.recency === "string" ? Date.parse(row.recency) : NaN; return Number.isFinite(value) ? value : null; }
+    if (sort.text) return typeof row[sort.key] === "string" && String(row[sort.key]).trim() ? String(row[sort.key]) : null;
+    return labFinite(row[sort.key]) ? row[sort.key] as number : null;
   };
-
-  return (
-    <div className="space-y-3 p-3">
-      <InstallationWideLabNotice name="Model Lab" />
-      <TerminalPanel title="Research Suites" subtitle="Backtesting + Model Lab">
-        <div className="flex flex-wrap gap-2 text-xs">
-          <Link className={`rounded border px-2 py-1 ${location.pathname.startsWith("/backtesting/model-lab") ? "border-terminal-border text-terminal-muted hover:text-terminal-text" : "border-terminal-accent bg-terminal-accent/10 text-terminal-accent"}`} to="/backtesting">
-            Backtesting Console
-          </Link>
-          <Link className={`rounded border px-2 py-1 ${location.pathname.startsWith("/backtesting/model-lab") ? "border-terminal-accent bg-terminal-accent/10 text-terminal-accent" : "border-terminal-border text-terminal-muted hover:text-terminal-text"}`} to="/backtesting/model-lab">
-            Open Model Lab
-          </Link>
-        </div>
-      </TerminalPanel>
-
-      <TerminalPanel title="Model Lab" subtitle="Experiment registry and builder">
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-5">
-          <label className="text-xs">Tag
-            <input
-              className="mt-1 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1"
-              value={tag}
-              onChange={(e) => setTag(e.target.value)}
-              list="model-lab-tag-suggestions"
-              placeholder={availableTags.length ? "Try existing tag..." : "Tag"}
-            />
-          </label>
-          <label className="text-xs">Model
-            <input
-              className="mt-1 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1"
-              value={model}
-              onChange={(e) => setModel(e.target.value)}
-              list="model-lab-model-suggestions"
-              placeholder={availableModels.length ? "Try existing model..." : "Model"}
-            />
-          </label>
-          <div className="md:col-span-3 text-xs text-terminal-muted">
-            Filters apply to experiment list only.
-            {availableTags.length > 0 ? ` Tags: ${availableTags.slice(0, 8).join(", ")}${availableTags.length > 8 ? " ..." : ""}.` : ""}
-            {availableModels.length > 0 ? ` Models: ${availableModels.slice(0, 6).join(", ")}${availableModels.length > 6 ? " ..." : ""}.` : ""}
-          </div>
-        </div>
-        <datalist id="model-lab-tag-suggestions">
-          {availableTags.map((entry) => (
-            <option key={`tag-opt-${entry}`} value={entry} />
-          ))}
-        </datalist>
-        <datalist id="model-lab-model-suggestions">
-          {availableModels.map((entry) => (
-            <option key={`model-opt-${entry}`} value={entry} />
-          ))}
-        </datalist>
-      </TerminalPanel>
-
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-[1.2fr_1fr]">
-        <TerminalPanel title="Experiments" subtitle="Research runs and reports">
-          {experimentsQuery.isLoading && <div className="text-xs text-terminal-muted">Loading experiments...</div>}
-          {experimentsQuery.isError && <div className="text-xs text-terminal-neg">Failed to load experiments.</div>}
-          <div className="space-y-2">
-            {(experimentsQuery.data || []).map((item) => (
-              <div key={item.id} className="rounded border border-terminal-border/50 p-2 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="font-semibold text-terminal-text">{item.name}</div>
-                    <div className="text-terminal-muted">{item.model_key} | {item.start_date} {"->"} {item.end_date}</div>
-                  </div>
-                  <div className="flex gap-2">
-                    <Link className="rounded border border-terminal-accent px-2 py-1 text-terminal-accent" to={`/backtesting/model-lab/experiments/${item.id}`}>Open</Link>
-                  </div>
-                </div>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {item.tags.map((row) => <span key={`${item.id}-${row}`} className="rounded border border-terminal-border px-1 py-0.5 text-[10px]">{row}</span>)}
-                </div>
-              </div>
-            ))}
-            {!experimentsQuery.data?.length && !experimentsQuery.isLoading && (
-              <div className="rounded border border-terminal-border/40 p-3 text-xs text-terminal-muted">No experiments yet.</div>
-            )}
-          </div>
-        </TerminalPanel>
-
-        <TerminalPanel title="New Experiment" subtitle="Model + universe + cost profile">
-          <form onSubmit={onCreate} className="space-y-2 text-xs">
-            <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" />
-            <textarea className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description" />
-            <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={modelKey} onChange={(e) => setModelKey(e.target.value)} placeholder="Model key (e.g. sma_crossover)" />
-            {availableModels.length > 0 ? (
-              <div className="flex flex-wrap gap-1 text-[10px]">
-                {availableModels.slice(0, 8).map((entry) => (
-                  <button
-                    key={`model-suggest-${entry}`}
-                    type="button"
-                    className="rounded border border-terminal-border px-1.5 py-0.5 text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
-                    onClick={() => setModelKey(entry)}
-                  >
-                    {entry}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={benchmark} onChange={(e) => setBenchmark(e.target.value)} placeholder="Benchmark" />
-            <div className="grid grid-cols-2 gap-2">
-              <input type="date" className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-              <input type="date" className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-            </div>
-            <input className="w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="comma tags" />
-            {availableTags.length > 0 ? (
-              <div className="flex flex-wrap gap-1 text-[10px]">
-                {availableTags.slice(0, 10).map((entry) => (
-                  <button
-                    key={`tag-suggest-${entry}`}
-                    type="button"
-                    className="rounded border border-terminal-border px-1.5 py-0.5 text-terminal-muted hover:border-terminal-accent hover:text-terminal-accent"
-                    onClick={() => {
-                      const current = tags.split(",").map((item) => item.trim()).filter(Boolean);
-                      if (current.includes(entry)) return;
-                      setTags(current.length ? `${current.join(",")},${entry}` : entry);
-                    }}
-                  >
-                    {entry}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            <textarea className="h-16 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 font-mono text-[11px]" value={universeJson} onChange={(e) => setUniverseJson(e.target.value)} />
-            <textarea className="h-16 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 font-mono text-[11px]" value={paramsJson} onChange={(e) => setParamsJson(e.target.value)} />
-            <textarea className="h-16 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 font-mono text-[11px]" value={costJson} onChange={(e) => setCostJson(e.target.value)} />
-            {error && <div className="text-terminal-neg">{error}</div>}
-            <button type="submit" className="rounded border border-terminal-accent bg-terminal-accent/10 px-3 py-1 font-semibold text-terminal-accent" disabled={createMutation.isPending}>
-              {createMutation.isPending ? "Creating..." : "Create Experiment"}
-            </button>
-          </form>
-        </TerminalPanel>
-      </div>
-
-      <TerminalPanel title="Model Leaderboard" subtitle={`${leaderboardMarket} market / sortable research quality`}>
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex gap-1">
-            {(["India", "US"] as const).map((marketOpt) => (
-              <button key={marketOpt} type="button" className={`rounded border px-2 py-1 ${leaderboardMarket === marketOpt ? "border-terminal-accent bg-terminal-accent/10 text-terminal-accent" : "border-terminal-border text-terminal-muted"}`} onClick={() => setLeaderboardMarket(marketOpt)}>
-                {marketOpt}
-              </button>
-            ))}
-          </div>
-          <select className="rounded border border-terminal-border bg-terminal-bg px-2 py-1" value={leaderboardSort} onChange={(event) => setLeaderboardSort(event.target.value as LeaderboardSortKey)}>
-            <option value="sharpe">Sharpe</option>
-            <option value="cagr">CAGR</option>
-            <option value="max_drawdown">Max drawdown</option>
-            <option value="turnover">Turnover</option>
-            <option value="stability">Stability</option>
-            <option value="recency">Recency</option>
-            <option value="governance">Governance</option>
-          </select>
-        </div>
-        <div className="overflow-auto">
-          <table className="min-w-full text-[11px]">
-            <thead>
-              <tr className="border-b border-terminal-border/50 text-terminal-muted">
-                {["Run", "Model", "Market", "Sharpe", "CAGR", "MaxDD", "Turnover", "Stability", "Recency", "Governance"].map((header) => <th key={header} className="px-2 py-1 text-left">{header}</th>)}
-              </tr>
-            </thead>
-            <tbody>
-              {sortedLeaderboard.map((row, index) => (
-                <tr key={`${row.run_id || row.experiment_id || row.name}-${index}`} className="border-b border-terminal-border/30">
-                  <td className="px-2 py-1">{row.run_id ? <Link className="text-terminal-accent" to={`/backtesting/model-lab/runs/${row.run_id}`}>{row.run_id}</Link> : "-"}</td>
-                  <td className="px-2 py-1">{row.name || row.model_key || "-"}</td>
-                  <td className="px-2 py-1">{row.market || leaderboardMarket}</td>
-                  <td className="px-2 py-1 text-right">{Number(row.sharpe || 0).toFixed(2)}</td>
-                  <td className="px-2 py-1 text-right">{pct(row.cagr)}</td>
-                  <td className="px-2 py-1 text-right text-terminal-neg">{pct(row.max_drawdown)}</td>
-                  <td className="px-2 py-1 text-right">{Number(row.turnover || 0).toFixed(3)}</td>
-                  <td className="px-2 py-1 text-right">{Number(row.stability || 0).toFixed(2)}</td>
-                  <td className="px-2 py-1 text-right">{Number(row.recency || 0).toFixed(2)}</td>
-                  <td className="px-2 py-1 text-right">{Number(row.governance || 0).toFixed(2)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {!sortedLeaderboard.length && <div className="p-3 text-xs text-terminal-muted">{leaderboardQuery.isLoading ? "Loading leaderboard..." : "No leaderboard rows."}</div>}
-        </div>
-      </TerminalPanel>
-    </div>
-  );
+  const leaders = [...(leaderboard.isError ? [] : leaderboard.data ?? [])].sort((a, b) => {
+    const left = sortValue(a), right = sortValue(b);
+    if (left === null || right === null) return left === right ? 0 : left === null ? 1 : -1;
+    return sort.direction * (typeof left === "number" && typeof right === "number" ? left - right : String(left).localeCompare(String(right)));
+  });
+  const update = (key: keyof typeof draft, value: string) => setDraft(current => ({ ...current, [key]: value }));
+  return <main aria-label="Model Lab authoring workspace" className="min-w-0 space-y-4 p-3 text-sm [overflow-wrap:anywhere]">
+    <header className="space-y-3"><div className="flex min-w-0 flex-wrap items-start justify-between gap-3"><h1 className="text-xl font-semibold text-terminal-accent">Model Lab</h1><nav aria-label="Research suites" className="flex min-w-0 flex-wrap gap-2"><Link className={`${labControl} inline-flex items-center`} to="/backtesting">Backtesting Console</Link><Link className={`${labControl} inline-flex items-center`} aria-current="page" to="/backtesting/model-lab">Open Model Lab</Link></nav></div>
+      <div className="[&>div]:!text-sm"><InstallationWideLabNotice name="Model Lab" /></div>
+      <p className="text-terminal-muted">Save research configurations here; creating an experiment does not run a model or place a trade.</p>
+    </header>
+    <section aria-label="Saved model experiments" className={labPanel}>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base">Experiments</h2><button className={labControl} disabled={registry.isFetching} onClick={() => void registry.refetch()}>{registry.isFetching ? "Refreshing experiments…" : "Refresh experiments"}</button></div>
+      <div className="grid min-w-0 items-end gap-3 sm:grid-cols-2"><LabField label="Filter experiments by tag"><input className={`${labControl} w-full`} value={tag} onChange={event => setTag(event.target.value)} list="model-lab-tag-suggestions" /></LabField><LabField label="Filter experiments by model"><input className={`${labControl} w-full`} value={model} onChange={event => setModel(event.target.value)} list="model-lab-model-suggestions" /></LabField></div>
+      <p className="text-terminal-muted">Filters apply to experiments only. Suggestions come from the currently returned registry; they are not a complete model catalog.</p>
+      <datalist id="model-lab-tag-suggestions">{availableTags.map(value => <option key={value} value={value} />)}</datalist><datalist id="model-lab-model-suggestions">{availableModels.map(value => <option key={value} value={value} />)}</datalist>
+      {registry.isPending ? <p role="status">Loading experiments…</p> : registry.isError ? <p role="alert" className="text-terminal-neg">Experiment retrieval failed or returned unreadable rows. Refresh to retry; no previous experiments are shown.</p> : !list.length ? <p role="status">No experiments returned for these filters.</p> : <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,28rem),1fr))] gap-3">{list.map((row, index) => <article key={`${row.id}-${index}`} className="min-w-0 space-y-2 rounded border border-terminal-border p-3">
+        <div className="flex min-w-0 flex-wrap items-start justify-between gap-3"><h3 className="min-w-0 flex-1 basis-64 text-base text-terminal-accent">{labText(row.name)}</h3><Link className={`${labControl} inline-flex items-center`} to={`/backtesting/model-lab/experiments/${encodeURIComponent(row.id)}`}>Open experiment</Link></div>
+        <p>Model: {labText(row.model_key)}</p><p className="whitespace-pre-wrap text-terminal-muted">{labText(row.description)}</p>
+        <details><summary className="min-h-11 cursor-pointer py-3 text-terminal-accent">Saved experiment details · {row.id}</summary><dl className="grid min-w-0 gap-3 py-2 sm:grid-cols-2">{[["Experiment ID", row.id], ["Benchmark", row.benchmark_symbol], ["Start date", row.start_date], ["End date", row.end_date], ["Tags", Array.isArray(row.tags) ? row.tags.join(", ") : null], ["Created · reported", row.created_at]].map(([label, value]) => <div key={label!} className="min-w-0"><dt className="text-terminal-muted">{label}</dt><dd className="mt-1 whitespace-pre-wrap">{labText(value)}</dd></div>)}</dl></details>
+      </article>)}</div>}
+    </section>
+    <details className={labPanel}><summary className="min-h-11 cursor-pointer py-3 text-base text-terminal-accent">New experiment</summary>
+      <form noValidate className="space-y-3" onSubmit={event => {
+        event.preventDefault();
+        if (!draft.name.trim() || draft.name.trim().length > 160 || !draft.modelKey.trim() || draft.modelKey.trim().length > 120 || !labDate(draft.start) || !labDate(draft.end) || draft.start > draft.end) { create.invalid("Enter an experiment name (1–160 characters), model key (1–120 characters) and an ordered valid date range. Your draft is kept."); return; }
+        try {
+          const universe = jsonObject(draft.universe, "Universe JSON"), params = jsonObject(draft.params, "Parameters JSON"), cost = jsonObject(draft.cost, "Cost model JSON");
+          void create.save({ name: draft.name.trim(), description: draft.description, tags: draft.tags.split(",").map(item => item.trim()).filter(Boolean), model_key: draft.modelKey.trim(), benchmark_symbol: draft.benchmark || undefined, start_date: draft.start, end_date: draft.end, universe_json: { market: definitionMarket, ...universe }, params_json: params, cost_model_json: cost });
+        } catch (error) { create.invalid(`${error instanceof Error ? error.message : "Check the JSON fields."} Your draft is kept.`); }
+      }}>
+        <p className="text-terminal-muted">Default universe market: {definitionMarket} · workspace selector: {selectedMarket}. Universe JSON may override this default. {definitionMarket !== selectedMarket && `The legacy form maps this context to ${definitionMarket}; it does not establish support for the selected market.`}</p>
+        <fieldset disabled={create.saving} className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <LabField label="Experiment name"><input className={`${labControl} w-full`} maxLength={160} value={draft.name} onChange={event => update("name", event.target.value)} /></LabField>
+          <LabField label="Model key"><input className={`${labControl} w-full`} maxLength={120} list="model-lab-model-suggestions" value={draft.modelKey} onChange={event => update("modelKey", event.target.value)} /></LabField>
+          <LabField label="Benchmark symbol"><input className={`${labControl} w-full`} value={draft.benchmark} onChange={event => update("benchmark", event.target.value)} /></LabField>
+          <LabField label="Start date"><input className={`${labControl} w-full`} type="date" value={draft.start} onChange={event => update("start", event.target.value)} /></LabField>
+          <LabField label="End date"><input className={`${labControl} w-full`} type="date" value={draft.end} onChange={event => update("end", event.target.value)} /></LabField>
+          <LabField label="Tags · comma-separated"><input className={`${labControl} w-full`} value={draft.tags} onChange={event => update("tags", event.target.value)} /></LabField>
+          {availableTags.length > 0 && <div className="col-span-full flex min-w-0 flex-wrap items-center gap-2"><span>Append a returned tag:</span>{availableTags.map(value => <button key={value} type="button" className={`${labControl} whitespace-normal text-left [overflow-wrap:anywhere]`} onClick={() => { const current = draft.tags.split(",").map(item => item.trim()).filter(Boolean); if (!current.includes(value)) update("tags", [...current, value].join(",")); }}>{value}</button>)}</div>}
+          <div className="col-span-full"><LabField label="Description"><textarea className={`${labControl} min-h-24 w-full`} value={draft.description} onChange={event => update("description", event.target.value)} /></LabField></div>
+          <LabField label="Universe JSON"><textarea spellCheck={false} className={`${labControl} min-h-40 w-full font-mono`} value={draft.universe} onChange={event => update("universe", event.target.value)} /></LabField>
+          <LabField label="Parameters JSON"><textarea spellCheck={false} className={`${labControl} min-h-40 w-full font-mono`} value={draft.params} onChange={event => update("params", event.target.value)} /></LabField>
+          <LabField label="Cost model JSON"><textarea spellCheck={false} className={`${labControl} min-h-40 w-full font-mono`} value={draft.cost} onChange={event => update("cost", event.target.value)} /></LabField>
+          <p className="col-span-full text-terminal-muted">All three JSON fields must be objects. Model keys and parameter meanings are defined by the host; saving is not model validation. Costs use the host's schema; the default commission_bps and slippage_bps are basis points (1 bp = 0.01%).</p>
+        </fieldset>
+        <button className={labControl} disabled={create.saving}>{create.saving ? "Saving experiment…" : "Create Experiment"}</button>
+        {create.status && <p ref={create.feedbackRef} tabIndex={-1} role={create.status.failed ? "alert" : "status"} className={create.status.failed ? "text-terminal-neg" : "text-terminal-text"}>{create.status.message}</p>}
+        {create.status?.id && <Link className={`${labControl} inline-flex items-center`} to={`/backtesting/model-lab/experiments/${encodeURIComponent(create.status.id)}`}>Open created experiment</Link>}
+      </form>
+    </details>
+    <section aria-label="Model Lab leaderboard" className={labPanel}>
+      <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-base">Model Leaderboard</h2><button className={labControl} disabled={leaderboard.isFetching} onClick={() => void leaderboard.refetch()}>{leaderboard.isFetching ? "Refreshing leaderboard…" : "Refresh leaderboard"}</button></div>
+      <div className="flex min-w-0 flex-wrap items-end gap-3"><LabField label="Leaderboard request market"><select className={`${labControl} block`} value={boardMarket} onChange={event => setBoardMarket(event.target.value as "US" | "India")}><option>US</option><option>India</option></select></LabField><LabField label="Sort returned rows by"><select className={`${labControl} block w-full`} value={sortKey} onChange={event => setSortKey(event.target.value)}>{metrics.map(metric => <option key={metric.key} value={metric.key}>{metric.label} · {metric.direction === 1 ? "ascending" : "descending"}</option>)}</select></LabField></div>
+      <p className="text-terminal-muted">Requested market: {boardMarket}. Local sort covers returned rows only; the service defaults to at most 50 preselected runs. Recency is a reported date. Service state is inferred from run status, not independent governance approval.</p>
+      {leaderboard.isPending ? <p role="status">Loading leaderboard…</p> : leaderboard.isError ? <p role="alert" className="text-terminal-neg">Leaderboard retrieval failed or returned unreadable rows. Refresh to retry; no previous scores are shown.</p> : !leaders.length ? <p role="status">No leaderboard rows returned for this request market.</p> : <div role="region" aria-label="Model leaderboard records" tabIndex={0} className="min-w-0 overflow-auto rounded border border-terminal-border">
+        <table className="w-full text-left text-sm"><caption className="sr-only">Returned model run scores</caption><thead><tr>{["Run", "Experiment", "Model", "Reported market", ...metrics.map(metric => metric.label)].map(label => <th key={label} scope="col" className="whitespace-nowrap px-3 py-3 font-medium">{label}</th>)}</tr></thead><tbody>{leaders.map((row, index) => <tr key={index} className="border-t border-terminal-border">
+          <td className="min-w-[14rem] px-3 py-3 align-top">{typeof row.run_id === "string" && row.run_id.trim() ? <Link className="text-terminal-accent underline" to={`/backtesting/model-lab/runs/${encodeURIComponent(row.run_id)}`}>{row.run_id}</Link> : "Not supplied"}</td>
+          <td className="min-w-[20rem] whitespace-pre-wrap px-3 py-3 align-top">{labText(row.name || row.experiment_id)}</td><td className="min-w-[14rem] px-3 py-3 align-top">{labText(row.model_key)}</td><td className="min-w-[10rem] px-3 py-3 align-top">{labText(row.market)}</td>
+          {metrics.map(metric => <td key={metric.key} className={`px-3 py-3 align-top ${metric.text ? "min-w-[12rem] whitespace-pre-wrap" : "whitespace-nowrap text-right tabular-nums"}`}>{metric.text ? labText(row[metric.key]) : metric.percent ? labPercent(row[metric.key]) : labNumber(row[metric.key])}</td>)}
+        </tr>)}</tbody></table>
+      </div>}
+    </section>
+  </main>;
 }

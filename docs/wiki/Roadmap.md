@@ -1153,6 +1153,13 @@ non-hidden + 11 hidden). Six hidden entries remain: four Model Lab pages, OMS
 simulator and Cockpit, plus optional Mosaic and broader acceptance. Lifecycle,
 cache freshness, model/data semantics and ownership remain functionality work;
 fixture acceptance does not certify the host engine.
+The [Model Lab authoring review](../design/v3/MODEL_LAB_AUTHORING_REVIEW.md)
+adds its registry, builder and leaderboard: 75 reviewed entries (63 non-hidden +
+12 hidden). Five hidden entries remain: Model Lab detail/report/comparison, OMS
+simulator and Cockpit, plus optional Mosaic and broader acceptance. Model/plugin
+availability, first-ticker execution and market fallback, cost semantics, score
+normalization and owner isolation remain functionality work; saved JSON does not
+establish execution coverage.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
