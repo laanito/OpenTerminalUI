@@ -939,40 +939,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": "Experiments and runs are installation-wide rather than owner-scoped.",
-      "source_hints": [
-        {
-          "line": 165,
-          "text": "<div className=\"grid grid-cols-1 gap-2 md:grid-cols-5\">"
-        },
-        {
-          "line": 219,
-          "text": "{item.tags.map((row) => <span key={`${item.id}-${row}`} className=\"rounded border border-terminal-border px-1 py-0.5 text-[10px]\">{row}</span>)}"
-        },
-        {
-          "line": 235,
-          "text": "<div className=\"flex flex-wrap gap-1 text-[10px]\">"
-        },
-        {
-          "line": 255,
-          "text": "<div className=\"flex flex-wrap gap-1 text-[10px]\">"
-        },
-        {
-          "line": 272,
-          "text": "<textarea className=\"h-16 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 font-mono text-[11px]\" value={universeJson} onChange={(e) => setUniverseJson(e.targe"
-        },
-        {
-          "line": 273,
-          "text": "<textarea className=\"h-16 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 font-mono text-[11px]\" value={paramsJson} onChange={(e) => setParamsJson(e.target.va"
-        },
-        {
-          "line": 274,
-          "text": "<textarea className=\"h-16 w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 font-mono text-[11px]\" value={costJson} onChange={(e) => setCostJson(e.target.value)"
-        },
-        {
-          "line": 303,
-          "text": "<table className=\"min-w-full text-[11px]\">"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/backtesting/model-lab/experiments/:id",

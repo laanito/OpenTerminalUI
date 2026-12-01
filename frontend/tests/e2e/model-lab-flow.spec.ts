@@ -5,7 +5,7 @@ function makeJwt(payload: Record<string, unknown>): string {
   return `x.${encoded}.y`;
 }
 
-test("model lab e2e: create -> run -> report -> compare", async ({ page }) => {
+test("model lab compatibility: detail -> report -> compare", async ({ page }) => {
   const accessToken = makeJwt({
     sub: "e2e-user",
     email: "e2e@example.com",
@@ -29,12 +29,13 @@ test("model lab e2e: create -> run -> report -> compare", async ({ page }) => {
   ];
   let runStatusCalls = 0;
 
-  await page.route("**/api/**", async (route) => {
+  await page.context().routeWebSocket("**/*", socket => socket.close());
+  await page.context().route("**/api/**", async (route) => {
     const url = route.request().url();
     const pathname = new URL(url).pathname;
     const method = route.request().method();
     if (!pathname.includes("/model-lab/")) {
-      await route.continue();
+      await route.fulfill({ status: method === "GET" ? 200 : 405, json: { items: [], data: [], count: 0, alerts: [] } });
       return;
     }
 
@@ -162,11 +163,12 @@ test("model lab e2e: create -> run -> report -> compare", async ({ page }) => {
       return;
     }
 
-    await route.continue();
+    await route.fulfill({ status: method === "GET" ? 200 : 405, json: { items: [] } });
   });
 
   await page.addInitScript(
     ([at, rt]) => {
+      window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); event.stopImmediatePropagation(); }, { capture: true });
       localStorage.setItem("ot-access-token", at);
       localStorage.setItem("ot-refresh-token", rt);
     },
@@ -176,8 +178,7 @@ test("model lab e2e: create -> run -> report -> compare", async ({ page }) => {
   await page.goto("/model-lab");
   await expect(page.getByText("Model Lab", { exact: true })).toBeVisible();
 
-  // Experiment list/create can be flaky if additional background requests differ by environment.
-  // Navigate directly to the mocked detail route for deterministic flow coverage.
+  // Retained compatibility coverage; dedicated authoring tests exercise creation.
   await page.goto("/model-lab/experiments/exp_1", { waitUntil: "domcontentloaded" });
   await expect(page).toHaveURL(/\/model-lab\/experiments\//);
   await expect(page.getByText("Model Lab / Experiment")).toBeVisible();

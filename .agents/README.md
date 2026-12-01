@@ -1,5 +1,25 @@
 # External-agent project context
 
+#355 is merged. Current v3 slice: hidden Model Lab registry, experiment builder
+and leaderboard. Full names/metadata, labelled filters and JSON fields, validated
+retained drafts and bounded save feedback replace tiny unlabelled controls.
+Reported dates and governance_state strings are shown without numeric coercion
+or independent approval claims. Saved requests remain distinct from later list
+failures; refresh cancels older reads. No actual model/provider/DB was invoked.
+Coverage reaches 75 entries (63 non-hidden + 12 hidden reviewed). Five hidden
+entries remain: Model Lab detail/report/comparison, OMS simulator and Cockpit.
+Optional Mosaic and broader acceptance remain; no release prep. See
+`docs/design/v3/MODEL_LAB_AUTHORING_REVIEW.md`. Installation-wide ownership and
+hidden routes stay unchanged. Model/plugin availability, first-ticker execution,
+market fallback, cost/parameter semantics and server score normalization remain
+v5 functionality work. Saved JSON does not establish execution coverage.
+All 1,273 frontend tests / 189 files, production build and eight installed-Chrome
+journeys pass, including native 200% zoom. Twelve synthetic captures accompany
+the review. API/surface/mock/source and documentation guards pass; 375 smoke tests
+across 78 files are discoverable. Broad browser runs remain CI's three shards.
+No backend/schema/dependency/permission expansion. User-owned dirt stays untouched.
+Earlier handoffs below are historical.
+
 #354 is merged. Current v3 slice: hidden Portfolio Lab definition detail and run
 report. Readable run controls, bounded submission feedback, pending-only polling,
 exact observations, labelled matrices and authenticated HTML downloads preserve

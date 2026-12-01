@@ -110,7 +110,12 @@ and broader acceptance remain; detail/report analytics are separate reviews. The
 detail and run-report inspection (74 reviewed entries: 63 non-hidden + 11 hidden).
 Six hidden entries remain: four Model Lab pages, OMS simulator and Cockpit.
 Optional Mosaic and broader acceptance remain; routes stay hidden and ownership
-remains installation-wide.
+remains installation-wide. The
+[Model Lab authoring review](MODEL_LAB_AUTHORING_REVIEW.md) adds its registry,
+builder and leaderboard (75 reviewed entries: 63 non-hidden + 12 hidden).
+Five hidden entries remain: Model Lab detail/report/comparison, OMS simulator
+and Cockpit, plus optional Mosaic and broader acceptance. No route is promoted;
+execution/model/ownership verification remains later functionality work.
 The counts and examples below describe the original audit baseline unless stated otherwise.
 The source ledger tracks current entry files; the 39 original browser probes and
 baseline screenshots stay unchanged.

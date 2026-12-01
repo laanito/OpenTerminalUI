@@ -17,6 +17,11 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Model Lab authoring readability** — retain full experiment names and metadata,
+  labelled filters and JSON fields, validated drafts and bounded create feedback.
+  Separate save confirmation from registry retrieval failures; show reported
+  recency and service states without numeric coercion or approval claims. Routes
+  remain hidden and installation-wide; execution behavior is unchanged.
 - **Portfolio Lab report readability** — make definition details, blend selection,
   run feedback and analytics readable across narrow screens and zoom. Preserve
   zero/missing distinctions, exact observations and labelled correlation cells;

@@ -9,6 +9,8 @@ import { ModelLabExperimentDetailPage } from "../pages/ModelLabExperimentDetail"
 import { ModelLabRunReportPage } from "../pages/ModelLabRunReport";
 import { ModelLabComparePage } from "../pages/ModelLabCompare";
 
+vi.mock("../api/base", () => ({ api: { get: vi.fn(async () => ({ data: { items: [] } })) } }));
+
 vi.mock("../api/modelLab", () => ({
   createModelExperiment: vi.fn(async () => ({ id: "exp_1" })),
   listModelExperiments: vi.fn(async () => ([
