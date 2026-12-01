@@ -26,6 +26,7 @@ vi.mock("../api/modelLab", () => ({
       created_at: "2026-02-19",
     },
   ])),
+  getModelRunStatus: vi.fn(),
   getModelExperiment: vi.fn(async () => ({
     id: "exp_1",
     name: "Alpha",

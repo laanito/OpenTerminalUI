@@ -132,7 +132,12 @@ remains installation-wide. The
 builder and leaderboard (75 reviewed entries: 63 non-hidden + 12 hidden).
 Five hidden entries remain: Model Lab detail/report/comparison, OMS simulator
 and Cockpit, plus optional Mosaic and broader acceptance. No route is promoted;
-execution/model/ownership verification remains later functionality work.
+execution/model/ownership verification remains later functionality work. The
+[Model Lab detail review](MODEL_LAB_DETAIL_REVIEW.md) adds experiment controls,
+returned observations and run history (76 reviewed entries: 63 non-hidden +
+13 hidden). Four hidden entries remain: Model Lab report/comparison, OMS simulator
+and Cockpit, plus optional Mosaic and broader acceptance. Engine and ownership
+verification remain separate; no route is promoted.
 Broader populated/keyboard/zoom and maintainer acceptance
 remain open; the icon-rail pass does not cover the entire tool menu.
 See [current scope](SCOPE.md); do not propose release prep merely because

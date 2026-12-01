@@ -17,6 +17,12 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Model Lab experiment detail readability** — retain full saved configuration,
+  labelled train/test and grid controls, bounded job requests and independent exact
+  response inspection. Clear old results on failed retries, check pending statuses
+  through the existing endpoint and download HTML tear-sheets with authenticated
+  API headers. Routes remain hidden and installation-wide; engine behavior is
+  unchanged.
 - **Model Lab authoring readability** — retain full experiment names and metadata,
   labelled filters and JSON fields, validated drafts and bounded create feedback.
   Separate save confirmation from registry retrieval failures; show reported

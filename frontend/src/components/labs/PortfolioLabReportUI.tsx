@@ -43,7 +43,7 @@ export function LabSeriesPanel({ title, series, valueKey = "value", lines, child
     </>}
   </section>;
 }
-export function LabTearSheet({ runId }: { runId: string }) {
+export function LabTearSheet({ runId, lab = "portfolio-lab" }: { runId: string; lab?: "portfolio-lab" | "model-lab" }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState(false), [downloaded, setDownloaded] = useState(false);
   const locked = useRef(false), mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -51,11 +51,11 @@ export function LabTearSheet({ runId }: { runId: string }) {
     if (locked.current) return;
     locked.current = true; setBusy(true); setError(false); setDownloaded(false);
     try {
-      const { data } = await api.get<Blob>(`/reports/tearsheets/portfolio-lab/${encodeURIComponent(runId)}`, { params: { download: true }, responseType: "blob" });
+      const { data } = await api.get<Blob>(`/reports/tearsheets/${lab}/${encodeURIComponent(runId)}`, { params: { download: true }, responseType: "blob" });
       if (!(data instanceof Blob) || !data.size || !data.type.toLowerCase().includes("text/html")) throw new Error("Unreadable tear-sheet");
       if (!mounted.current) return;
       const url = URL.createObjectURL(data), link = document.createElement("a");
-      link.href = url; link.download = `portfolio-lab-${runId.replace(/[^a-zA-Z0-9._-]/g, "_")}-tearsheet.html`; document.body.append(link); link.click(); link.remove();
+      link.href = url; link.download = `${lab}-${runId.replace(/[^a-zA-Z0-9._-]/g, "_")}-tearsheet.html`; document.body.append(link); link.click(); link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000); setDownloaded(true);
     } catch { if (mounted.current) setError(true); }
     finally { locked.current = false; if (mounted.current) setBusy(false); }
