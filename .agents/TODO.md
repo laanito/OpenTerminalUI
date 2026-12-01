@@ -56,7 +56,18 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#353 are merged, including the Futures NSE/NFO-only v5 clarification.
+#331–#354 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: Portfolio Lab definition detail and run reports. Readable run
+controls, explicit uncertain submission feedback, pending-only polling, exact
+observations and authenticated HTML downloads preserve existing contracts.
+Coverage reaches 74 entries (63 non-hidden + 11 hidden reviewed). Six hidden
+entries remain: four Model Lab pages, OMS simulator and Cockpit. Optional Mosaic
+and broader acceptance remain; no release prep. See
+`docs/design/v3/PORTFOLIO_LAB_REPORTS_REVIEW.md`. v5 must verify synchronous run
+lifecycle/timeout recovery/idempotency, pending-report cache freshness and host
+HTML export authorization/content, alongside engine/model/data semantics and
+installation-wide ownership isolation. No actual run/provider/DB was invoked.
+The following authoring slice is historical:
 Current v3 slice: Portfolio Lab definitions/leaderboard and blend authoring.
 Readable saved records, labelled fraction/JSON fields, disclosed builders,
 validated retained drafts and duplicate guards preserve create contracts. Post-save

@@ -1,266 +1,63 @@
-import { useMemo } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-
 import { getPortfolioRunReport } from "../api/client";
-import { TerminalPanel } from "../components/terminal/TerminalPanel";
-import { InstallationWideLabNotice } from "../components/labs/InstallationWideLabNotice";
+import { labControl, labFinite, labNumber, labPanel, labPercent, labText } from "../components/labs/LabAuthoring";
+import { LabReportHeader, LabReportTable, LabSeriesPanel, LabTearSheet, labComplete, labObject, labPending, type LabRow } from "../components/labs/PortfolioLabReportUI";
 
-function pct(value: number | undefined): string {
-  if (!Number.isFinite(Number(value))) return "-";
-  return `${(Number(value) * 100).toFixed(2)}%`;
-}
-
-export function PortfolioLabRunReportPage() {
-  const { runId = "" } = useParams();
-
-  const reportQuery = useQuery({
-    queryKey: ["portfolio-lab", "report", runId],
-    queryFn: () => getPortfolioRunReport(runId),
-    enabled: Boolean(runId),
-    refetchInterval: 2500,
-  });
-
-  const equityRows = useMemo(() => {
-    const report = reportQuery.data;
-    if (!report) return [] as Array<{ date: string; portfolio: number; benchmark: number | null }>;
-    const benchmarkMap = new Map((report.series.benchmark_equity || []).map((row) => [row.date, row.value]));
-    return (report.series.portfolio_equity || []).map((row) => ({
-      date: row.date,
-      portfolio: row.value,
-      benchmark: benchmarkMap.get(row.date) ?? null,
-    }));
-  }, [reportQuery.data]);
-
-  const contribRows = useMemo(() => {
-    const rows = reportQuery.data?.series?.contribution_series || [];
-    const cols = rows.length ? Object.keys(rows[0]).filter((key) => key !== "date") : [];
-    const top = cols.slice(0, 10);
-    return rows.map((row) => {
-      const payload: Record<string, string | number> = { date: String(row.date || "") };
-      let other = 0;
-      for (const key of cols) {
-        const value = Number(row[key] || 0);
-        if (top.includes(key)) payload[key] = value;
-        else other += value;
-      }
-      payload.other = other;
-      return payload;
-    });
-  }, [reportQuery.data]);
-
-  const heatmap = useMemo(() => {
-    const rows = reportQuery.data?.series?.monthly_returns || [];
-    const years = Array.from(new Set(rows.map((item) => item.year))).sort((a, b) => a - b);
-    const map = new Map<string, number>();
-    for (const item of rows) map.set(`${item.year}-${item.month}`, item.return_pct);
-    return { years, map };
-  }, [reportQuery.data]);
-
-  const corrCells = useMemo(() => {
-    const corr = reportQuery.data?.matrices?.correlation;
-    if (!corr?.labels?.length) return [] as Array<{ x: number; y: number; value: number }>;
-    const rows: Array<{ x: number; y: number; value: number }> = [];
-    for (let i = 0; i < corr.labels.length; i += 1) {
-      for (let j = 0; j < corr.labels.length; j += 1) {
-        rows.push({ x: i, y: j, value: Number(corr.values?.[i]?.[j] ?? 0) });
-      }
+const metricFields = [
+  { key: "cagr", name: "Compound annual growth rate", percent: true }, { key: "sharpe", name: "Sharpe ratio" },
+  { key: "sortino", name: "Sortino ratio" }, { key: "max_drawdown", name: "Maximum drawdown", percent: true },
+  { key: "vol_annual", name: "Annualized volatility", percent: true }, { key: "calmar", name: "Calmar ratio" },
+  { key: "turnover", name: "Turnover" }, { key: "beta", name: "Beta" },
+];
+const seriesKeys = ["portfolio_equity", "benchmark_equity", "drawdown", "underwater", "rolling_sharpe_30", "rolling_sharpe_90", "rolling_volatility", "contribution_series", "turnover_series", "monthly_returns", "exposure", "leverage", "returns", "weights_over_time"];
+const tableKeys = ["latest_weights", "top_contributors", "top_detractors", "worst_drawdowns", "rebalance_log"];
+const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+export function PortfolioLabRunReportPage() { const { runId = "" } = useParams(); return <PortfolioRunView key={runId} runId={runId} />; }
+function PortfolioRunView({ runId }: { runId: string }) {
+  const query = useQuery({ queryKey: ["portfolio-lab", "report", runId], queryFn: async () => {
+    const data = await getPortfolioRunReport(runId);
+    if (!data || data.run_id !== runId || typeof data.portfolio_id !== "string" || !data.portfolio_id.trim() || typeof data.status !== "string" || !labObject(data.metrics) || !labObject(data.series) || !labObject(data.tables) || !labObject(data.matrices)) throw new Error("Unreadable report");
+    for (const [object, keys] of [[data.series, seriesKeys], [data.tables, tableKeys]] as [Record<string, unknown>, string[]][]) {
+      for (const key of keys) if (object[key] != null && (!Array.isArray(object[key]) || (object[key] as unknown[]).some(row => !labObject(row)))) throw new Error("Unreadable report rows");
     }
-    return rows;
-  }, [reportQuery.data]);
-
-  const openTearSheet = () => {
-    if (!runId) return;
-    window.open(`/api/reports/tearsheets/portfolio-lab/${encodeURIComponent(runId)}?download=false`, "_blank", "noopener,noreferrer");
-  };
-
-  return (
-    <div className="space-y-3 p-3">
-      <InstallationWideLabNotice name="Portfolio Lab" />
-      <TerminalPanel title="Portfolio Lab / Report" subtitle={runId}>
-        <div className="flex items-center justify-between text-xs">
-          <div>Status: <span className="text-terminal-accent">{reportQuery.data?.status || "loading"}</span></div>
-          <div className="flex gap-2">
-            {reportQuery.data?.status === "succeeded" && <button type="button" className="rounded border border-terminal-border px-2 py-1" onClick={openTearSheet}>Tear-sheet</button>}
-            {reportQuery.data?.portfolio_id && <Link className="rounded border border-terminal-border px-2 py-1" to={`/equity/portfolio/lab/portfolios/${reportQuery.data.portfolio_id}`}>Portfolio</Link>}
-            <Link className="rounded border border-terminal-border px-2 py-1" to="/equity/portfolio/lab">All Portfolios</Link>
-          </div>
-        </div>
-      </TerminalPanel>
-
-      {reportQuery.data && (
-        <>
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8 text-xs">
-            <div className="rounded border border-terminal-border p-2">CAGR<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.cagr)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Sharpe<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.sharpe || 0).toFixed(2)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Sortino<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.sortino || 0).toFixed(2)}</span></div>
-            <div className="rounded border border-terminal-border p-2">MaxDD<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.max_drawdown)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Vol<br /><span className="text-terminal-accent">{pct(reportQuery.data.metrics.vol_annual)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Calmar<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.calmar || 0).toFixed(2)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Turnover<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.turnover || 0).toFixed(4)}</span></div>
-            <div className="rounded border border-terminal-border p-2">Beta<br /><span className="text-terminal-accent">{(reportQuery.data.metrics.beta || 0).toFixed(2)}</span></div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            <TerminalPanel title="Equity vs Benchmark" subtitle="Portfolio performance">
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={equityRows}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" hide />
-                    <YAxis />
-                    <Tooltip />
-                    <Legend />
-                    <Line dataKey="portfolio" stroke="#34d399" dot={false} />
-                    <Line dataKey="benchmark" stroke="#60a5fa" dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </TerminalPanel>
-
-            <TerminalPanel title="Drawdown + Underwater" subtitle="Risk profile">
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={reportQuery.data.series.drawdown || []}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" hide />
-                    <YAxis />
-                    <Tooltip />
-                    <Area dataKey="value" stroke="#f87171" fill="#f87171" fillOpacity={0.35} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </TerminalPanel>
-
-            <TerminalPanel title="Rolling Sharpe 30/90" subtitle="Stability over time">
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" hide />
-                    <YAxis />
-                    <Tooltip />
-                    <Legend />
-                    <Line data={reportQuery.data.series.rolling_sharpe_30 || []} dataKey="value" name="Sharpe 30" stroke="#a78bfa" dot={false} />
-                    <Line data={reportQuery.data.series.rolling_sharpe_90 || []} dataKey="value" name="Sharpe 90" stroke="#38bdf8" dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </TerminalPanel>
-
-            <TerminalPanel title="Rolling Volatility" subtitle="Annualized">
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart data={reportQuery.data.series.rolling_volatility || []}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" hide />
-                    <YAxis />
-                    <Tooltip />
-                    <Line dataKey="value" stroke="#f59e0b" dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            </TerminalPanel>
-
-            <TerminalPanel title="Contribution Over Time" subtitle="Top assets + other">
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={contribRows}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="date" hide />
-                    <YAxis />
-                    <Tooltip />
-                    {contribRows.length > 0 && Object.keys(contribRows[0]).filter((k) => k !== "date").map((key) => (
-                      <Area key={key} type="monotone" dataKey={key} stackId="1" strokeWidth={1} />
-                    ))}
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-            </TerminalPanel>
-
-            <TerminalPanel title="Holdings + Turnover" subtitle="Latest weights and churn">
-              <div className="grid grid-cols-1 gap-2">
-                <div className="h-36">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={reportQuery.data.tables.latest_weights || []}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="asset" />
-                      <YAxis />
-                      <Tooltip />
-                      <Bar dataKey="weight" fill="#22c55e" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="h-36">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={reportQuery.data.series.turnover_series || []}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="date" hide />
-                      <YAxis />
-                      <Tooltip />
-                      <Line dataKey="turnover" stroke="#facc15" dot={false} />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            </TerminalPanel>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            <TerminalPanel title="Correlation Heatmap" subtitle="Asset return matrix">
-              <div className="h-72 overflow-auto rounded border border-terminal-border/30 p-2">
-                <div className="grid" style={{ gridTemplateColumns: `repeat(${Math.max(1, reportQuery.data.matrices.labels?.length || 1)}, minmax(24px, 1fr))` }}>
-                  {corrCells.map((cell, idx) => {
-                    const intensity = Math.min(1, Math.abs(cell.value));
-                    const green = cell.value >= 0 ? Math.round(200 * intensity) : 40;
-                    const red = cell.value < 0 ? Math.round(200 * intensity) : 40;
-                    const bg = `rgb(${red},${green},60)`;
-                    return <div key={idx} title={cell.value.toFixed(2)} style={{ backgroundColor: bg }} className="h-6 border border-terminal-border/20" />;
-                  })}
-                </div>
-              </div>
-            </TerminalPanel>
-
-            <TerminalPanel title="Monthly Returns Heatmap" subtitle="Calendar view">
-              <div className="overflow-auto">
-                <table className="min-w-full text-[11px]">
-                  <thead>
-                    <tr>
-                      <th className="px-1 py-1 text-left">Year</th>
-                      {["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((m) => <th key={m} className="px-1 py-1">{m}</th>)}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {heatmap.years.map((year) => (
-                      <tr key={year} className="border-t border-terminal-border/30">
-                        <td className="px-1 py-1">{year}</td>
-                        {Array.from({ length: 12 }, (_, idx) => idx + 1).map((month) => {
-                          const value = heatmap.map.get(`${year}-${month}`);
-                          const cls = value == null ? "bg-terminal-border/20" : value >= 0 ? "bg-terminal-pos/25 text-terminal-pos" : "bg-terminal-neg/25 text-terminal-neg";
-                          return <td key={`${year}-${month}`} className="px-1 py-1"><div className={`rounded px-1 py-0.5 text-center ${cls}`}>{value == null ? "-" : value.toFixed(1)}</div></td>;
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </TerminalPanel>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
-            <TerminalPanel title="Top Contributors" subtitle="Period contribution">
-              <div className="space-y-1 text-xs">{(reportQuery.data.tables.top_contributors || []).map((row) => <div key={row.asset} className="flex justify-between"><span>{row.asset}</span><span>{pct(row.contribution)}</span></div>)}</div>
-            </TerminalPanel>
-            <TerminalPanel title="Top Detractors" subtitle="Period contribution">
-              <div className="space-y-1 text-xs">{(reportQuery.data.tables.top_detractors || []).map((row) => <div key={row.asset} className="flex justify-between"><span>{row.asset}</span><span>{pct(row.contribution)}</span></div>)}</div>
-            </TerminalPanel>
-            <TerminalPanel title="Worst Drawdowns" subtitle="Top 10 events">
-              <div className="space-y-1 text-xs">{(reportQuery.data.tables.worst_drawdowns || []).map((row) => <div key={row.date} className="flex justify-between"><span>{row.date}</span><span className="text-terminal-neg">{pct(row.drawdown)}</span></div>)}</div>
-            </TerminalPanel>
-          </div>
-        </>
-      )}
-    </div>
-  );
+    return data;
+  }, enabled: Boolean(runId), retry: false, refetchInterval: value => value.state.status !== "error" && labPending(value.state.data?.status) ? 2500 : false });
+  const report = query.isError ? undefined : query.data;
+  const series = (key: string): LabRow[] => { const data = report?.series as unknown as Record<string, unknown> | undefined; return Array.isArray(data?.[key]) ? data![key] as LabRow[] : []; };
+  const table = (key: string): LabRow[] => { const data = report?.tables as unknown as Record<string, unknown> | undefined; return Array.isArray(data?.[key]) ? data![key] as LabRow[] : []; };
+  const contributions = series("contribution_series"), contributionKeys = Array.from(new Set(contributions.flatMap(row => Object.keys(row).filter(key => key !== "date"))));
+  const weights = table("latest_weights"), weightMax = Math.max(0, ...weights.map(row => labFinite(row.weight) ? Math.abs(row.weight) : 0));
+  const correlation = report?.matrices.correlation as unknown;
+  const labels = labObject(correlation) && Array.isArray(correlation.labels) && correlation.labels.every(value => typeof value === "string") ? correlation.labels as string[] : [];
+  const matrix = labObject(correlation) && Array.isArray(correlation.values) ? correlation.values : [];
+  const monthly = series("monthly_returns"), calendar = monthly.filter(row => labFinite(row.year) && Number.isInteger(row.year) && row.year > 0 && row.year <= 9999 && labFinite(row.month) && Number.isInteger(row.month) && row.month >= 1 && row.month <= 12);
+  const years = Array.from(new Set(calendar.map(row => row.year as number))).sort((a, b) => a - b);
+  return <main aria-label="Portfolio Lab run report workspace" className="min-w-0 space-y-4 p-3 text-sm [overflow-wrap:anywhere]">
+    <LabReportHeader title="Portfolio Lab / Report" identifier={runId} />
+    <section aria-label="Portfolio report retrieval" className={labPanel}><div className="flex min-w-0 flex-wrap items-center justify-between gap-3"><h2 className="text-base">Reported status: {report ? labText(report.status) : runId && query.isPending ? "Loading" : "Unavailable"}</h2><div className="flex min-w-0 flex-wrap items-start gap-3"><button className={labControl} disabled={query.isFetching || !runId} onClick={() => void query.refetch()}>{query.isFetching ? "Refreshing report…" : "Refresh report"}</button>{report && <><Link className={`${labControl} inline-flex items-center`} to={`/equity/portfolio/lab/portfolios/${encodeURIComponent(report.portfolio_id)}`}>Portfolio</Link>{labComplete(report.status) && <LabTearSheet runId={runId} />}</>}</div></div><details><summary className="min-h-11 cursor-pointer py-3 text-terminal-accent">Report coverage and refresh behavior</summary><p className="text-terminal-muted">Checks every 2.5 seconds only for queued/running reports; completed and failed reads require manual refresh. Report caching, model/data provenance, costs and currency require functional verification.</p></details></section>
+    {!runId ? <p role="alert">No run identifier was supplied.</p> : query.isPending ? <p role="status">Loading portfolio report…</p> : query.isError ? <p role="alert" className="rounded border border-terminal-neg p-3 text-terminal-neg">Report retrieval failed or returned mismatched/unreadable data. Refresh to retry; no previous metrics, plots or matrix are shown.</p> : report && !labComplete(report.status) ? <p role="status" className={labPanel}>{labPending(report.status) ? "This run is queued or processing. Checks continue without resubmitting the run." : "This run has no completed report. Partial fields are not presented as completed analysis."}</p> : report && <>
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(20rem,1fr)]">
+      <LabSeriesPanel title="Equity vs Benchmark" defaultPlot series={[{ name: "Portfolio equity", rows: series("portfolio_equity") }, { name: "Benchmark equity", rows: series("benchmark_equity") }]}><p className="text-terminal-muted">Native reported equity values. Currency/normalization is not supplied. Series align only at exact dates.</p></LabSeriesPanel>
+      <section aria-label="Reported portfolio metrics" className={labPanel}><h2 className="text-base">Reported metrics</h2>{Object.keys(report.metrics).length ? <dl className="grid min-w-0 gap-3 sm:grid-cols-2">{metricFields.map(field => <div key={field.key} className="min-w-0 rounded border border-terminal-border p-3"><dt className="text-terminal-muted">{field.name}</dt><dd className="mt-2 text-lg tabular-nums">{field.percent ? labPercent(report.metrics[field.key]) : labNumber(report.metrics[field.key])}</dd></div>)}</dl> : <p>No metrics returned for this run.</p>}<p className="text-terminal-muted">Finite reported values only; missing fields are not zero. Labelled percentages convert reported fractions. Equity currency/normalization and model assumptions are not supplied by this view.</p><details><summary className="min-h-11 cursor-pointer py-3 text-terminal-accent">All reported metric fields</summary><LabReportTable name="All reported metrics" headers={["Metric key", "Native reported value"]} rows={Object.entries(report.metrics).map(([key, value]) => [key, labNumber(value)])} /></details></section>
+      </div>
+      <LabSeriesPanel title="Drawdown and Underwater" series={[{ name: "Drawdown", rows: series("drawdown") }, { name: "Underwater", rows: series("underwater") }]} />
+      <LabSeriesPanel title="Rolling Sharpe 30/90" series={[{ name: "Sharpe 30", rows: series("rolling_sharpe_30") }, { name: "Sharpe 90", rows: series("rolling_sharpe_90") }]} />
+      <LabSeriesPanel title="Rolling Volatility" series={[{ name: "Annualized volatility · reported", rows: series("rolling_volatility") }]} />
+      <LabSeriesPanel title="Contribution Over Time" series={[{ name: "Asset contribution observations", rows: contributions }]} lines={contributionKeys.slice(0, 10).map(key => ({ key, name: key }))}><p className="text-terminal-muted">Plot shows the first ten returned asset keys without stacking or inventing an Other total. Exact records include every asset key across all rows; missing asset values stay missing.</p></LabSeriesPanel>
+      <section aria-label="Latest reported weights" className={labPanel}><h2 className="text-base">Latest weights</h2><p className="text-terminal-muted">Reported fractions shown as percentages. Bars compare absolute magnitudes with the largest returned weight; they do not imply weights sum to 100%.</p>{!weights.length ? <p>No latest weights returned.</p> : <LabReportTable name="Latest weight records" headers={["Asset", "Reported weight · %", "Relative magnitude"]} rows={weights.map(row => [labText(row.asset), labPercent(row.weight), labFinite(row.weight) ? <div aria-hidden="true" className="h-3 w-36 rounded bg-terminal-border"><div className={`h-3 rounded ${row.weight < 0 ? "bg-terminal-neg" : "bg-terminal-accent"}`} style={{ width: `${weightMax ? Math.abs(row.weight) / weightMax * 100 : 0}%` }} /></div> : "Not supplied"])} />}</section>
+      <LabSeriesPanel title="Turnover Over Time" valueKey="turnover" series={[{ name: "Turnover", rows: series("turnover_series") }]} />
+      <section aria-label="Correlation Heatmap" className={labPanel}><h2 className="text-base">Correlation Heatmap</h2><p className="text-terminal-muted">Reported label order. Numeric values remain readable without color; missing/ragged cells are not zero correlations. Values outside −1 to 1 are shown uncolored as out of range.</p>{!labels.length ? <p>No labelled correlation matrix returned.</p> : <div role="region" aria-label="Correlation matrix records" tabIndex={0} className="min-w-0 overflow-auto rounded border border-terminal-border"><table className="w-full text-left text-sm"><caption className="sr-only">Reported asset correlations</caption><thead><tr><th scope="col" className="min-w-[14rem] px-3 py-3">Asset</th>{labels.map((label, i) => <th key={i} scope="col" className="min-w-[14rem] whitespace-pre-wrap px-3 py-3 font-medium">{label}</th>)}</tr></thead><tbody>{labels.map((label, i) => <tr key={i} className="border-t border-terminal-border"><th scope="row" className="min-w-[14rem] whitespace-pre-wrap px-3 py-3 font-normal">{label}</th>{labels.map((_, j) => { const value: unknown = Array.isArray(matrix[i]) ? matrix[i][j] : null, valid = labFinite(value) && Math.abs(value) <= 1; return <td key={j} className={`px-3 py-3 tabular-nums ${valid ? value >= 0 ? "bg-terminal-pos/10" : "bg-terminal-neg/10" : ""}`}>{labNumber(value)}{labFinite(value) && !valid ? " · out of range" : ""}</td>; })}</tr>)}</tbody></table></div>}<details><summary className="min-h-11 cursor-pointer py-3 text-terminal-accent">Matrix metadata and raw values</summary><pre className="max-h-96 min-w-0 overflow-auto whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{JSON.stringify(report.matrices, null, 2)}</pre></details></section>
+      <section aria-label="Monthly Returns Heatmap" className={labPanel}><h2 className="text-base">Monthly Returns Heatmap</h2><p className="text-terminal-muted">Reported return_pct values are percentage points, not multiplied again. Missing months stay missing; duplicate periods are not silently overwritten.</p>{!monthly.length ? <p>No monthly return records returned.</p> : <>
+        {calendar.length !== monthly.length && <p role="status">Some records have invalid/missing calendar periods and appear only in exact records.</p>}
+        {!!years.length && <div role="region" aria-label="Monthly calendar records" tabIndex={0} className="min-w-0 overflow-auto rounded border border-terminal-border"><table className="w-full text-left text-sm"><thead><tr><th scope="col" className="px-3 py-3">Year</th>{months.map(month => <th scope="col" key={month} className="min-w-[9rem] px-3 py-3 font-medium">{month}</th>)}</tr></thead><tbody>{years.map(year => <tr key={year} className="border-t border-terminal-border"><th scope="row" className="px-3 py-3 font-normal">{year}</th>{months.map((month, i) => { const matches = calendar.filter(row => row.year === year && row.month === i + 1), value = matches[0]?.return_pct; return <td key={month} className="px-3 py-3 tabular-nums">{matches.length > 1 ? "Multiple reported values" : labFinite(value) ? `${labNumber(value)}%` : "Not supplied"}</td>; })}</tr>)}</tbody></table></div>}
+        <details><summary className="min-h-11 cursor-pointer py-3 text-terminal-accent">Exact monthly return records</summary><LabReportTable name="Monthly return records" headers={["Year", "Month", "Return · percentage points"]} rows={monthly.map(row => [labNumber(row.year), labNumber(row.month), labNumber(row.return_pct)])} /></details>
+      </>}</section>
+      {[{ title: "Top Contributors", key: "top_contributors", label: "Contribution · %", value: "contribution" }, { title: "Top Detractors", key: "top_detractors", label: "Contribution · %", value: "contribution" }, { title: "Worst Drawdowns", key: "worst_drawdowns", label: "Drawdown · %", value: "drawdown" }].map(group => <section key={group.key} aria-label={group.title} className={labPanel}><h2 className="text-base">{group.title}</h2>{!table(group.key).length ? <p>No records returned for this section.</p> : <LabReportTable name={`${group.title} records`} headers={[group.value === "drawdown" ? "Date · reported" : "Asset", group.label]} rows={table(group.key).map(row => [labText(group.value === "drawdown" ? row.date : row.asset), labPercent(row[group.value])])} />}</section>)}
+      <details className={labPanel}><summary className="min-h-11 cursor-pointer py-3 text-base text-terminal-accent">Additional reported observations</summary>
+        <LabSeriesPanel title="Exposure" series={[{ name: "Exposure", rows: series("exposure") }]} /><LabSeriesPanel title="Leverage" series={[{ name: "Leverage", rows: series("leverage") }]} /><LabSeriesPanel title="Returns" valueKey="return" series={[{ name: "Returns", rows: series("returns") }]} />
+        {[{ key: "weights_over_time", name: "Weight history", rows: series("weights_over_time") }, { key: "rebalance_log", name: "Rebalance log", rows: table("rebalance_log") }].map(group => { const keys = Array.from(new Set(group.rows.flatMap(row => Object.keys(row)))); return <section key={group.key} aria-label={group.name} className="min-w-0 space-y-3 py-3"><h2 className="text-base">{group.name}</h2>{!group.rows.length ? <p>No records returned for this section.</p> : <LabReportTable name={`${group.name} records`} headers={keys} rows={group.rows.map(row => keys.map(key => labObject(row[key]) || Array.isArray(row[key]) ? JSON.stringify(row[key]) : labFinite(row[key]) ? labNumber(row[key]) : labText(row[key])))} />}</section>; })}
+      </details>
+    </>}
+  </main>;
 }

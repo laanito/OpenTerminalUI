@@ -17,6 +17,12 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Portfolio Lab report readability** — make definition details, blend selection,
+  run feedback and analytics readable across narrow screens and zoom. Preserve
+  zero/missing distinctions, exact observations and labelled correlation cells;
+  poll pending reports only and clear stale output on read failure. Download HTML
+  tear-sheets through the authenticated API client. Routes remain hidden and
+  installation-wide; engine and ownership behavior are unchanged.
 - **Portfolio Lab authoring readability** — retain definitions and blend registries
   with full names, labelled fraction/JSON inputs, disclosed builders and validated
   drafts. Bound create requests and refresh beyond older list reads; keep failed

@@ -358,16 +358,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": "Definitions, blends, and runs are installation-wide rather than owner-scoped.",
-      "source_hints": [
-        {
-          "line": 94,
-          "text": "<div className=\"grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-8 text-xs\">"
-        },
-        {
-          "line": 227,
-          "text": "<table className=\"min-w-full text-[11px]\">"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/equity/portfolio/lab/blends",
