@@ -1133,7 +1133,11 @@ unwired; classifications are unchanged. The
 [Bonds compatibility review](../design/v3/BONDS_REVIEW.md) adds the fourth hidden
 page (67 reviewed entries total), with readable records, explicit filters and
 qualified spread context. Thirteen hidden entries, optional Mosaic and broader
-acceptance remain. All three bond services still lack a live source.
+acceptance remain. All three bond services still lack a live source. The
+[standalone Tape compatibility review](../design/v3/TAPE_REVIEW.md) adds the fifth
+hidden page (68 reviewed entries total). The shared tape remains unchanged;
+quote/history context is scoped and readable without inventing order-flow
+coverage. Twelve hidden entries, optional Mosaic and broader acceptance remain.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2060,7 +2064,11 @@ isn't worth keeping). Pull into a milestone as data sources are chosen.
   `topHoldings`; they degrade only when Yahoo returns nothing.)
 - **Tape / Time & Sales** (`/api/tape/*`) — needs a real trade/tick feed adapter
   (`get_recent_trades`). Without it the tape is empty + degraded; we deliberately
-  do **not** synthesize ticks or buy/sell order flow.
+  do **not** synthesize ticks or buy/sell order flow. v5 must verify adapter
+  routing, side inference before timestamp sorting, 2-decimal price/value rounding,
+  integer/minimum-one size coercion, fallback-to-now timestamps and source/currency
+  provenance. Separately audit history adapters that coerce missing numeric
+  values or discard availability/warnings before the frontend receives them.
 - **Crypto market depth & derivatives** — existing Binance adapters (host live
   correctness requires v5 verification: non-live derivatives reported after #318).
   Earlier implementation status: heatmap

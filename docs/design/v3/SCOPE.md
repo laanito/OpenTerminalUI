@@ -90,7 +90,11 @@ acceptance remain; no route is promoted. The
 [Bonds compatibility review](BONDS_REVIEW.md) adds the fourth hidden page (67
 reviewed entries total), qualifying all three source gaps and retaining readable
 query/table/plot workflows. Thirteen hidden entries, optional Mosaic and broader
-acceptance remain; classifications stay unchanged.
+acceptance remain; classifications stay unchanged. The
+[standalone Tape compatibility review](TAPE_REVIEW.md) adds the fifth hidden page
+(68 reviewed entries total), retaining the shared tape while separating scoped
+quote/history context. Twelve hidden entries, optional Mosaic and broader
+acceptance remain; no route is promoted.
 Initial probes and source hints do not replace the
 populated, keyboard/zoom and maintainer checks below. Hidden compatibility and
 configuration classifications remain unchanged; no new features are added.

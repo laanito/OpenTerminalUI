@@ -17,6 +17,11 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Standalone tape readability and scope** — retain the shared virtual trade
+  tape with readable controls; add explicit symbol loading and independently
+  scoped quote/history reads. Remove stale global quote reuse and inferred zero
+  prices/changes, show full UTC historical close records and separate context
+  failures/coverage from trades. The compatibility page stays hidden.
 - **Bonds compatibility readability** — retain screener, spread and rating views
   with applied filters, full issuer names, native values and independently scoped
   loading/failure/coverage feedback. Use bounded authenticated reads, show spread
