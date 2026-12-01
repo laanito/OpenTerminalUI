@@ -122,7 +122,12 @@ Mosaic and broader acceptance remain; all classifications stay unchanged. The
 [Portfolio Lab authoring review](PORTFOLIO_LAB_AUTHORING_REVIEW.md) adds its
 definitions/leaderboard and blend-authoring pages (72 reviewed entries total),
 retaining the installation-wide notice. Eight hidden entries, optional Mosaic
-and broader acceptance remain; detail/report analytics are separate reviews.
+and broader acceptance remain; detail/report analytics are separate reviews. The
+[Portfolio Lab reports review](PORTFOLIO_LAB_REPORTS_REVIEW.md) adds definition
+detail and run-report inspection (74 reviewed entries: 63 non-hidden + 11 hidden).
+Six hidden entries remain: four Model Lab pages, OMS simulator and Cockpit.
+Optional Mosaic and broader acceptance remain; routes stay hidden and ownership
+remains installation-wide.
 Broader populated/keyboard/zoom and maintainer acceptance
 remain open; the icon-rail pass does not cover the entire tool menu.
 See [current scope](SCOPE.md); do not propose release prep merely because

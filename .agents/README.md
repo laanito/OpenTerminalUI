@@ -1,5 +1,23 @@
 # External-agent project context
 
+#354 is merged. Current v3 slice: hidden Portfolio Lab definition detail and run
+report. Readable run controls, bounded submission feedback, pending-only polling,
+exact observations, labelled matrices and authenticated HTML downloads preserve
+existing contracts. Metrics sit beside the primary chart on wide screens. Missing
+values stay missing; failed reads hide previous analytics. No actual engine,
+provider or database action was performed. Routes remain hidden and installation-
+wide; lifecycle/cache freshness, model/data semantics and ownership need v5 work.
+Coverage reaches 74 render entries (63 non-hidden + 11 hidden reviewed). Six
+hidden entries remain: four Model Lab pages, OMS simulator and Cockpit. Optional
+Mosaic and broader acceptance remain; no release prep. See
+`docs/design/v3/PORTFOLIO_LAB_REPORTS_REVIEW.md`.
+All 1,262 frontend tests / 188 files, production build and eight installed-Chrome
+journeys pass, including native 200% zoom. Fourteen synthetic captures accompany
+the review. API/surface/mock/source and documentation guards pass; 368 smoke tests
+across 77 files are discoverable. Broad browser runs remain CI's three shards.
+No backend/schema/dependency/permission expansion. User-owned dirt stays untouched.
+Earlier handoffs below are historical.
+
 #353 is merged. Current v3 slice: Portfolio Lab authoring, covering only the
 definitions/leaderboard entry and blend registry/builder. Full saved names and
 reported fields, explicit labels/fraction units, responsive disclosures, draft

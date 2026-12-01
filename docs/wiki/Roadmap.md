@@ -1147,6 +1147,12 @@ two pages (72 reviewed entries total): definitions/leaderboard and blend authori
 The ownership notice and hidden classification remain. Eight hidden entries,
 optional Mosaic and broader acceptance remain; execution/report analytics are
 separate reviews.
+The [Portfolio Lab reports review](../design/v3/PORTFOLIO_LAB_REPORTS_REVIEW.md)
+adds definition detail and run-report inspection: 74 reviewed entries (63
+non-hidden + 11 hidden). Six hidden entries remain: four Model Lab pages, OMS
+simulator and Cockpit, plus optional Mosaic and broader acceptance. Lifecycle,
+cache freshness, model/data semantics and ownership remain functionality work;
+fixture acceptance does not certify the host engine.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
