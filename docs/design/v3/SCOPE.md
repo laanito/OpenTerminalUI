@@ -82,7 +82,11 @@ first hidden page (64 reviewed entries total). All 17 remain classified hidden;
 16 need dedicated review, alongside optional Mosaic and broader acceptance. The
 [Hotlists compatibility review](HOTLISTS_REVIEW.md) adds the second hidden page
 (65 reviewed entries total), preserving its table tools. Fifteen hidden entries,
-optional Mosaic and broader acceptance remain; classifications stay unchanged.
+optional Mosaic and broader acceptance remain; classifications stay unchanged. The
+[Insider Activity compatibility review](INSIDER_REVIEW.md) adds the third hidden
+page (66 reviewed entries total), retaining query/table workflows while qualifying
+currency and ingestion gaps. Fourteen hidden entries, optional Mosaic and broader
+acceptance remain; no route is promoted.
 Initial probes and source hints do not replace the
 populated, keyboard/zoom and maintainer checks below. Hidden compatibility and
 configuration classifications remain unchanged; no new features are added.

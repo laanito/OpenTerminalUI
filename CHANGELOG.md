@@ -17,6 +17,11 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Insider Activity compatibility readability** — retain four query views and
+  table tools with labelled applied filters, full record inspection and readable
+  cluster lists. Separate unavailable/failed/stale results and missing/zero native
+  values; withhold unsupported dollar totals and cross-currency chart claims.
+  The page stays hidden and filing ingestion remains unwired.
 - **Hotlists compatibility readability** — retain sorting, CSV and saved column/
   symbol tools with readable records, full company inspection and bounded symbol
   menus. Separate unavailable/failed/stale states and missing/zero values without

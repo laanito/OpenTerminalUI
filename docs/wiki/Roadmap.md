@@ -1124,7 +1124,12 @@ Relative Strength engine/provider implementation is included. The
 [Hotlists compatibility review](../design/v3/HOTLISTS_REVIEW.md) adds the second
 hidden page (65 reviewed entries total) with its table interactions preserved.
 Fifteen hidden entries, optional Mosaic and broader acceptance remain. Hotlists
-still has no live screener feed; no provider work or navigation promotion is added.
+still has no live screener feed; no provider work or navigation promotion is added. The
+[Insider Activity compatibility review](../design/v3/INSIDER_REVIEW.md) adds the
+third hidden page (66 reviewed entries total), retaining readable query/inspection
+workflows without inferring currency or whole-market totals. Fourteen hidden
+entries, optional Mosaic and broader acceptance remain. Filing ingestion stays
+unwired; classifications are unchanged.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2029,7 +2034,11 @@ isn't worth keeping). Pull into a milestone as data sources are chosen.
 - **Insider trades** (`/api/insider/*`) — needs an ingest pipeline populating
   `InsiderTrade` (e.g. SEC Form 4 for US; Finnhub/FMP insider endpoints). Routes,
   filtering, ranking, and cluster detection already work on real rows — only the
-  data feed is missing.
+  data feed is missing. Before functional acceptance in v5, also verify filing
+  provenance, deduplication/corrections, transaction-code semantics and currency
+  identity/conversion for ranking and aggregation. The v3 compatibility UI
+  qualifies the existing capped, currency-less query contract; it does not
+  validate these backend assumptions.
 - **Relative Strength engine** (`/rs/*`) — once v1.0 stops the mock (empty +
   degraded, see bucket A), build the real computation from price data we already
   fetch: *rankings* = N-month relative-performance percentile (IBD-style RS rating)

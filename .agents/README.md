@@ -1,5 +1,25 @@
 # External-agent project context
 
+#349 is merged. Current v3 slice: hidden Insider Activity, preserving all four
+query views and existing DenseTable identities/tools. Readable native values,
+explicit applied filters, inclusive local date bounds, complete record inspection
+and expandable cluster names replace cramped controls and inferred dollar values.
+Capped, currency-less query results no longer become market-wide totals or a
+cross-company value chart. Failures clear cached rows/inspection; fallback rows
+are withheld and stale cache is qualified. Production filing ingestion remains
+unwired. No backend/API/provider/model/schema/dependency/permission or navigation
+expansion. Dedicated coverage reaches 66 render entries (63 non-hidden + three
+hidden); all 17 remain classified hidden, with 14 still awaiting dedicated review.
+Optional Mosaic and broader acceptance remain; no release prep. See
+`docs/design/v3/INSIDER_REVIEW.md`. Bonds, Tape, labs and admin/simulator/Cockpit
+surfaces are separate reviews. User-owned dirt stays untouched.
+All 1,200 frontend tests / 182 files, production build and five installed-Chrome
+journeys pass, including native 200% zoom. Thirteen synthetic captures accompany
+the review. API/surface/mock/source, 316 local Markdown links/JSON and whitespace
+guards pass; all 339 smoke tests / 72 files are discoverable. Broad browser runs
+remain in CI's unchanged three shards; unrelated backend suites were not rerun.
+Earlier handoffs below are historical.
+
 #348 is merged. Current v3 slice: hidden Hotlists, with its existing DenseTable
 sorting/CSV/column persistence/reorder/resize/hide and symbol callbacks retained.
 Readable native cells, complete initial headers, full company inspection and

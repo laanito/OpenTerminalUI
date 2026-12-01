@@ -17,7 +17,7 @@ Direct entry-file hints identify small text, truncation, fixed widths or dense g
 | `/equity/commodities` | [CommoditiesPage](../../../frontend/src/pages/Commodities.tsx) | configuration-gated | 3 |
 | `/equity/forex` | [ForexPage](../../../frontend/src/pages/Forex.tsx) | supported | 0 |
 | `/equity/hotlists` | [HotlistsPage](../../../frontend/src/pages/Hotlists.tsx) | Hidden compatibility | 0 |
-| `/equity/insider` | [InsiderActivityPage](../../../frontend/src/pages/InsiderActivityPage.tsx) | Hidden compatibility | 3 |
+| `/equity/insider` | [InsiderActivityPage](../../../frontend/src/pages/InsiderActivityPage.tsx) | Hidden compatibility | 1 |
 | `/equity/stocks/about` | [AboutPage](../../../frontend/src/pages/About.tsx) | supported | 0 |
 | `/equity/dashboard` | [DashboardPage](../../../frontend/src/pages/Dashboard.tsx) | Other direct | 0 |
 | `/equity/heatmap` | [MarketHeatmapPage](../../../frontend/src/pages/MarketHeatmapPage.tsx) | supported | 0 |
