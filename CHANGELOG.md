@@ -17,6 +17,11 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Installation operations readability** — make System Monitor reads independent
+  with full names/UTC times, sortable native metrics and honest tick-rate samples.
+  Keep global stops read-only without inferring overall operational health.
+  Installed Plugins retains its administrator actions with full manifests, bounded
+  pending/error feedback and fresh-state reads after actions; both pages stay hidden.
 - **Standalone tape readability and scope** — retain the shared virtual trade
   tape with readable controls; add explicit symbol loading and independently
   scoped quote/history reads. Remove stale global quote reuse and inferred zero

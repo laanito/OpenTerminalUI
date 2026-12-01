@@ -56,17 +56,21 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#351 are merged, including the Futures NSE/NFO-only v5 clarification.
-Current v3 slice: standalone Trade tape presentation, retaining the already
-reviewed shared virtual tape unchanged. Scoped symbol/quote/history reads replace
-global stock.load and stale global quote reuse. Readable controls, exact UTC close
-inspection and independent availability feedback avoid fabricated quote/change or
-live microstructure claims. Polling/buffer/filter/follow contracts stay unchanged.
-Coverage reaches 68 entries (63 non-hidden + five hidden); 12 hidden entries still
+#331–#352 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: System Monitor and Installed Plugins. Independent measured reads,
+full operational records, missing/zero distinction and valid sample inspection
+replace tiny coupled panels. Global stops stay read-only and do not certify system
+health. Plugin action feedback, synchronous duplicate guards and fresh-state reads
+retain administrator/API contracts without running real host lifecycle actions.
+Coverage reaches 70 entries (63 non-hidden + seven hidden); 10 hidden entries still
 need dedicated review. Classification remains 17 hidden entries. Optional Mosaic
-and broader acceptance remain; no release prep. Installation-
-wide labs and admin/simulator/Cockpit surfaces remain separate. See
-`docs/design/v3/TAPE_REVIEW.md`. Tape v5 must verify adapter routing/coverage,
+and broader acceptance remain; no release prep. Eight installation-wide lab entries,
+OMS simulator and Cockpit remain separate. See
+`docs/design/v3/INSTALLATION_OPS_REVIEW.md`. Ops v5 must verify measured coverage,
+clocks/latency, bar expectations and health thresholds; plugin runtime permissions,
+reload/failure recovery and API helper malformed-envelope normalization still need
+functional/host acceptance. UI fixtures do not load trusted Python code.
+Tape v5 must verify adapter routing/coverage,
 side inference before timestamp sorting, 2-decimal price/value rounding,
 integer/minimum-one quantity coercion and fallback-to-now timestamps. History
 adapter Number(null) normalization and discarded availability/warning metadata

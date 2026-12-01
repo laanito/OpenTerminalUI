@@ -1137,7 +1137,11 @@ acceptance remain. All three bond services still lack a live source. The
 [standalone Tape compatibility review](../design/v3/TAPE_REVIEW.md) adds the fifth
 hidden page (68 reviewed entries total). The shared tape remains unchanged;
 quote/history context is scoped and readable without inventing order-flow
-coverage. Twelve hidden entries, optional Mosaic and broader acceptance remain.
+coverage. Twelve hidden entries, optional Mosaic and broader acceptance remain. The
+[installation operations review](../design/v3/INSTALLATION_OPS_REVIEW.md) adds
+System Monitor and Installed Plugins (70 reviewed entries total). Global stops
+remain read-only and plugin lifecycle gates stay administrator-only. Ten hidden
+entries, optional Mosaic and broader acceptance remain; no route is promoted.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
@@ -2062,6 +2066,13 @@ isn't worth keeping). Pull into a milestone as data sources are chosen.
 - **ETF screener & fund flows** (`/api/etf/screener`, `/api/etf/flows`) — need an
   ETF data provider. (ETF **holdings**/**overlap** already use real Yahoo
   `topHoldings`; they degrade only when Yahoo returns nothing.)
+- **Installation operations** (`/api/ops/*`, `/api/plugins*`) — v3 improves the
+  hidden monitor and local administrator presentation; v5 still needs measured
+  feed coverage/clock/latency/bar-expectation and health-threshold verification,
+  plus host plugin permission/lifecycle/reload/failure recovery acceptance.
+  Manifest permissions are declarations, not sandbox guarantees. Check list
+  helpers that normalize malformed envelopes to empty arrays. UI fixtures do not
+  certify Python execution, stop enforcement or multi-user host isolation.
 - **Tape / Time & Sales** (`/api/tape/*`) — needs a real trade/tick feed adapter
   (`get_recent_trades`). Without it the tape is empty + degraded; we deliberately
   do **not** synthesize ticks or buy/sell order flow. v5 must verify adapter

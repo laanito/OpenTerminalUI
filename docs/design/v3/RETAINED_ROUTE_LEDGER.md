@@ -47,8 +47,8 @@ Direct entry-file hints identify small text, truncation, fixed widths or dense g
 | `/equity/stat-lab` | [StatisticalLab](../../../frontend/src/pages/StatisticalLab.tsx) | supported | 0 |
 | `/equity/pair-trading` | [PairTradingLabPage](../../../frontend/src/pages/PairTradingLabPage.tsx) | supported | 0 |
 | `/equity/oms` | [OmsCompliancePage](../../../frontend/src/pages/OmsCompliance.tsx) | Hidden compatibility | 0 |
-| `/equity/ops` | [OpsDashboardPage](../../../frontend/src/pages/OpsDashboard.tsx) | Hidden compatibility | 3 |
-| `/equity/plugins` | [PluginsPage](../../../frontend/src/pages/Plugins/Plugins.tsx) | Hidden compatibility | 1 |
+| `/equity/ops` | [OpsDashboardPage](../../../frontend/src/pages/OpsDashboard.tsx) | Hidden compatibility | 0 |
+| `/equity/plugins` | [PluginsPage](../../../frontend/src/pages/Plugins/Plugins.tsx) | Hidden compatibility | 0 |
 | `/equity/settings` | [SettingsPage](../../../frontend/src/pages/Settings.tsx) | supported | 0 |
 | `/equity/chart-workstation` | [ChartWorkstationPage](../../../frontend/src/pages/ChartWorkstationPage.tsx) | supported | 0 |
 | `/equity/mta` | [MultiTimeframePage](../../../frontend/src/pages/MultiTimeframePage.tsx) | supported | 0 |
