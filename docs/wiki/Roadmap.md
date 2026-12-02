@@ -1204,6 +1204,11 @@ bounded flagged CI check reuses an existing shard. All 80 baseline entries plus
 this conditional branch now have dedicated presentation review. Broader
 cross-surface/maintainer/host acceptance and PR CI remain open before release;
 provider/model/backend validity stays separate.
+The [cross-surface acceptance report](../design/v3/RELEASE_ACCEPTANCE.md) completes
+the local acceptance/documentation pass: 30 existing browser journeys, 71 selected
+SQLite/DDL backend tests, an updated manual and all 18 gallery screenshots. PR CI
+and the maintainer's release decision remain open; no version bump or release is
+authorized by route coverage or synthetic fixtures.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.

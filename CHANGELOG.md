@@ -17,6 +17,9 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Current UI documentation** — refresh the README/public-site screenshot gallery,
+  add a v3-preview terminal manual and correct stale Screener instructions. Keep
+  screenshot provenance and promotion local to reviewed synthetic evidence.
 - **Optional Mosaic workspace readability** — show every configured panel, stack
   readable tiles on narrow screens, validate saved panel IDs and reveal panels
   from workspace commands. Preserve existing layout storage, the wide splitter,

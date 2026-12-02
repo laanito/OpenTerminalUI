@@ -1,0 +1,187 @@
+# Using the terminal
+
+This manual describes the **unreleased v3 interface on main**, reviewed after
+#362. The latest tagged release remains v2.8.0. Screenshots use synthetic review
+fixtures: names, balances, prices and results illustrate controls, not live
+coverage or investment recommendations. Follow [Getting Started](Getting-Started.md)
+for installation and [Limitations](Limitations.md) for provider availability.
+
+## Find your way around
+
+**Menu** opens the full tool navigator. The left icon rail provides frequent
+workspaces; it is not the complete tool list. On Home, the **Launch Matrix**
+groups shortcuts, including research tools. A direct bookmark still opens the
+corresponding page; hidden compatibility routes do not become supported tools.
+
+Use the GO command bar to navigate without the menu. **Ctrl/Cmd+G** focuses it;
+enter `WL` for Watchlist, or `AAPL GP` for the security chart, then press Enter.
+Editing a note or an open dialog keeps normal typing inside that control.
+Escape closes supported menus/dialogs and returns focus to their opener.
+
+Market controls select region, exchange and display currency. The page's applied
+symbol/account/evidence labels remain authoritative: changing display currency
+does not convert a trade's native denomination or relabel missing accounting.
+On narrower screens, open **Market controls** and **Workspace settings** to reach
+the compact toolbar options. Desktop **Show Context Rail** opens optional context;
+close it to give the main workspace more room. Status details explain transport
+and market status without replacing a page's own freshness or error message.
+
+![Home workspace](../../assets/screenshots/home.png)
+
+## Inspect an instrument
+
+Open Equity/Stocks and select a listing, or use a direct security link. The chart
+leads the page; price, market and cross-market context sit alongside it on wide
+screens and stack on narrow ones. Select the intended market/listing rather than
+assuming a ticker has the same exchange or currency everywhere.
+
+Move the cursor across candles to inspect that candle's OHLCV. Leaving the chart
+restores the latest candle; the separate latest quote can have a different time
+and price. Use **Active indicators** for what is plotted and the indicator
+management sidebar for changes. The Workstation supports linked chart panes with
+per-pane controls; resize/reflow does not rewrite a saved layout.
+
+![Chart-first instrument inspection](../../assets/screenshots/stock-detail.png)
+
+Security Hub organizes an instrument's research sections. AI analysis is explicit
+and on demand. Read the selected evidence scope, source dates and limitations;
+opening a panel does not automatically request a model answer.
+
+## Manage portfolios through operations
+
+1. Open **Portfolio**. The top scope selector starts with all owned accounts on
+   first use; a direct-linked account scope takes precedence over a preference.
+   Use the same bar for **New portfolio** and the selected account's settings.
+2. Review **Consolidated holdings**. Expand an instrument to inspect original
+   account lots, costs/currencies, position research and available lot actions.
+   Identical instruments can group across accounts; distinct listings remain
+   separate. Sector and current-value allocations describe the displayed basket.
+3. Choose **Record operation** for a Buy, Sell or cash movement. Select the target
+   account and fill the labelled quantity, price, currency, fee and date fields.
+   Check the review before recording. A sell belongs to its actual account/lot;
+   consolidated scope does not create a shared cash balance.
+4. Use **Add existing position** for a holding received without a new purchase.
+   This records a non-cash opening. Known/unknown basis, acquisition/as-of dates
+   and entry valuation are separate; leave unknown facts unknown.
+5. Expand **All movements** for the selected accounts' ledger. It starts collapsed,
+   like **Valuation method and coverage**, so analysis remains close to holdings.
+   Lot tables support local scrolling and column/sort/CSV controls.
+6. Select one account to use account-specific risk, benchmark, correlation,
+   dividend, attribution, event and backtesting views. All-owned reporting does
+   not invent consolidated historical analytics. Generate AI risk analysis only
+   when you want it, with its stated evidence scope.
+
+![Consolidated holdings and one scope bar](../../assets/screenshots/portfolio.png)
+
+Portfolio settings contain mandate/account controls and existing import/export.
+Legacy imports can imply buys and cash movements: inspect that meaning before
+using an import as an opening balance. Repair unknown currency or opening evidence
+through the affected record's action. A partial valuation is not a zero balance.
+Home's approximate 30-day ledger history has its own coverage/methodology; it is
+not an audited NAV or the same method as current-open-basket risk analytics.
+
+After an uncertain write, inspect the retained result/ledger before retrying.
+Keep the existing operation identity where the form offers a same-operation retry;
+do not create a second operation to guess whether the first completed. See
+[Portfolio Reporting](Portfolio-Reporting.md) for accounting and retry details.
+
+## Capture research and ask the Second Brain
+
+Use **Notes** for dated private research. Set an effective date when information
+applies at a different time from capture. Add symbol/tags as appropriate, save,
+and use Edit to revise it. Retained source dates let the Brain distinguish newer
+information from older claims; a recent timestamp alone does not establish truth.
+
+**Brain** lets you ask questions over selected private source types and inspect
+citations. Optional technical symbols add a separately identified current
+technical scope. Indexing and model availability are separate states; inspect
+progress/failure messages rather than resubmitting repeatedly. Save a useful
+completed answer to **Brain Log**, reopen its evidence, and explicitly review any
+promotion back into private research. Nothing is promoted automatically.
+
+**Journal** records a trade's rationale, setup, emotion and review. For a new
+entry, cash sizing converts the pre-fee trade amount to units using entry price;
+asset-unit sizing is also available. Prices, cash amount and fees use the symbol's
+quote currency. Decimal quantities and cash fees are accepted. Inspect a card to
+read/edit the full entry. Journal remains separate from Portfolio transactions:
+it does not create a buy or sell in the portfolio ledger. A Journal import UI and
+execution linking remain future functionality work.
+
+[Research Workflows](Research-Workflows.md) covers external note ingestion,
+effective dates, saved Brain answers and their evidence boundaries.
+
+## Compare markets and keep the evidence
+
+Open **Market context**, choose an anchor and proxies, then apply the comparison.
+Suggestions can be selected with a click or the keyboard. Inspect aligned dates,
+quote/currency basis and coverage before interpreting divergence. Optional news,
+macro, fundamentals and technical panels have separate scopes and availability.
+
+Choose the briefing evidence deliberately. **Generate and save briefing** keeps
+the completed comparison and its evidence. In saved review, **Re-run saved inputs**
+uses the frozen inputs with the current Deep model; **Refresh with current data**
+collects a new linked run. Neither replaces the old result. A citation opens the
+attached evidence snapshot. Missing coverage remains missing; a plausible
+interpretation is not proof of a causal market relationship.
+
+[Research Workflows](Research-Workflows.md) explains exact source checks, saved
+runs, headline judgments and retention.
+
+## Screen, watch and organize
+
+- **Screener:** open **Preset library · browse and run a screen**, choose/search
+  a preset, or select a custom/saved source. Results occupy the main width.
+  Select a company for its inspection section. The separate multi-market scan
+  keeps its own inputs and results. See the [Screener guide](../USER_GUIDE_SCREENER.md).
+- **Watchlist:** choose a list, add the correct listing and inspect quote/source
+  coverage per row. The global market is not a filter that makes mixed-market
+  holdings valid or invalid. Missing quotes stay unavailable.
+- **News:** read headlines first; request AI scoring of visible batches explicitly.
+  Text tone and asset implication are different judgments. Historical evidence
+  retention does not turn a selected sample into whole-market sentiment.
+- **Views:** inspect the saved destination and scope before Apply. Page controls
+  save supported filters/tabs/ticker/workspace state, not market observations or
+  model answers. Use Brain Log or saved comparison review for durable research.
+- **Launchpad:** add panels from the picker, use panel settings for titles/linking,
+  and save reusable layouts with Templates. Narrow screens stack panels for
+  reading rather than forcing desktop geometry into a small frame.
+- **Alerts:** review the condition, symbol, operator/value and delivery settings
+  before saving. List retrieval failures are separate from save outcomes.
+
+![Readable Screener results](../../assets/screenshots/screener.png)
+
+## Use specialist tools with their coverage in view
+
+The full Menu retains market overview, Crypto, macro/FX, dividends, risk,
+correlation, Statistical Lab, Pair Trading, Multi-Timeframe Analysis, depth/tape
+and Backtesting tools. Labelled setup generally precedes a submitted scope and
+its results. Editing a draft does not mean an older result has been recalculated.
+Expand exact observations or supporting tables when a chart is insufficient.
+
+Provider-gated and experimental tools keep their classifications. Forex,
+commodities, economic calendars and crypto derivatives have known sample/non-live
+paths. F&O PCR/Futures retain India-specific wiring pending v5 review. A polished
+layout does not verify live data, model validity, or simulated execution economics.
+Read the page's availability notice and [Data Providers](Data-Providers.md).
+
+Backtesting's regular console remains the default. The optional Mosaic mode is
+a build-time host choice, off by default. When enabled, its Panel Catalog shows
+all configured panels; Workspace commands reveal chart panels and `/bt run` uses
+the current setup. Saved layouts are local to the browser. Hidden Lab/Cockpit/OMS
+bookmarks do not imply new broker authority or supported production workflows.
+
+![Backtesting results](../../assets/screenshots/backtesting.png)
+
+## Configure access and recover from failures
+
+**Settings** groups browser preferences, automation access, data tools and host
+configuration guidance. Terminal API keys are separate from model/provider keys;
+see [API reference](../API_REFERENCE.md) for actual route/scope support. API browsing
+is available at the backend's `/docs`. Account password changes require the current
+password; operator recovery is described in [Password Management](Password-Management.md).
+
+For failed retrieval, refresh the affected panel; observe whether old results were
+cleared or are explicitly labelled previous. For a failed model run, check its
+status and retry manually. For an uncertain financial/research save, inspect the
+retained records before trying again. A transport success or an empty chart alone
+does not establish data completeness.

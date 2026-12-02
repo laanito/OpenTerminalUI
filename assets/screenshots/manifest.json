@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "scope": "Unreleased v3 UI preview; synthetic fixtures, not live provider or investment results.",
+  "reviewed_against": "6fc8efe (merged #362)",
+  "entries": [
+    {
+      "file": "home.png",
+      "source": "docs/design/v3/evidence/home-overview-1440.png"
+    },
+    {
+      "file": "chart-workstation.png",
+      "source": "docs/design/v3/evidence/workstation-charts-1440.png"
+    },
+    {
+      "file": "portfolio.png",
+      "source": "docs/design/v3/evidence/release-acceptance-consolidated-1440.png"
+    },
+    {
+      "file": "stock-detail.png",
+      "source": "docs/design/v3/evidence/equity-chart-first-1440.png"
+    },
+    {
+      "file": "financial-analysis.png",
+      "source": "docs/design/v3/evidence/security-overview-1440.png"
+    },
+    {
+      "file": "market-view.png",
+      "source": "docs/design/v3/evidence/market-heatmap-1440.png"
+    },
+    {
+      "file": "cockpit.png",
+      "source": "docs/design/v3/evidence/cockpit-focus-1440.png"
+    },
+    {
+      "file": "watchlist.png",
+      "source": "docs/design/v3/evidence/watchlist-quotes-1440.png"
+    },
+    {
+      "file": "screener.png",
+      "source": "docs/design/v3/evidence/screener-results-1440.png"
+    },
+    {
+      "file": "news-sentiment.png",
+      "source": "docs/design/v3/evidence/news-headlines-1440.png"
+    },
+    {
+      "file": "commodities.png",
+      "source": "docs/design/v3/evidence/macro-commodities-1440.png"
+    },
+    {
+      "file": "backtesting.png",
+      "source": "docs/design/v3/evidence/backtesting-results-1440.png"
+    },
+    {
+      "file": "portfolio-lab.png",
+      "source": "docs/design/v3/evidence/lab-definitions-1440.png"
+    },
+    {
+      "file": "model-lab.png",
+      "source": "docs/design/v3/evidence/model-experiment-1440.png"
+    },
+    {
+      "file": "risk-dashboard.png",
+      "source": "docs/design/v3/evidence/risk-overview-1440.png"
+    },
+    {
+      "file": "factor-dashboard.png",
+      "source": "docs/design/v3/evidence/research-factors-overview-1440.png"
+    },
+    {
+      "file": "intelligence-timeline.png",
+      "source": "docs/design/v3/evidence/research-timeline-overview-1440.png"
+    },
+    {
+      "file": "fno-option-chain.png",
+      "source": "docs/design/v3/evidence/fno-chain-1440.png"
+    }
+  ]
+}

@@ -1,5 +1,8 @@
 # Portfolio pilot acceptance
 
+For the later whole-frontend review, see [v3 acceptance](RELEASE_ACCEPTANCE.md).
+This report remains historical evidence for the original Portfolio pilot.
+
 Local review: 2026-11-19, after merged #292 (`fa91c7f`). This closes the planned
 local keyboard/zoom/layout audit for Portfolio. **Scope correction, 2026-11-20:**
 this is not acceptance of the whole frontend overhaul. Retained-page usability

@@ -37,15 +37,19 @@ Confirm the target milestone in [Roadmap](Roadmap.md) is complete, then:
    confirm the dated heading at tag time.
 3. **Docs** — README quickstart verified end-to-end; the out-of-the-box-vs-keys
    matrix, Limitations, and upgrade notes (e.g. the pgvector image swap) current
-   in [Limitations](Limitations) (mirrored condensed in the README).
+   in [Limitations](Limitations) (mirrored condensed in the README). Check the
+   [terminal manual](User-Manual.md) against the actual controls and refresh the
+   README/public-site screenshots from reviewed UI evidence. Run
+   `node scripts/capture_readme_screenshots.mjs --check`; retain fixture/provenance
+   labels and distinguish a preview from the published release.
 4. **Green CI** — `ci.yml` must pass: backend compile, mock-detection,
    surface-inventory, and generated API-reference guards, `pytest` + coverage
    gate, frontend build, Vitest, and the deterministic Chromium `@smoke` set.
    Broader pre-1.0 Playwright fixtures remain manual while rehabilitated.
-   The browser-bearing `build-and-test` job is pinned to `ubuntu-24.04`: the
+   The three `browser-smoke` shards are pinned to `ubuntu-24.04`: the
    locked Playwright 1.58.2 has Chromium/dependency support for that image, while
    `ubuntu-latest` can move to an unsupported distribution (observed with 26.04).
-   Check the locked Playwright platform matrix before moving this job's OS;
+   Check the locked Playwright platform matrix before moving those jobs' OS;
    GitHub's [runner image list](https://github.com/actions/runner-images#available-images)
    documents explicit labels. Compose and PostgreSQL jobs retain their existing
    runner selection.
@@ -59,6 +63,16 @@ Confirm the target milestone in [Roadmap](Roadmap.md) is complete, then:
 
    Confirm **no fabricated data looks live** in the no-keys runs (banners/labels
    present).
+
+### v3 frontend acceptance (unreleased)
+
+The [consolidated acceptance report](../design/v3/RELEASE_ACCEPTANCE.md) maps all
+15 scope criteria to local evidence and remaining decisions. It records the
+cross-surface regressions, current UI manual and 18 refreshed gallery images.
+Individual presentation reviews cover 80 baseline render entries plus optional,
+default-off Mosaic. A local SQLite/DDL selection does not replace the guarded
+PostgreSQL/fresh-stack lanes or maintainer release approval. No v3 tag/version
+change is implied by this report. Release prep follows acceptance and green CI.
 
 ### v1.3.0 verification ledger
 

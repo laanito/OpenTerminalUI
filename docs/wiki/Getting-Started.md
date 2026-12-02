@@ -72,6 +72,11 @@ deployment check.
 
 ## Start researching
 
+For the unreleased v3 interface on main, start with the
+[terminal manual](User-Manual.md): Menu/GO navigation, consolidated holdings,
+reviewed Buy/Sell/non-cash openings, chart controls and saved research. Its
+screenshots are synthetic UI examples, not provider or release acceptance.
+
 Follow [Research Workflows](Research-Workflows.md) for cross-market context,
 SEC filing checks, dated Notes, Second Brain and Brain Log. SEC needs
 `SEC_USER_AGENT`, FRED panels need `FRED_API_KEY`, and AI needs a running model.
