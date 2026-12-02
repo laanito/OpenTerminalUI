@@ -1,5 +1,25 @@
 # External-agent project context
 
+#362 is merged and maintainer-confirmed correct. Current slice: consolidated v3
+acceptance/documentation. Thirty existing cross-surface Chrome journeys pass;
+71 selected backend accounting/operations/ownership/migration tests pass after
+explicit initialization of a new private temporary SQLite database. The narrow
+backend run first lacked tables; no production URL or guard bypass was used.
+See `docs/design/v3/RELEASE_ACCEPTANCE.md` for the criteria map and limits.
+All 80 baseline entries plus optional default-off Mosaic have presentation review.
+Local cross-surface/documentation review is complete. PR CI and the maintainer's
+release decision remain; no version bump/tag/release/deployment is authorized yet.
+The new `docs/wiki/User-Manual.md` describes actual v3 workflows. README, wiki
+entry points, Screener guide and public docs site now reflect the implemented UI.
+All 18 gallery images are curated from reviewed synthetic v3 captures, with
+`assets/screenshots/manifest.json` provenance; Portfolio was recaptured now.
+The screenshot helper copies/checks local evidence only, without login or jobs.
+Published version stays 2.8.0. No application/backend/test/schema/CI changes in
+this slice; prior #362's 1,341 frontend tests remain the unchanged app baseline.
+PostgreSQL/fresh-stack verification stays guarded CI; no host DB action performed.
+v4 curated MCP, v5 retained-functionality repair, v6+ new capabilities remain.
+User dirt stays untouched. Earlier handoffs below are historical.
+
 #361 is merged. Current v3 slice: optional Backtesting Mosaic workspace. All
 configured panels are visible, readable tiles stack on narrow screens, and the
 wide column splitter retains its storage contract. Saved panel IDs are validated

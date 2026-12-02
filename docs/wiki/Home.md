@@ -18,8 +18,11 @@ ledger history. See [research workflows](Research-Workflows.md),
 Upgrade adds `0019_news_evidence` and `0020_comparison_captures`. Docker applies
 Alembic before startup; existing local databases must upgrade. Legacy research
 is preserved without news-score backfill. No new provider, dependency or embedding
-change is required. Deployment belongs to the host agent. v3 targets a
-Portfolio-first frontend overhaul after v2 close-out.
+change is required for v2.8. Deployment belongs to the host agent. The unreleased
+v3 frontend overhaul is now on main for acceptance, covering retained pages and
+optional Mosaic. Its [terminal manual](User-Manual.md) and reviewed screenshots
+show the new UI; they do not announce a v3 release. v4 targets a curated OTUI MCP,
+v5 retained functionality/provider repair, and v6+ new capabilities.
 
 > **North star.** An open, private terminal that helps an individual invest *without being fooled* — by markets, by hype, or by themselves — through AI-native research you can grow privately. Bloomberg parity is pursued only "just enough to be credible"; the differentiation is being AI-native, private, open, and multi-asset. See the [Roadmap](Roadmap) for the full direction.
 
@@ -43,6 +46,8 @@ Portfolio-first frontend overhaul after v2 close-out.
 - Base-currency portfolio accounting with explicit partial results when FX is missing
 
 ## Quick Links
+
+- [Terminal manual — current v3 preview](User-Manual.md)
 
 - [Mutual-fund ownership and upgrade recovery](Mutual-Fund-Ownership.md)
 

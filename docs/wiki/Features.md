@@ -1,7 +1,10 @@
 # Features
 
-This is a workflow overview for **v2.2.0**, not a promise that every inherited
-route has live data. The [surface inventory](Surface-Inventory.md) defines
+This overview covers **v2.8 research capabilities and the unreleased v3 UI on
+main**. The latest tagged release remains v2.8.0; use the [terminal
+manual](User-Manual.md) for the new navigation and workflow controls. A readable
+interface is not a promise that every inherited route has live data. The
+[surface inventory](Surface-Inventory.md) defines
 supported, gated, experimental and hidden areas; [Limitations](Limitations.md)
 records provider gaps.
 
@@ -18,13 +21,13 @@ explain a move. v2.1 adds **Check source filing** for selected SEC facts, matchi
 the official filing instance's exact issuer, concept, unit and fiscal duration.
 Conflicts, absent coverage and provider failures remain distinct.
 
-v2.2 adds **Generate briefing** for an applied comparison. It fetches a fresh
-shared-UTC native-quote return snapshot and produces observations, limitations
-and unknowns with inspectable citations. Progress, cancellation and manual retries
-are explicit; selection changes remove earlier work. Optional panels and private
-research are excluded even if visible. Reference/structure checks are not semantic
-fact-checking or investment advice. Nothing is automatically saved or indexed;
-host acceptance, release verification and publication are complete.
+An applied comparison can generate an explicit briefing using its selected
+price/context/fundamentals/technical evidence scope. **Generate and save briefing**
+retains its result and evidence. Saved review separates **Re-run saved inputs**
+from **Refresh with current data**; each creates a linked run. Selected headline
+tone and asset implication stay separate. Citation/structure checks are not
+semantic fact-checking or investment advice, and nothing is automatically indexed.
+Progress, cancellation and manual retries remain explicit.
 
 Follow [Research Workflows](Research-Workflows.md) for entry points, source-check
 outcomes and configuration. Cross-market context remains classified experimental;
@@ -46,6 +49,14 @@ it is not automatic relationship discovery or a full historical information set.
   MCP server or automatic external-corpus ingestion.
 
 ## Portfolio and Journal
+
+In the unreleased v3 UI, the top scope bar integrates account selection, New
+portfolio and Portfolio settings. Consolidated holdings precede data entry;
+original lots expand per instrument. **Record operation** is the normal Buy/Sell/
+cash path, while **Add existing position** is a reviewed non-cash opening.
+**All movements** and valuation coverage start collapsed. Account-specific
+analysis requires one selected portfolio; all-owned reporting does not invent
+consolidated historical analytics. See [Portfolio Reporting](Portfolio-Reporting.md).
 
 Portfolio Manager supplies per-user holdings and transactions, ledger-derived
 cash, explicit native/cost/fee currencies and a reporting base currency. Shared

@@ -74,8 +74,10 @@ news-score backfill, dependency, provider or embedding change is required.
 See [research workflows](docs/wiki/Research-Workflows.md), the
 [news evidence contract](docs/wiki/News-Evidence-Contract.md) and
 [release verification](docs/wiki/Releasing.md#v280-verification-ledger-released).
-Deployment remains with the host agent. v3's Portfolio-first frontend overhaul
-follows v2 close-out.
+Deployment remains with the host agent. The **unreleased v3 frontend overhaul**
+is on main for acceptance. The [terminal manual](docs/wiki/User-Manual.md) describes
+its navigation, consolidated holdings and reviewed operation workflow; the tagged
+release and version badge remain v2.8.0 until release is authorized.
 
 ## Previous release
 
@@ -403,8 +405,10 @@ feeds are not a promise of live coverage. See the
 
 ## Screenshots
 
-These snapshots illustrate the interface, not current provider availability or
-every navigation entry. The application and surface inventory remain authoritative.
+These are **unreleased v3 UI previews**, using synthetic review fixtures. They
+illustrate controls, not live data, provider availability or investment results.
+See the [terminal manual](docs/wiki/User-Manual.md) for the corresponding workflows
+and the [screenshot record](assets/screenshots/README.md) for provenance.
 
 <p align="center">
   <img src="assets/screenshots/home.png" alt="Home market and portfolio workspace" width="900" />

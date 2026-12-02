@@ -56,7 +56,16 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#361 are merged, including the Futures NSE/NFO-only v5 clarification.
+#331–#362 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current slice: v3 consolidated acceptance/documentation. Thirty existing
+cross-surface browser journeys and 71 selected temporary-SQLite/DDL backend tests
+pass. The new manual, wiki entry points, Screener guide, README and public site
+reflect the implemented UI; all 18 gallery screenshots now use reviewed synthetic
+v3 captures. Screenshot promotion uses a local manifest/check, no live login/job.
+See `docs/design/v3/RELEASE_ACCEPTANCE.md`. Local cross-surface/documentation review
+is complete; PR CI and the maintainer's release decision remain open. No version
+bump/tag/release, production DB action or expansion into v4/v5 is authorized.
+The following Mosaic slice is historical:
 Current v3 slice: optional Mosaic workspace. All configured panels render in
 readable responsive tiles; validated saved IDs, explicit catalog/command controls
 and modal focus preserve the existing browser storage and command contracts.
@@ -2622,7 +2631,13 @@ ordered v1.7 milestone above.
             flag; see `docs/design/v3/MOSAIC_REVIEW.md`. No routes are promoted.
             This checkbox records implemented presentation coverage, not broader
             maintainer/host acceptance or provider/model/backend correctness.
-      - [ ] Broader frontend and maintainer/host acceptance, PR CI and release
+      - [x] Local cross-surface frontend and documentation acceptance review:
+            30 existing installed-Chrome journeys; 71 selected accounting,
+            operations, ownership and migration backend tests on temporary
+            SQLite/compiled PostgreSQL DDL. Updated manual, UI instructions and
+            all 18 gallery screenshots. See
+            `docs/design/v3/RELEASE_ACCEPTANCE.md`; no new browser cases added.
+      - [ ] Maintainer/host release acceptance, PR CI and release
             review after retained-page work; keep PostgreSQL/SQLite
             ownership, migration, currency and history safety. No production DB
             operations during development or implicit expansion into later scope.

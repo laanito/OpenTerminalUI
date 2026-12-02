@@ -148,6 +148,10 @@ catalog/commands and responsive tiles with the existing wide splitter. Its build
 flag stays off by default; a dedicated bounded CI check builds that branch once.
 Baseline coverage remains 80 entries. Broader cross-surface/maintainer/host
 acceptance and PR CI remain open before a release decision.
+The [cross-surface acceptance report](RELEASE_ACCEPTANCE.md) now records 30
+existing browser journeys, 71 selected SQLite/DDL backend tests and the refreshed
+manual/gallery. Local review is complete; PR CI and maintainer release acceptance
+remain open. This does not certify providers or a deployed PostgreSQL stack.
 The counts and examples below describe the original audit baseline unless stated otherwise.
 The source ledger tracks current entry files; the 39 original browser probes and
 baseline screenshots stay unchanged.
