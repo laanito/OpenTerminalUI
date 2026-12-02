@@ -1,5 +1,25 @@
 # External-agent project context
 
+#359 is merged. Current v3 slice: hidden OMS simulator. Labelled symbol/side and
+decimal asset-unit quantity, bounded explicit submissions and precise response
+inspection preserve the existing simulated-fill payload. Orders and Audit Log
+read independently; confirmed/rejected outcomes stay separate from failed list
+reads. Account/role changes reset private state and ignore late completions.
+Orders remain user-scoped; administrator audit results can be installation-wide.
+No broker/Paper/global-restriction authority was added. Coverage reaches 79 entries
+(63 non-hidden + 16 hidden reviewed). Cockpit is the only hidden entry awaiting
+dedicated review. Optional Mosaic and broader acceptance remain; no release prep.
+See `docs/design/v3/OMS_SIMULATOR_REVIEW.md`. v5 must verify quote/currency routing,
+ADV/notional units, aggregate exposure, zero-cost fills and multi-commit atomicity/
+idempotency/recovery. Host role enforcement still needs functional acceptance.
+All 1,323 frontend tests / 193 files, production build and six installed-Chrome
+journeys pass, including native 200% zoom. Seventeen synthetic captures accompany
+the review. API/surface/mock/source and documentation guards pass; 402 smoke tests
+/ 82 files are discoverable. Broad browser runs remain CI's three shards. No
+backend/schema/dependency/API-helper/permission/execution-model changes or actual
+simulation/provider/DB action; hidden classification stays unchanged. User dirt
+stays untouched. Earlier handoffs below are historical.
+
 #358 is merged. Current v3 slice: hidden Model Lab comparison. Labelled two-to-six
 distinct run IDs, bounded explicit submissions and submitted-scope snapshots
 replace unlabelled drafts and charts that changed identity during editing.

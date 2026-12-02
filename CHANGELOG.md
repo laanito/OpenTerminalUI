@@ -17,6 +17,12 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **OMS simulator readability** — label native symbol, side and decimal asset-unit
+  quantity; bound submissions and keep uncertain drafts. Separate confirmed or
+  rejected responses from independent Orders/Audit retrieval failures, preserve
+  precise fields and payloads, and reset private view state across account/role
+  changes. The route stays hidden and simulated-only; broker, Paper and global
+  restriction behavior is unchanged.
 - **Model Lab comparison readability** — bind results and chart identities to
   submitted IDs, validate two to six distinct runs, and discard late results after
   navigation. Keep full labels, zero/missing distinctions, precise records and

@@ -1182,6 +1182,14 @@ Cockpit, plus optional Mosaic and broader acceptance. v5 must verify cross-run
 period/capital/currency/cost comparability and Pareto membership influenced by
 host fallback scores for incomplete runs. UI gating does not repair that ranking
 or establish model validity; ownership remains installation-wide.
+The [OMS simulator review](../design/v3/OMS_SIMULATOR_REVIEW.md) adds labelled
+decimal drafts, bounded simulation feedback and readable independent Orders/Audit
+reads: 79 reviewed entries (63 non-hidden + 16 hidden). Cockpit is the only hidden
+entry still awaiting dedicated review; optional Mosaic and broader acceptance
+remain. v5 must verify quote/currency routing, pre-trade units/exposure semantics,
+zero-cost simulated fills and multi-commit atomicity/idempotency/recovery. The
+existing user-scoped orders and administrator audit scope stay unchanged; this
+review does not establish live execution authority.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
