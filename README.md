@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-3.0.0_candidate-0f172a" alt="Version 3.0.0 release candidate" />
+  <img src="https://img.shields.io/badge/version-3.0.0-0f172a" alt="Version 3.0.0" />
   <img src="https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white" alt="Python 3.11" />
   <img src="https://img.shields.io/badge/node-22-339933?logo=node.js&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI" />
@@ -42,18 +42,19 @@ failures must be visible. A route existing does not make it a supported product;
 the [surface inventory](docs/wiki/Surface-Inventory.md) and
 [limitations](docs/wiki/Limitations.md) define the retained contracts.
 
-## Release candidate: v3.0.0
+## Current release: v3.0.0
 
-The frontend overhaul is prepared for release after merged acceptance PR #363:
+[v3.0.0 — A readable terminal](https://github.com/laanito/OpenTerminalUI/releases/tag/v3.0.0)
+was published on **2026-12-02** after acceptance PR #363 and release-prep #364:
 readable controls, chart-first research and operation-first consolidated Portfolio
 across retained workspaces. See the [release notes](docs/releases/v3.0.0.md) for
 upgrade migrations, mutual-fund ownership recovery, password changes and known
 limits. The [terminal manual](docs/wiki/User-Manual.md) describes the new UI.
 
-This is release preparation, pending its PR checks/merge and tagging. The latest
-published release remains v2.8.0; no deployment is performed by the coding agent.
+All final candidate checks passed, including three browser shards, integrity,
+fresh-stack and PostgreSQL contracts. Deployment remains with the host operator.
 
-## Latest published release
+## Previous release: v2.8.0
 
 [v2.8.0 — Durable news and sentiment evidence](https://github.com/laanito/OpenTerminalUI/releases/tag/v2.8.0)
 was published on **2026-11-18** from `61599bc`, after release-prep PR #284 passed
@@ -85,10 +86,8 @@ news-score backfill, dependency, provider or embedding change is required.
 See [research workflows](docs/wiki/Research-Workflows.md), the
 [news evidence contract](docs/wiki/News-Evidence-Contract.md) and
 [release verification](docs/wiki/Releasing.md#v280-verification-ledger-released).
-Deployment remains with the host agent. The **unreleased v3 frontend overhaul**
-is on main for acceptance. The [terminal manual](docs/wiki/User-Manual.md) describes
-its navigation, consolidated holdings and reviewed operation workflow; the tagged
-release remains v2.8.0 until the candidate is merged, verified and tagged.
+The current v3.0 release adds the frontend overhaul and reviewed Portfolio
+operations; see the current release and upgrade notes above.
 
 ## Previous release
 
@@ -416,7 +415,7 @@ feeds are not a promise of live coverage. See the
 
 ## Screenshots
 
-These are **unreleased v3 UI previews**, using synthetic review fixtures. They
+These show the **v3.0.0 interface**, using synthetic review fixtures. They
 illustrate controls, not live data, provider availability or investment results.
 See the [terminal manual](docs/wiki/User-Manual.md) for the corresponding workflows
 and the [screenshot record](assets/screenshots/README.md) for provenance.

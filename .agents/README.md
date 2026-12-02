@@ -1,5 +1,20 @@
 # External-agent project context
 
+v3.0.0 is published (2026-12-02), after merged #364. All seven final candidate
+checks passed: integrity, browser-smoke 1/2/3 (including optional Mosaic), aggregate
+build-and-test, clean-install and postgres-contract. Candidate 53582a7 and merged
+59ab9f7 have identical trees. Annotated remote tag v3.0.0 peels to
+`59ab9f7fdaaf459561db51159e02dcf2c4cbc43f`; public non-prerelease is verified latest:
+https://github.com/laanito/OpenTerminalUI/releases/tag/v3.0.0 . Do not move the tag.
+Current slice is documentation-only close-out: README/manual/wiki/site/gallery
+labels now say released 3.0.0; upgrade and verification ledgers retain exact scope
+and no production deployment/DB claim. All 18 reviewed screenshots are unchanged.
+No v3 release gate remains. Finish the normal blog article/close-out before v4
+curated MCP discovery. Do not start v4 runtime implementation implicitly. v5
+retained-functionality/provider repair and v6+ capabilities stay separate.
+No production DB operation, host deployment or live provider/model/job was
+performed. User dirt stays untouched. Earlier handoffs below are historical.
+
 #363 is merged. Current slice: v3.0.0 release preparation. Frontend/lockfile and
 backend defaults now use 3.0.0; generated OpenAPI is regenerated (version only).
 CHANGELOG contains the dated 3.0.0 candidate, and `docs/releases/v3.0.0.md` names

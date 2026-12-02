@@ -5,13 +5,18 @@ Local cross-surface review completed on **2026-12-02**, against merged #362
 optional default-off Mosaic branch, have dedicated presentation reviews. The
 maintainer confirmed the individual slices, most recently Mosaic, working.
 
-This report closes the local cross-surface/documentation review. **PR CI and the
-maintainer's release decision were still open at this review.** It merged as
-#363; the [v3.0.0 release candidate](../../releases/v3.0.0.md) now carries version/
-upgrade preparation. No tag, publication, deployment or production database
-operation was included in this acceptance review. The published release
-remains v2.8.0. This supersedes neither the historical
-[Portfolio pilot report](ACCEPTANCE.md) nor the individual feature reviews.
+This local report merged as #363; release preparation merged as #364.
+**v3.0.0 was published on 2026-12-02** after all final candidate checks passed.
+See the [released notes](../../releases/v3.0.0.md) and
+[release ledger](../../wiki/Releasing.md#v300-verification-ledger-released).
+The annotated tag points to `59ab9f7fdaaf459561db51159e02dcf2c4cbc43f`.
+No deployment or production DB operation was performed by the coding agent.
+
+The check descriptions and criteria table below preserve what was known at the
+local review, before its PR and final release gates completed. This supersedes
+neither the historical [Portfolio pilot report](ACCEPTANCE.md) nor the individual
+page reviews. No v3 release gate remains; provider/functionality limits remain
+explicit for later work.
 
 ## What was checked now
 

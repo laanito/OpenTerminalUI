@@ -64,22 +64,35 @@ Confirm the target milestone in [Roadmap](Roadmap.md) is complete, then:
    Confirm **no fabricated data looks live** in the no-keys runs (banners/labels
    present).
 
-### v3.0.0 verification ledger (release candidate)
+### v3.0.0 verification ledger (released)
 
-The [consolidated acceptance report](../design/v3/RELEASE_ACCEPTANCE.md) maps all
-15 scope criteria to local evidence and remaining decisions. It records the
-cross-surface regressions, current UI manual and 18 refreshed gallery images.
-Individual presentation reviews cover 80 baseline render entries plus optional,
-default-off Mosaic. A local SQLite/DDL selection does not replace the guarded
-PostgreSQL/fresh-stack lanes or maintainer release approval. No v3 tag/version
-change is implied by this report. Release prep follows acceptance and green CI.
-Acceptance/manual/screenshot PR #363 is now merged. The
-[release candidate notes](../releases/v3.0.0.md) describe scope, migrations
-0021–0024, hidden legacy mutual-fund rows, password recovery and rollback limits.
-Version metadata and generated OpenAPI are aligned to 3.0.0 in the release-prep
-PR. No tag or published release exists yet. The initial main check found
-clean-install and postgres-contract successful, with integrity/browser shards
-still running; final candidate checks must pass before publication.
+**v3.0.0 — A readable terminal** was published on 2026-12-02 after merged
+acceptance/manual/screenshot #363 and release-prep #364. All final candidate
+checks passed: integrity, browser-smoke (1/2/3), build-and-test aggregate,
+clean-install and postgres-contract. The release merge's tree equals the
+verified candidate's tree; no later source change was tagged.
+
+The annotated remote tag resolves to
+`59ab9f7fdaaf459561db51159e02dcf2c4cbc43f`. The public, non-prerelease
+[GitHub release](https://github.com/laanito/OpenTerminalUI/releases/tag/v3.0.0)
+is verified as latest. Do not move the tag. No production deployment/database
+operation was performed by the coding agent.
+
+The [acceptance report](../design/v3/RELEASE_ACCEPTANCE.md) maps all 15 criteria
+to the page reviews and bounded local evidence: all 80 baseline render entries
+plus default-off Mosaic, 30 cross-surface browser journeys, 71 selected SQLite/
+DDL backend tests and the prior 1,341 frontend tests. Release preparation also
+passed its production build, 13 health/settings/migration checks and API/source/
+screenshot/documentation guards. Guarded PostgreSQL and fresh-stack execution
+passed in CI; synthetic UI checks do not certify every live provider or method.
+
+Versions/OpenAPI are aligned to 3.0.0. The [release notes](../releases/v3.0.0.md)
+cover migrations 0021–0024, hidden legacy mutual-fund rows and trusted-host recovery,
+password reset retirement and old-writer rollback limits. Current manual and all
+18 gallery screenshots match the new UI, with synthetic fixtures/provenance.
+No v3 release gate remains. Post-release documentation and the usual blog article
+precede v4 curated MCP discovery; v5 functionality/provider repair and v6+ new
+capabilities remain separate.
 
 ### v1.3.0 verification ledger
 

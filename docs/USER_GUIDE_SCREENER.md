@@ -1,7 +1,6 @@
 # Using the Screener
 
-This guide describes the **unreleased v3 interface on main**. The latest tagged
-release remains v2.8.0. For the wider workflow, see the
+This guide describes the **v3.0.0 interface**, published on 2026-12-02. For the wider workflow, see the
 [terminal manual](wiki/User-Manual.md). The screenshot uses synthetic review data.
 
 ## Run and inspect a screen

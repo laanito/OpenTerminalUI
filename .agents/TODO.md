@@ -1,5 +1,14 @@
 # Current project state and backlog
 
+v3.0.0 was published on 2026-12-02 after merged #364 and all final candidate CI
+checks. The stable GitHub release is verified latest; annotated tag points to
+`59ab9f7fdaaf459561db51159e02dcf2c4cbc43f`. No v3 release gate remains. Current work
+is documentation-only release close-out, followed by the usual blog article;
+then v4 curated MCP discovery. No v4 runtime work or v5 provider repair is started.
+See `docs/releases/v3.0.0.md` and the released verification ledger. No production
+deployment/database action was performed. Earlier progress snapshots below are
+historical; the v5 findings remain open.
+
 - [ ] **v5 — rebuild Futures beyond hardcoded NSE/NFO.** After merging #344,
       the maintainer explicitly confirms the remaining NSE-only implementation.
       The v3 presentation pass does not resolve market/provider wiring. Replace
@@ -2647,13 +2656,17 @@ ordered v1.7 milestone above.
             SQLite/compiled PostgreSQL DDL. Updated manual, UI instructions and
             all 18 gallery screenshots. See
             `docs/design/v3/RELEASE_ACCEPTANCE.md`; no new browser cases added.
-      - [ ] Maintainer/host release acceptance, PR CI and release
+      - [x] Maintainer release acceptance, final PR CI and release
             review after retained-page work; keep PostgreSQL/SQLite
             ownership, migration, currency and history safety. No production DB
             operations during development or implicit expansion into later scope.
-            Acceptance/manual/screenshot #363 is merged. v3.0.0 candidate versions,
-            release notes and migration/rollback guidance are now prepared for
-            final PR CI/merge before tagging. No publication has occurred yet.
+            Acceptance/manual/screenshot #363 and release-prep #364 are merged.
+            All final candidate integrity/browser/aggregate/PostgreSQL/fresh-stack
+            checks passed; the merged tree matches the tested candidate. v3.0.0
+            is published and verified latest at 59ab9f7. No production DB action
+            or deployment performed. Synthetic fixtures/CI are not a claim that
+            every live provider or retained method has host acceptance; v5 keeps
+            those documented gaps. Finish documentation/blog close-out before v4.
 - [ ] **v4 — External LLM interface through OTUI MCP.**
       Discover and prioritize a curated workflow/tool inventory for agents such
       as Hermes; avoid arbitrary endpoint passthrough and ad hoc permission grants.

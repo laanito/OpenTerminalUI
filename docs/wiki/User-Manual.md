@@ -1,7 +1,7 @@
 # Using the terminal
 
-This manual describes the **unreleased v3 interface on main**, reviewed after
-#362. The latest tagged release remains v2.8.0. Screenshots use synthetic review
+This manual describes **v3.0.0**, published on 2026-12-02 after the frontend
+acceptance and release-preparation reviews. Screenshots use synthetic review
 fixtures: names, balances, prices and results illustrate controls, not live
 coverage or investment recommendations. Follow [Getting Started](Getting-Started.md)
 for installation and [Limitations](Limitations.md) for provider availability.

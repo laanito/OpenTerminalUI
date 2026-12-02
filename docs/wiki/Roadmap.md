@@ -951,7 +951,7 @@ or the journal/portfolio decision lifecycle.
 
 <a id="future-major-frontend-overhaul--layout-audit-as-discovery"></a>
 
-## v3.0.0 — UX and frontend overhaul (release candidate)
+## v3.0.0 — UX and frontend overhaul (released 2026-12-02)
 
 The maintainer reported inherited overflow and poor stacking on 2026-11-02 and
 initially requested a whole major frontend initiative. On 2026-11-14 the release
@@ -962,8 +962,9 @@ v2.8.0 is now published and its post-release documentation/blog are merged.
 The maintainer authorized v3 discovery on 2026-11-18. Presentation reviews now
 cover all 80 baseline render entries and optional default-off Mosaic; consolidated
 acceptance and current manual/screenshots are merged as #363. The
-[v3.0.0 candidate](../releases/v3.0.0.md) prepares versions and upgrade guidance.
-Its PR must pass CI and merge before tagging. Multi-dimensional/technical
+[v3.0.0 release](../releases/v3.0.0.md) was published on 2026-12-02 from merged
+#364 (`59ab9f7`) after all final candidate checks passed. The stable release is
+marked latest and its annotated tag is verified. Multi-dimensional/technical
 validation remains a later goal.
 
 The [v3 discovery pack](../design/v3/README.md) contains a 27-view synthetic
@@ -1216,8 +1217,9 @@ Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
 No new feature backlog is added to that usability
-work. v3.0.0 is now a release candidate after merged #363; final candidate CI,
-merge and tagging remain. See the design pack's
+work. v3.0.0 is now published after acceptance #363 and release-prep #364;
+all final candidate checks passed. No v3 release gate remains. Post-release
+documentation/blog close-out precedes v4 curated MCP discovery. See the design pack's
 [implementation tracking](../design/v3/README.md#first-implementation-slice-responsive-shared-shell).
 
 Portfolio is the first concrete workflow workstream:

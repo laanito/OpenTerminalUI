@@ -1,5 +1,12 @@
 # Remaining retained-page audit after #312
 
+**Released:** v3.0.0 was published on 2026-12-02 after merged acceptance #363,
+release-prep #364 and all final candidate checks. All 80 baseline entries and
+optional default-off Mosaic have dedicated presentation reviews. See the
+[acceptance record](RELEASE_ACCEPTANCE.md) and [released notes](../../releases/v3.0.0.md).
+The implementation sequence below retains historical statuses; there is no open
+v3 release gate. Documentation/blog close-out precedes v4 curated MCP discovery.
+
 Baseline: `4109cf2`, merged #312, which the maintainer confirms works as intended.
 The main workflow reviews are complete. There are concrete page-level gaps in
 other retained tools, so v3.0 still needs implementation work before final

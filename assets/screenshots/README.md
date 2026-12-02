@@ -1,7 +1,6 @@
 # Current interface screenshots
 
-These 18 images show the **unreleased v3 UI on main**, not the tagged v2.8.0
-interface. They replace legacy screenshots in the README/public documentation
+These 18 images show the **v3.0.0 interface**, published on 2026-12-02. They replace legacy screenshots in the README/public documentation
 site. All values come from synthetic review fixtures. A populated chart, sample
 fallback or experimental page does not certify live providers or financial results.
 Hidden tools remain hidden; this gallery does not change support classifications.

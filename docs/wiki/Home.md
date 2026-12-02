@@ -1,28 +1,24 @@
 # OpenTerminalUI Wiki
 
 OpenTerminalUI is a self-hosted research terminal for US/EU equities and crypto,
-with intentional provider-gated NSE/BSE F&O support. **v2.8.0 — Durable news and
-sentiment evidence** was published on 2026-11-18 from `61599bc` after release-prep
-PR #284 passed all three CI jobs and merged. See the
-[v2.8.0 release](https://github.com/laanito/OpenTerminalUI/releases/tag/v2.8.0).
-The previous v2.7 release added filing-grounded comparison briefings.
+with intentional provider-gated NSE/BSE F&O support. **v3.0.0 — A readable terminal**
+was published on **2026-12-02** from `59ab9f7`, after acceptance #363 and release-prep
+#364. All final candidate integrity, three browser shards, aggregate, fresh-stack
+and PostgreSQL checks passed. See the
+[v3.0.0 release](https://github.com/laanito/OpenTerminalUI/releases/tag/v3.0.0).
 
-v2.8 adds explicit saved comparison review, frozen-input reruns and current-data
-refreshes as linked runs. Selected saved headlines retain independent text-tone
-and asset-implication judgments; selected observations can inform a new checked
-Deep interpretation. Standalone evidence defaults to 90 days, with saved-reference
-protection and confirmed owner deletion. Home reconstructs approximate 30-day
-ledger history. See [research workflows](Research-Workflows.md),
-[Roadmap](Roadmap.md) and [release verification](Releasing.md#v280-verification-ledger-released).
+The overhaul covers the shared shell, all 80 retained render entries and optional,
+default-off Mosaic: chart-first instrument research, operation-first consolidated
+Portfolio and readable private/saved evidence. The [terminal manual](User-Manual.md)
+and current screenshots describe the implemented workflows. Synthetic UI evidence
+does not certify live providers or experimental model methods.
 
-Upgrade adds `0019_news_evidence` and `0020_comparison_captures`. Docker applies
-Alembic before startup; existing local databases must upgrade. Legacy research
-is preserved without news-score backfill. No new provider, dependency or embedding
-change is required for v2.8. Deployment belongs to the host agent. The unreleased
-v3 frontend overhaul is now on main for acceptance, covering retained pages and
-optional Mosaic. Its [terminal manual](User-Manual.md) and reviewed screenshots
-show the new UI; they do not announce a v3 release. v4 targets a curated OTUI MCP,
-v5 retained functionality/provider repair, and v6+ new capabilities.
+Read the [release notes](../releases/v3.0.0.md) before upgrading: migrations
+0021–0024 preserve legacy data, while mutual-fund rows need explicit trusted-host
+ownership recovery to reappear. Password reset and rollback limits are also
+covered. Deployment belongs to the host operator; no production DB action was
+performed by the coding agent. v4 targets a curated OTUI MCP, v5 retained
+functionality/provider repair, and v6+ new capabilities.
 
 > **North star.** An open, private terminal that helps an individual invest *without being fooled* — by markets, by hype, or by themselves — through AI-native research you can grow privately. Bloomberg parity is pursued only "just enough to be credible"; the differentiation is being AI-native, private, open, and multi-asset. See the [Roadmap](Roadmap) for the full direction.
 
@@ -54,7 +50,7 @@ upgrade/ownership recovery and rollback limits. v2.8.0 remains the published tag
 
 ## Quick Links
 
-- [Terminal manual — current v3 preview](User-Manual.md)
+- [Terminal manual — v3.0.0](User-Manual.md)
 
 - [Mutual-fund ownership and upgrade recovery](Mutual-Fund-Ownership.md)
 
@@ -63,7 +59,7 @@ upgrade/ownership recovery and rollback limits. v2.8.0 remains the published tag
 - [Getting Started](Getting-Started)
 - [Features](Features)
 - [Research Workflows](Research-Workflows) — comparisons/SEC checks, dated notes, saved answers and external ingestion
-- [Portfolio Reporting](Portfolio-Reporting) — unreleased v3 read-only API, scope and accounting limits
+- [Portfolio Reporting](Portfolio-Reporting) — v3 read-only API, scope and accounting limits
 - [Architecture](Architecture)
 - [Data Providers](Data-Providers)
 - [Limitations](Limitations) — what works keyless vs. needs keys, and honest caveats

@@ -1,15 +1,23 @@
 # v3.0 scope and acceptance gate
 
+**Released:** v3.0.0 was published on 2026-12-02 after merged acceptance #363,
+release-prep #364 and all final candidate checks. All 80 baseline entries and
+optional default-off Mosaic have dedicated presentation reviews. See the
+[acceptance record](RELEASE_ACCEPTANCE.md) and [released notes](../../releases/v3.0.0.md).
+The implementation sequence below retains historical statuses; there is no open
+v3 release gate. Documentation/blog close-out precedes v4 curated MCP discovery.
+
 Release sequence agreed 2026-11-25: this release remains the frontend overhaul.
 v4 builds the curated OTUI MCP interface for external LLM agents; v5 verifies and
 repairs retained functionality; new capabilities resume from v6. See the
 [product generations](../../wiki/Roadmap.md#product-generations). Neither the MCP
 nor the wider functionality audit expands this frontend gate.
 
-Status: discovery accepted through #286, **scope corrected by maintainer feedback
+Historical scope correction: discovery accepted through #286, **scope corrected by maintainer feedback
 on 2026-11-20**. The Portfolio pilot and its local acceptance report are completed
-slices, not acceptance of the entire frontend overhaul. v3.0 remains open for
-page-level hierarchy, usable controls and readable labels across retained screens.
+slices, not acceptance of the entire frontend overhaul. At that stage v3.0
+remained open for page-level hierarchy, usable controls and readable labels across
+retained screens; those reviews are now complete as recorded above.
 The [Portfolio report](ACCEPTANCE.md) is historical evidence for that workflow.
 
 After accepted #312, the [remaining-page audit](RETAINED_PAGE_AUDIT.md) reconciles

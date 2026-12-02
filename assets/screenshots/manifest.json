@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "scope": "Unreleased v3 UI preview; synthetic fixtures, not live provider or investment results.",
+  "scope": "v3.0.0 interface; synthetic fixtures, not live provider or investment results.",
   "reviewed_against": "6fc8efe (merged #362)",
   "entries": [
     {

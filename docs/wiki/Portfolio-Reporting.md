@@ -1,6 +1,6 @@
 # Consolidated Portfolio reporting
 
-The unreleased v3 Portfolio screen starts with **consolidated positions across
+The v3.0 Portfolio screen starts with **consolidated positions across
 all owned portfolios**, backed by the read-only reporting API. Expand an instrument
 to inspect original portfolio lots or sell from a specific account. The top bar is the only portfolio scope selector, including while a single
 account is selected. It also owns New portfolio and the selected account's settings;

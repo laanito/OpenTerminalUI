@@ -1,5 +1,12 @@
 # v3 discovery: a usable terminal, starting with Portfolio
 
+**Released:** v3.0.0 was published on 2026-12-02 after merged acceptance #363,
+release-prep #364 and all final candidate checks. All 80 baseline entries and
+optional default-off Mosaic have dedicated presentation reviews. See the
+[acceptance record](RELEASE_ACCEPTANCE.md) and [released notes](../../releases/v3.0.0.md).
+The implementation sequence below retains historical statuses; there is no open
+v3 release gate. Documentation/blog close-out precedes v4 curated MCP discovery.
+
 Status: **discovery/design accepted through merged PR #286**, 2026-11-18.
 The standalone HTML study remains isolated and synthetic. Production shell work
 is tracked below; the study itself implements no APIs, schemas or accounting.

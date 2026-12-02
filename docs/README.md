@@ -8,7 +8,7 @@ contract.
 
 | Need | Source |
 |---|---|
-| Current v3-preview user manual and UI workflows | [`wiki/User-Manual.md`](wiki/User-Manual.md) |
+| v3.0.0 user manual and UI workflows | [`wiki/User-Manual.md`](wiki/User-Manual.md) |
 | Product overview and quick start | [`../README.md`](../README.md) |
 | Comparison/SEC checks, Second Brain, Brain Log and external ingestion | [`wiki/Research-Workflows.md`](wiki/Research-Workflows.md) |
 | Fresh Docker installation | [`INSTALLATION.md`](INSTALLATION.md) |
@@ -16,14 +16,14 @@ contract.
 | Architecture | [`wiki/Architecture.md`](wiki/Architecture.md) |
 | v2.4 model-profile configuration, audited task map and rollout status | [`wiki/Architecture.md#model-profiles-and-task-routing-v24-foundation`](wiki/Architecture.md#model-profiles-and-task-routing-v24-foundation) |
 | Configuration and provider limits | [`wiki/Limitations.md`](wiki/Limitations.md), [`.env.example`](../.env.example) |
-| v3.0.0 candidate scope, upgrade and rollback guidance | [`releases/v3.0.0.md`](releases/v3.0.0.md) |
+| v3.0.0 release scope, upgrade and rollback guidance | [`releases/v3.0.0.md`](releases/v3.0.0.md) |
 | Product roadmap and releases | [`wiki/Roadmap.md`](wiki/Roadmap.md), [`wiki/Releasing.md`](wiki/Releasing.md) |
 | v3 consolidated acceptance and remaining release decision | [`design/v3/RELEASE_ACCEPTANCE.md`](design/v3/RELEASE_ACCEPTANCE.md) |
 | v3 implementation reviews, acceptance evidence and historical design study | [`design/v3/README.md`](design/v3/README.md) |
 | Private Second Brain retrieval evaluation | [`wiki/Brain-Retrieval-Evaluation.md`](wiki/Brain-Retrieval-Evaluation.md) |
 | Comparison briefing interpretation and usefulness evaluation | [`wiki/Briefing-Evaluation.md`](wiki/Briefing-Evaluation.md) |
 | Durable news/sentiment storage boundary and legacy provenance audit | [`wiki/News-Evidence-Contract.md`](wiki/News-Evidence-Contract.md) |
-| Portfolio reporting, reviewed operations and non-cash openings (unreleased v3) | [`wiki/Portfolio-Reporting.md`](wiki/Portfolio-Reporting.md) |
+| Portfolio reporting, reviewed operations and non-cash openings (v3.0) | [`wiki/Portfolio-Reporting.md`](wiki/Portfolio-Reporting.md) |
 | Complete API contract | [`API_REFERENCE.md`](API_REFERENCE.md), [`openapi.json`](openapi.json) |
 | Supported/hidden surface classification | [`wiki/Surface-Inventory.md`](wiki/Surface-Inventory.md), [`surface-inventory.json`](surface-inventory.json) |
 | External-agent handoff | [`.agents/README.md`](../.agents/README.md), [`.agents/TODO.md`](../.agents/TODO.md) |
