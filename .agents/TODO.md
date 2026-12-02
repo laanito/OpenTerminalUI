@@ -56,7 +56,20 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#358 are merged, including the Futures NSE/NFO-only v5 clarification.
+#331–#359 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: OMS simulator. Labelled decimal drafts, bounded simulation
+feedback, independent readable Orders/Audit records and account/role state resets
+preserve the existing endpoints. Coverage reaches 79 entries (63 non-hidden +
+16 hidden reviewed). Cockpit is the only hidden entry awaiting dedicated review;
+optional Mosaic and broader acceptance remain. No release prep. See
+`docs/design/v3/OMS_SIMULATOR_REVIEW.md`. v5 must verify quote/native-symbol/currency
+routing, market-cap/price ADV proxy and notional-versus-quantity units, aggregate
+exposure versus per-order checks, side/inventory and zero-cost fill assumptions.
+Orders/fills/status/audit use separate commits: audit atomicity, partial persistence,
+idempotency, recovery and fill access through parent ownership. List helpers mask
+malformed envelopes as empty arrays before page validation; review normalization
+centrally. Actual auth/role enforcement needs host acceptance. No real simulation,
+provider or DB action was invoked. The following comparison slice is historical:
 Current v3 slice: Model Lab comparison. Labelled two-to-six distinct IDs,
 submitted-scope results, bounded requests, navigation/late-response guards and
 readable metric/curve/scatter inspection preserve the comparison endpoint.

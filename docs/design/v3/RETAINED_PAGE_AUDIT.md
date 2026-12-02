@@ -130,7 +130,12 @@ ownership remain functionality work; hidden classifications stay unchanged. The
 comparison, readable metrics and exact curves/scatter inspection (78 reviewed
 entries: 63 non-hidden + 15 hidden). Two hidden entries remain: OMS simulator and
 Cockpit, plus optional Mosaic and broader acceptance. Host comparability/Pareto
-semantics and ownership remain functionality work; no route is promoted.
+semantics and ownership remain functionality work; no route is promoted. The
+[OMS simulator review](OMS_SIMULATOR_REVIEW.md) adds labelled decimal drafts,
+bounded simulation feedback and readable independent Orders/Audit reads (79
+reviewed entries: 63 non-hidden + 16 hidden). Cockpit is the only hidden entry
+still awaiting dedicated review. Optional Mosaic and broader acceptance remain;
+execution-model verification and backend authorization stay separate.
 The counts and examples below describe the original audit baseline unless stated otherwise.
 The source ledger tracks current entry files; the 39 original browser probes and
 baseline screenshots stay unchanged.
