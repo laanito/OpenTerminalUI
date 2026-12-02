@@ -64,7 +64,7 @@ Confirm the target milestone in [Roadmap](Roadmap.md) is complete, then:
    Confirm **no fabricated data looks live** in the no-keys runs (banners/labels
    present).
 
-### v3 frontend acceptance (unreleased)
+### v3.0.0 verification ledger (release candidate)
 
 The [consolidated acceptance report](../design/v3/RELEASE_ACCEPTANCE.md) maps all
 15 scope criteria to local evidence and remaining decisions. It records the
@@ -73,6 +73,13 @@ Individual presentation reviews cover 80 baseline render entries plus optional,
 default-off Mosaic. A local SQLite/DDL selection does not replace the guarded
 PostgreSQL/fresh-stack lanes or maintainer release approval. No v3 tag/version
 change is implied by this report. Release prep follows acceptance and green CI.
+Acceptance/manual/screenshot PR #363 is now merged. The
+[release candidate notes](../releases/v3.0.0.md) describe scope, migrations
+0021–0024, hidden legacy mutual-fund rows, password recovery and rollback limits.
+Version metadata and generated OpenAPI are aligned to 3.0.0 in the release-prep
+PR. No tag or published release exists yet. The initial main check found
+clean-install and postgres-contract successful, with integrity/browser shards
+still running; final candidate checks must pass before publication.
 
 ### v1.3.0 verification ledger
 

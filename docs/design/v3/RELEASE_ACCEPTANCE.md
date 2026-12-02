@@ -6,8 +6,10 @@ optional default-off Mosaic branch, have dedicated presentation reviews. The
 maintainer confirmed the individual slices, most recently Mosaic, working.
 
 This report closes the local cross-surface/documentation review. **PR CI and the
-maintainer's release decision remain open.** No version bump, tag, publication,
-deployment or production database operation is included. The published release
+maintainer's release decision were still open at this review.** It merged as
+#363; the [v3.0.0 release candidate](../../releases/v3.0.0.md) now carries version/
+upgrade preparation. No tag, publication, deployment or production database
+operation was included in this acceptance review. The published release
 remains v2.8.0. This supersedes neither the historical
 [Portfolio pilot report](ACCEPTANCE.md) nor the individual feature reviews.
 

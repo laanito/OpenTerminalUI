@@ -56,7 +56,17 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#362 are merged, including the Futures NSE/NFO-only v5 clarification.
+#331–#363 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current slice: v3.0.0 release-prep PR. Versions/OpenAPI/CHANGELOG and candidate
+upgrade notes are aligned; README/wiki distinguish unpublished v3 from published
+v2.8.0. See `docs/releases/v3.0.0.md` for migration/legacy ownership/password/
+rollback boundaries. Local build and 13 health/settings/migration tests pass.
+Final release-prep PR CI/merge precede tagging; no tag/release/deployment or
+production DB action performed. Main's clean-install/PostgreSQL checks passed
+at the one-time prerequisite read; integrity/browser shards were still running.
+Do not infer later results or monitor them. Keep v4 implementation after v3
+release and documentation/blog close-out. The following acceptance slice is
+historical:
 Current slice: v3 consolidated acceptance/documentation. Thirty existing
 cross-surface browser journeys and 71 selected temporary-SQLite/DDL backend tests
 pass. The new manual, wiki entry points, Screener guide, README and public site
@@ -2641,6 +2651,9 @@ ordered v1.7 milestone above.
             review after retained-page work; keep PostgreSQL/SQLite
             ownership, migration, currency and history safety. No production DB
             operations during development or implicit expansion into later scope.
+            Acceptance/manual/screenshot #363 is merged. v3.0.0 candidate versions,
+            release notes and migration/rollback guidance are now prepared for
+            final PR CI/merge before tagging. No publication has occurred yet.
 - [ ] **v4 — External LLM interface through OTUI MCP.**
       Discover and prioritize a curated workflow/tool inventory for agents such
       as Hermes; avoid arbitrary endpoint passthrough and ad hoc permission grants.

@@ -25079,7 +25079,7 @@
   },
   "info": {
     "title": "OpenTerminalUI API",
-    "version": "2.8.0"
+    "version": "3.0.0"
   },
   "openapi": "3.1.0",
   "paths": {
