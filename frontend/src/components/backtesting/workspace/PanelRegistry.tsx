@@ -1,5 +1,3 @@
-import { TerminalPanel } from "../../terminal/TerminalPanel";
-
 export type PanelId =
   | "equity"
   | "drawdown"
@@ -28,11 +26,3 @@ export const PANEL_LABELS: Record<PanelId, string> = {
   terrain3d: "3D Drawdown Terrain",
   regime3d: "3D Regime Efficacy",
 };
-
-export function renderPanel(id: PanelId, renderers: PanelRendererMap): JSX.Element {
-  return (
-    <TerminalPanel title={PANEL_LABELS[id]} subtitle="Pro Workspace Panel">
-      {renderers[id]()}
-    </TerminalPanel>
-  );
-}

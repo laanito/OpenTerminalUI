@@ -6,11 +6,12 @@ export type WorkspaceLayoutKey =
 
 const STORAGE_KEY = "backtesting.mosaic.layout";
 
-export function saveLayout(layout: string): void {
+export function saveLayout(layout: string): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, layout);
+    return true;
   } catch {
-    // ignore storage errors
+    return false;
   }
 }
 

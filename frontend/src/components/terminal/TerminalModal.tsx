@@ -77,7 +77,7 @@ export function TerminalModal({
     document.body.style.overflow = "hidden";
     const raf = window.requestAnimationFrame(() => {
       const root = dialogRef.current;
-      if (root) (visibleControls(root)[0] ?? root).focus();
+      if (root && !root.contains(document.activeElement)) (visibleControls(root)[0] ?? root).focus();
     });
     return () => {
       document.removeEventListener("keydown", onKey);

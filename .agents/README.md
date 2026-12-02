@@ -1,5 +1,25 @@
 # External-agent project context
 
+#361 is merged. Current v3 slice: optional Backtesting Mosaic workspace. All
+configured panels are visible, readable tiles stack on narrow screens, and the
+wide column splitter retains its storage contract. Saved panel IDs are validated
+without rewriting older layouts on read. Commands reveal their target panels;
+the shared modal preserves a selection made before delayed initial focus.
+The existing VITE_BACKTEST_PRO_WORKSPACE flag remains off by default. See
+`docs/design/v3/MOSAIC_REVIEW.md` for evidence and the dedicated flagged CI check.
+All 80 baseline render entries (63 non-hidden + 17 hidden), plus this conditional
+branch, now have dedicated frontend review. Classifications remain unchanged.
+Broader cross-surface/maintainer/host acceptance and PR CI remain before a release
+decision; do not start release prep from route coverage alone. v4 stays curated
+MCP, v5 retained-functionality repair, v6+ new capabilities. No actual provider,
+model, job, order or production DB action was invoked. User dirt stays untouched.
+All 1,341 frontend tests / 195 files, both flag builds, six optional installed-
+Chrome journeys and one default-console regression pass. Twelve synthetic
+captures include native 200% zoom. Normal smoke discovery remains 408 tests /
+83 files; six optional checks run separately once after CI shard 3. API/surface/
+mock/source and documentation guards pass. No dependencies or backend changes.
+Earlier handoffs below are historical.
+
 #360 is merged. Current v3 slice: hidden Cockpit. Focus chart/quote lead; readable
 source panels flow without equal-row gaps. Presets, focus/back routing, shortcuts,
 saved-view capture and on-demand AI briefing retain existing roles. Independent

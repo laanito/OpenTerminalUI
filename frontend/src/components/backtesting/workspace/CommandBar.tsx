@@ -1,58 +1,21 @@
-import { useEffect, useMemo, useState } from "react";
-
-type CommandBarProps = {
-  onSelectCommand: (command: string) => void;
-};
-
+import { useEffect, useState } from "react";
+import { TerminalModal } from "../../terminal/TerminalModal";
+import { labControl } from "../../labs/LabAuthoring";
 const COMMANDS = ["/bt run", "/chart equity", "/chart drawdown", "/chart monthly", "/risk summary"];
-
-export function CommandBar({ onSelectCommand }: CommandBarProps) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
-
+export function CommandBar({ onSelectCommand }: { onSelectCommand: (command: string) => void }) {
+  const [open, setOpen] = useState(false), [query, setQuery] = useState("");
   useEffect(() => {
-    const onKeyDown = (ev: KeyboardEvent) => {
-      if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "k") {
-        ev.preventDefault();
-        setOpen((v) => !v);
+    const key = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        if (document.querySelector('[data-terminal-modal]') && !open) return;
+        event.preventDefault(); event.stopImmediatePropagation(); setOpen(value => !value);
       }
-      if (ev.key === "Escape") setOpen(false);
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
-
-  const items = useMemo(
-    () => COMMANDS.filter((cmd) => cmd.toLowerCase().includes(query.toLowerCase())),
-    [query],
-  );
-
-  if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/30 pt-24">
-      <div className="w-full max-w-xl rounded border border-terminal-border bg-terminal-bg shadow-xl">
-        <input
-          autoFocus
-          value={query}
-          onChange={(ev) => setQuery(ev.target.value)}
-          placeholder="Type /bt, /chart, /risk..."
-          className="w-full border-b border-terminal-border bg-terminal-bg px-3 py-2 text-sm outline-none"
-        />
-        <div className="max-h-64 overflow-auto p-2">
-          {items.map((item) => (
-            <button
-              key={item}
-              className="block w-full rounded px-2 py-1 text-left text-sm text-terminal-text hover:bg-terminal-accent/15 hover:text-terminal-accent"
-              onClick={() => {
-                onSelectCommand(item);
-                setOpen(false);
-              }}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
+    window.addEventListener("keydown", key, true); return () => window.removeEventListener("keydown", key, true);
+  }, [open]);
+  const items = COMMANDS.filter(item => item.toLowerCase().includes(query.toLowerCase()));
+  return <><button className={labControl} onClick={() => { setQuery(""); setOpen(true); }}>Workspace commands</button><TerminalModal open={open} onClose={() => setOpen(false)} title="Workspace commands" subtitle="Cmd/Ctrl+K · chart commands reveal a panel; /bt run submits using the current backtest setup.">
+    <label className="block min-w-0 space-y-1"><span className="block text-sm">Find a workspace command</span><input className={`${labControl} w-full`} value={query} onChange={event => setQuery(event.target.value)} placeholder="/bt, /chart, /risk" /></label>
+    <div className="mt-3 max-h-80 space-y-2 overflow-auto">{items.map(item => <button key={item} className={`${labControl} block w-full text-left`} onClick={() => { setOpen(false); onSelectCommand(item); }}>{item}</button>)}{!items.length && <p role="status" className="text-sm">No matching workspace commands.</p>}</div>
+  </TerminalModal></>;
 }

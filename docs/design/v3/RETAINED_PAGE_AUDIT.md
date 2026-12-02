@@ -141,7 +141,13 @@ execution-model verification and backend authorization stay separate. The
 panels preserve preset/focus/saved-view workflows without inferred data or signal
 approval. All classifications stay unchanged. Optional Mosaic and broader
 maintainer/host acceptance remain open; do not infer release readiness from
-baseline route coverage.
+baseline route coverage. The
+[optional Mosaic review](MOSAIC_REVIEW.md) now covers the remaining conditional
+Backtesting workspace: all configured panels, validated saved IDs, readable
+catalog/commands and responsive tiles with the existing wide splitter. Its build
+flag stays off by default; a dedicated bounded CI check builds that branch once.
+Baseline coverage remains 80 entries. Broader cross-surface/maintainer/host
+acceptance and PR CI remain open before a release decision.
 The counts and examples below describe the original audit baseline unless stated otherwise.
 The source ledger tracks current entry files; the 39 original browser probes and
 baseline screenshots stay unchanged.
