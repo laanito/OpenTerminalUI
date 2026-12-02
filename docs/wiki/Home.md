@@ -26,6 +26,13 @@ v5 retained functionality/provider repair, and v6+ new capabilities.
 
 > **North star.** An open, private terminal that helps an individual invest *without being fooled* — by markets, by hype, or by themselves — through AI-native research you can grow privately. Bloomberg parity is pursued only "just enough to be credible"; the differentiation is being AI-native, private, open, and multi-asset. See the [Roadmap](Roadmap) for the full direction.
 
+## v3.0.0 release candidate
+
+The frontend/manual/screenshot acceptance work is merged through #363. Versions
+and generated API metadata now prepare v3.0.0; its release-prep PR must pass checks
+and merge before tagging. Read the [release notes](../releases/v3.0.0.md), especially
+upgrade/ownership recovery and rollback limits. v2.8.0 remains the published tag.
+
 ## Current Product Focus
 
 - Terminal Noir shell (dark-first, dense UI, keyboard-first)

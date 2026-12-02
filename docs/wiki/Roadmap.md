@@ -951,7 +951,7 @@ or the journal/portfolio decision lifecycle.
 
 <a id="future-major-frontend-overhaul--layout-audit-as-discovery"></a>
 
-## v3 — UX and frontend overhaul (discovery)
+## v3.0.0 — UX and frontend overhaul (release candidate)
 
 The maintainer reported inherited overflow and poor stacking on 2026-11-02 and
 initially requested a whole major frontend initiative. On 2026-11-14 the release
@@ -959,9 +959,12 @@ priority became explicit: **finish v2 first; v3 is the UX overhaul before furthe
 feature expansion**. Finish the currently approved v2 scope and release close-out;
 optional evidence backlog items do not automatically justify more v2 minors.
 v2.8.0 is now published and its post-release documentation/blog are merged.
-The maintainer authorized v3 discovery on 2026-11-18. Shared shell and Portfolio
-slices have since merged; broader page migration remains open. Multi-dimensional/
-technical validation remains a later goal.
+The maintainer authorized v3 discovery on 2026-11-18. Presentation reviews now
+cover all 80 baseline render entries and optional default-off Mosaic; consolidated
+acceptance and current manual/screenshots are merged as #363. The
+[v3.0.0 candidate](../releases/v3.0.0.md) prepares versions and upgrade guidance.
+Its PR must pass CI and merge before tagging. Multi-dimensional/technical
+validation remains a later goal.
 
 The [v3 discovery pack](../design/v3/README.md) contains a 27-view synthetic
 Chrome audit, before/after Portfolio screenshots and an interactive local study.
@@ -1213,7 +1216,8 @@ Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
 No new feature backlog is added to that usability
-work. v3.0 is not release-ready yet. See the design pack's
+work. v3.0.0 is now a release candidate after merged #363; final candidate CI,
+merge and tagging remain. See the design pack's
 [implementation tracking](../design/v3/README.md#first-implementation-slice-responsive-shared-shell).
 
 Portfolio is the first concrete workflow workstream:

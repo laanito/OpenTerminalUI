@@ -1,5 +1,24 @@
 # External-agent project context
 
+#363 is merged. Current slice: v3.0.0 release preparation. Frontend/lockfile and
+backend defaults now use 3.0.0; generated OpenAPI is regenerated (version only).
+CHANGELOG contains the dated 3.0.0 candidate, and `docs/releases/v3.0.0.md` names
+shipped scope, migrations 0021–0024, hidden legacy fund ownership recovery,
+password reset retirement and old-writer rollback limits. No new dependency.
+README/wiki distinguish the candidate from latest published v2.8.0. All 18 current
+UI gallery images/manual from #363 are retained, with screenshot parity checking.
+Local production build and 13 health/settings/migration tests pass. API/surface/
+mock/source/docs guards are checked before commit. No broad browser/unit rerun:
+application changes are version defaults only; prior 30 cross-surface/71 backend
+acceptance and 1,341 frontend tests remain documented with their actual scope.
+One-time main check after #363: clean-install and postgres-contract successful;
+integrity/three browser shards still running. No later result is inferred and no
+CI monitoring is performed. Release-prep PR must pass final checks and merge before
+tagging. No tag/release/deployment/production DB action was performed this slice.
+After release, follow the usual documentation/blog close-out before v4 MCP work.
+v5 functionality/provider repair and v6+ capabilities remain separate. User dirt
+stays untouched. Earlier handoffs below are historical.
+
 #362 is merged and maintainer-confirmed correct. Current slice: consolidated v3
 acceptance/documentation. Thirty existing cross-surface Chrome journeys pass;
 71 selected backend accounting/operations/ownership/migration tests pass after

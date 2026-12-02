@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-2.8.0-0f172a" alt="Version 2.8.0" />
+  <img src="https://img.shields.io/badge/version-3.0.0_candidate-0f172a" alt="Version 3.0.0 release candidate" />
   <img src="https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white" alt="Python 3.11" />
   <img src="https://img.shields.io/badge/node-22-339933?logo=node.js&logoColor=white" alt="Node 22" />
   <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI" />
@@ -42,7 +42,18 @@ failures must be visible. A route existing does not make it a supported product;
 the [surface inventory](docs/wiki/Surface-Inventory.md) and
 [limitations](docs/wiki/Limitations.md) define the retained contracts.
 
-## Current release
+## Release candidate: v3.0.0
+
+The frontend overhaul is prepared for release after merged acceptance PR #363:
+readable controls, chart-first research and operation-first consolidated Portfolio
+across retained workspaces. See the [release notes](docs/releases/v3.0.0.md) for
+upgrade migrations, mutual-fund ownership recovery, password changes and known
+limits. The [terminal manual](docs/wiki/User-Manual.md) describes the new UI.
+
+This is release preparation, pending its PR checks/merge and tagging. The latest
+published release remains v2.8.0; no deployment is performed by the coding agent.
+
+## Latest published release
 
 [v2.8.0 — Durable news and sentiment evidence](https://github.com/laanito/OpenTerminalUI/releases/tag/v2.8.0)
 was published on **2026-11-18** from `61599bc`, after release-prep PR #284 passed
@@ -77,7 +88,7 @@ See [research workflows](docs/wiki/Research-Workflows.md), the
 Deployment remains with the host agent. The **unreleased v3 frontend overhaul**
 is on main for acceptance. The [terminal manual](docs/wiki/User-Manual.md) describes
 its navigation, consolidated holdings and reviewed operation workflow; the tagged
-release and version badge remain v2.8.0 until release is authorized.
+release remains v2.8.0 until the candidate is merged, verified and tagged.
 
 ## Previous release
 

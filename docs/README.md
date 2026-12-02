@@ -16,6 +16,7 @@ contract.
 | Architecture | [`wiki/Architecture.md`](wiki/Architecture.md) |
 | v2.4 model-profile configuration, audited task map and rollout status | [`wiki/Architecture.md#model-profiles-and-task-routing-v24-foundation`](wiki/Architecture.md#model-profiles-and-task-routing-v24-foundation) |
 | Configuration and provider limits | [`wiki/Limitations.md`](wiki/Limitations.md), [`.env.example`](../.env.example) |
+| v3.0.0 candidate scope, upgrade and rollback guidance | [`releases/v3.0.0.md`](releases/v3.0.0.md) |
 | Product roadmap and releases | [`wiki/Roadmap.md`](wiki/Roadmap.md), [`wiki/Releasing.md`](wiki/Releasing.md) |
 | v3 consolidated acceptance and remaining release decision | [`design/v3/RELEASE_ACCEPTANCE.md`](design/v3/RELEASE_ACCEPTANCE.md) |
 | v3 implementation reviews, acceptance evidence and historical design study | [`design/v3/README.md`](design/v3/README.md) |
