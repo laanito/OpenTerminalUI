@@ -1,8 +1,7 @@
 # Features
 
-This overview covers **v2.8 research capabilities and the unreleased v3 UI on
-main**. The latest tagged release remains v2.8.0; use the [terminal
-manual](User-Manual.md) for the new navigation and workflow controls. A readable
+This overview covers **v3.0.0**. Use the [terminal manual](User-Manual.md) for
+navigation and workflow controls. A readable
 interface is not a promise that every inherited route has live data. The
 [surface inventory](Surface-Inventory.md) defines
 supported, gated, experimental and hidden areas; [Limitations](Limitations.md)
@@ -50,7 +49,7 @@ it is not automatic relationship discovery or a full historical information set.
 
 ## Portfolio and Journal
 
-In the unreleased v3 UI, the top scope bar integrates account selection, New
+In v3.0, the top scope bar integrates account selection, New
 portfolio and Portfolio settings. Consolidated holdings precede data entry;
 original lots expand per instrument. **Record operation** is the normal Buy/Sell/
 cash path, while **Add existing position** is a reviewed non-cash opening.

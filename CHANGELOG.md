@@ -14,8 +14,8 @@ Portfolio, full-width private/saved evidence and responsive specialist tools.
 All 80 baseline render entries and optional default-off Mosaic have dedicated
 presentation reviews. Provider/functionality gaps remain explicit for v5; v4
 builds the curated OTUI MCP interface. See the [release notes](docs/releases/v3.0.0.md)
-for scope, upgrade requirements and validation limits. Release preparation is
-pending merge/green checks; this heading does not announce a published tag.
+for scope, upgrade requirements and validation limits. Published on 2026-12-02
+from merged #364 (`59ab9f7`) after all final candidate checks passed.
 
 ### Security
 - Scope mutual-fund holdings to the signed-in owner, preserve unassigned legacy

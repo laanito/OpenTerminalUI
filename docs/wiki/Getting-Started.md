@@ -72,7 +72,7 @@ deployment check.
 
 ## Start researching
 
-For the unreleased v3 interface on main, start with the
+For the v3.0 interface, start with the
 [terminal manual](User-Manual.md): Menu/GO navigation, consolidated holdings,
 reviewed Buy/Sell/non-cash openings, chart controls and saved research. Its
 screenshots are synthetic UI examples, not provider or release acceptance.
