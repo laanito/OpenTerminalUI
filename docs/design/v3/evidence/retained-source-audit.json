@@ -966,20 +966,7 @@
       "primary_navigation": null,
       "shell_menu_extra": null,
       "hidden_compatibility_reason": "Experiments and runs are installation-wide rather than owner-scoped.",
-      "source_hints": [
-        {
-          "line": 83,
-          "text": "className=\"w-full rounded border border-terminal-border bg-terminal-bg px-2 py-1 md:w-[420px]\""
-        },
-        {
-          "line": 93,
-          "text": "<div className=\"mt-2 text-[11px] text-terminal-muted\">Need at least 2 run ids.</div>"
-        },
-        {
-          "line": 99,
-          "text": "<table className=\"min-w-full text-[11px]\">"
-        }
-      ]
+      "source_hints": []
     },
     {
       "path": "/backtesting/model-governance",

@@ -1175,6 +1175,13 @@ Cockpit, plus optional Mosaic and broader acceptance. v5 must verify cash-flow-
 based win/loss statistics, quantity/equity turnover, trailing-array benchmark
 alignment, server zero normalization and Monte Carlo sampling/calibration and
 process-local job recovery. UI inspection does not certify these models.
+The [Model Lab comparison review](../design/v3/MODEL_LAB_COMPARE_REVIEW.md) adds
+submitted-scope comparison, readable metrics and exact observations: 78 reviewed
+entries (63 non-hidden + 15 hidden). Two hidden entries remain: OMS simulator and
+Cockpit, plus optional Mosaic and broader acceptance. v5 must verify cross-run
+period/capital/currency/cost comparability and Pareto membership influenced by
+host fallback scores for incomplete runs. UI gating does not repair that ranking
+or establish model validity; ownership remains installation-wide.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.

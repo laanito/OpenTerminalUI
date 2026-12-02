@@ -1,5 +1,25 @@
 # External-agent project context
 
+#358 is merged. Current v3 slice: hidden Model Lab comparison. Labelled two-to-six
+distinct run IDs, bounded explicit submissions and submitted-scope snapshots
+replace unlabelled drafts and charts that changed identity during editing.
+Readable metric/curve/scatter inspection preserves precision, zero/missing and
+reported Pareto states. Incomplete runs retain status but have analytics withheld.
+URL/back navigation clears scope and ignores older in-flight responses. Coverage
+reaches 78 entries (63 non-hidden + 15 hidden reviewed). Two hidden entries remain:
+OMS simulator and Cockpit. Optional Mosaic and broader acceptance remain; no
+release prep. See `docs/design/v3/MODEL_LAB_COMPARE_REVIEW.md`. v5 must verify
+cross-run periods/capital/currency/cost comparability and host Pareto membership
+influenced by incomplete-run fallback scores. Ownership stays installation-wide.
+All 1,313 frontend tests / 192 files, production build and eight installed-Chrome
+journeys pass, including native 200% zoom with six full IDs and browser-back/late
+response rejection. Sixteen synthetic captures accompany the review. API/surface/
+mock/source and documentation guards pass; 396 smoke tests / 81 files are
+discoverable. Broad browser runs remain CI's three shards. No backend/schema/
+dependency/permission/research-method changes or actual job/provider/DB action;
+hidden classifications stay unchanged. User dirt stays untouched.
+Earlier handoffs below are historical.
+
 #357 is merged. Current v3 slice: hidden Model Lab run report. Main chart and
 full metric labels share the wide layout; exact tables preserve distinct
 Underwater, undated rolling samples, monthly duplicates, histogram gaps and

@@ -17,6 +17,12 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Model Lab comparison readability** — bind results and chart identities to
+  submitted IDs, validate two to six distinct runs, and discard late results after
+  navigation. Keep full labels, zero/missing distinctions, precise records and
+  reported Pareto states; withhold incomplete-run analytics and clear failed
+  comparisons. Charts preserve exact-date gaps and offer readable optional plots.
+  Routes remain hidden and installation-wide; host ranking methods are unchanged.
 - **Model Lab report readability** — put the main chart beside full metric labels,
   retain distinct Underwater observations, precise trade records and missing/zero
   values, and provide readable exact inspection for optional secondary plots.

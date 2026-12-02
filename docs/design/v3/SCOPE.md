@@ -122,7 +122,12 @@ verification remain separate; no route is promoted. The
 and bounded Monte Carlo inspection (77 reviewed entries: 63 non-hidden + 14 hidden).
 Three hidden entries remain: Model Lab comparison, OMS simulator and Cockpit,
 plus optional Mosaic and broader acceptance. Host metric/simulation validity and
-ownership remain functionality work; hidden classifications stay unchanged.
+ownership remain functionality work; hidden classifications stay unchanged. The
+[Model Lab comparison review](MODEL_LAB_COMPARE_REVIEW.md) adds submitted-scope
+comparison, readable metrics and exact curves/scatter inspection (78 reviewed
+entries: 63 non-hidden + 15 hidden). Two hidden entries remain: OMS simulator and
+Cockpit, plus optional Mosaic and broader acceptance. Host comparability/Pareto
+semantics and ownership remain functionality work; no route is promoted.
 Initial probes and source hints do not replace the
 populated, keyboard/zoom and maintainer checks below. Hidden compatibility and
 configuration classifications remain unchanged; no new features are added.

@@ -56,7 +56,19 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#357 are merged, including the Futures NSE/NFO-only v5 clarification.
+#331–#358 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: Model Lab comparison. Labelled two-to-six distinct IDs,
+submitted-scope results, bounded requests, navigation/late-response guards and
+readable metric/curve/scatter inspection preserve the comparison endpoint.
+Coverage reaches 78 entries (63 non-hidden + 15 hidden reviewed). Two hidden
+entries remain: OMS simulator and Cockpit. Optional Mosaic and broader acceptance
+remain; no release prep. See `docs/design/v3/MODEL_LAB_COMPARE_REVIEW.md`. v5 must
+verify cross-run period/capital/currency/cost comparability and Pareto membership
+affected by host fallback zero scores for pending/failed runs. UI analytics gating
+does not repair that ranking. Report materialization/caching, metric definitions,
+provenance and installation-wide ownership still need host functional acceptance.
+No actual report/job/provider/DB was invoked. The following report slice is
+historical:
 Current v3 slice: Model Lab run report. Readable charts/metric labels, exact
 observations and bounded Monte Carlo use existing endpoints and actual fields.
 Coverage reaches 77 entries (63 non-hidden + 14 hidden reviewed). Three hidden
