@@ -1190,6 +1190,13 @@ remain. v5 must verify quote/currency routing, pre-trade units/exposure semantic
 zero-cost simulated fills and multi-commit atomicity/idempotency/recovery. The
 existing user-scoped orders and administrator audit scope stay unchanged; this
 review does not establish live execution authority.
+The [Cockpit review](../design/v3/COCKPIT_REVIEW.md) completes dedicated frontend
+coverage of all 80 baseline render entries (63 non-hidden + 17 hidden). No route
+is promoted: source availability, provider/model validity and hidden compatibility
+status stay explicit. Optional Mosaic and broader maintainer/host acceptance
+remain before any release decision. v5 must verify the unwired aggregator,
+source/unit/market normalization, risk/exposure coverage and incomplete-adapter
+metadata; this is not an AI/technical-context feature expansion.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.

@@ -1,0 +1,31 @@
+import { useState, type ReactNode } from "react";
+import { labControl, labFinite, labNumber, labPanel, labText } from "../../components/labs/LabAuthoring";
+import { LabReportTable, labObject, type LabRow } from "../../components/labs/PortfolioLabReportUI";
+export const cockpitMoney = (value: unknown, currency: unknown) => {
+  if (!labFinite(value)) return "Not supplied";
+  if (typeof currency !== "string" || !currency.trim()) return `${labNumber(value)} · currency not supplied`;
+  if (!/^[A-Z]{3}$/.test(currency)) return `${labNumber(value)} ${currency}`;
+  try { return value.toLocaleString("en-US", { style: "currency", currency, maximumFractionDigits: 8 }); } catch { return `${labNumber(value)} ${currency}`; }
+};
+export const cockpitPct = (value: unknown) => labFinite(value) ? `${labNumber(value)}%` : "Not supplied";
+export const safeCockpitUrl = (value: unknown) => typeof value === "string" && /^https?:\/\//i.test(value) ? value : null;
+export function CockpitMetrics({ values }: { values: Array<[string, ReactNode]> }) {
+  return <dl className="grid min-w-0 gap-3 sm:grid-cols-2">{values.map(([label, value]) => <div key={label} className="min-w-0 rounded border border-terminal-border p-3"><dt className="text-terminal-muted">{label}</dt><dd className="mt-2 whitespace-pre-wrap tabular-nums">{value}</dd></div>)}</dl>;
+}
+export function CockpitPanel({ title, loading, failed, refresh, children, description }: { title: string; loading: boolean; failed: boolean; refresh: () => void; children?: ReactNode; description?: string }) {
+  return <section aria-label={title} className={labPanel}><div className="flex min-w-0 flex-wrap items-start justify-between gap-3"><h2 className="min-w-0 text-base">{title}</h2><button className={labControl} disabled={loading} onClick={refresh}>{loading ? "Refreshing…" : `Refresh ${title}`}</button></div>{description && <p className="text-terminal-muted">{description}</p>}{loading ? <p role="status">Loading {title}…</p> : failed ? <p role="alert" className="text-terminal-neg">{title} retrieval failed or returned unreadable data. Refresh to retry; no previous values are shown.</p> : children}</section>;
+}
+export function CockpitRecords({ name, rows }: { name: string; rows: LabRow[] }) {
+  const keys = [...new Set(rows.flatMap(row => Object.keys(row)))];
+  return !rows.length ? <p>No records returned for this scope.</p> : <LabReportTable name={name} headers={keys.map(key => ({ run_id: "Run ID", model_key: "Model key", cagr: "Compound annual growth · fraction", max_drawdown: "Maximum drawdown · fraction", governance_state: "Service state · reported", recency: "Run recency · reported", target_value: "Target value", peer_median: "Peer median", target_percentile: "Target percentile · reported", event_date: "Event date · reported", buy: "Buy count", hold: "Hold count", sell: "Sell count", strongBuy: "Strong buy count", strongSell: "Strong sell count", avg_score: "Average score", bullish_pct: "Bullish share · %", bearish_pct: "Bearish share · %", neutral_pct: "Neutral share · %" } as Record<string, string>)[key] || key.replace(/_/g, " "))} rows={rows.map(row => keys.map(key => row[key] == null ? "Not supplied" : labFinite(row[key]) ? labNumber(row[key]) : typeof row[key] === "string" ? labText(row[key]) : JSON.stringify(row[key])))} />;
+}
+export function CockpitExposure({ items, complete, currency, risk, riskFailed = false }: { items: LabRow[]; complete: boolean; currency: unknown; risk?: LabRow; riskFailed?: boolean }) {
+  const [mode, setMode] = useState("sector");
+  const valid = complete && items.every(row => labFinite(row.current_value) && row.current_value >= 0), total = items.reduce((sum, row) => sum + (labFinite(row.current_value) ? row.current_value : 0), 0);
+  const groups = new Map<string, number>();
+  if (valid) for (const row of items) { const field = mode === "currency" ? row.native_currency ?? row.currency : row.sector; const label = typeof field === "string" && field.trim() ? field : mode === "currency" ? "Unknown native currency" : "Unclassified sector"; groups.set(label, (groups.get(label) ?? 0) + (row.current_value as number)); }
+  return <div className="min-w-0 space-y-3"><label className="block min-w-0 space-y-1"><span className="block">Exposure grouping</span><select className={`${labControl} w-full`} value={mode} onChange={event => setMode(event.target.value)}>{["sector", "currency", "factor", "correlation"].map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+    {(mode === "factor" || mode === "correlation") && riskFailed ? <p role="alert">Focus-risk source retrieval failed. No previous factor or correlation observations are shown.</p> : mode === "factor" || mode === "correlation" ? <><p className="text-terminal-muted">Only fields returned by the existing focus-risk source are inspectable here; profitable holdings do not establish factor exposure or correlations.</p>{mode === "factor" && labObject(risk?.exposures) ? <CockpitRecords name="Reported factor exposures" rows={Object.entries(risk.exposures).map(([factor, value]) => ({ factor, value }))} /> : mode === "correlation" && labObject(risk?.correlation) ? <pre className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{JSON.stringify(risk.correlation, null, 2)}</pre> : <p>No reported {mode} observations returned for this source.</p>}</>
+      : !valid ? <p role="status">Complete non-negative holdings values are unavailable. No partial exposure allocation is shown.</p> : !items.length || total <= 0 ? <p>No positive holdings value to allocate.</p> : <><p className="text-terminal-muted">Current primary holdings value · excludes cash. Group values use the portfolio's accounting currency; native-currency groups describe listing metadata, not an FX hedge.</p><ul className="space-y-3">{[...groups].sort((a, b) => b[1] - a[1]).map(([label, value]) => <li key={label} className="min-w-0 space-y-2"><div className="flex min-w-0 flex-wrap justify-between gap-2"><span>{label}</span><span>{cockpitMoney(value, currency)} · {cockpitPct(value / total * 100)}</span></div><div aria-hidden="true" className="h-2 rounded bg-terminal-border"><div className="h-2 rounded bg-terminal-accent" style={{ width: `${value / total * 100}%` }} /></div></li>)}</ul></>}
+  </div>;
+}
