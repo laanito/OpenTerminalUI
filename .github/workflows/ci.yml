@@ -145,6 +145,11 @@ jobs:
         # The Playwright webServer builds the frontend once per shard.
         run: npm run test:e2e:smoke --prefix frontend -- --workers=1 --shard=${{ matrix.shard }}/3
 
+      - name: Playwright optional Mosaic workspace
+        if: matrix.shard == 3
+        # Reuse installed dependencies/browser; build this flag only for its scoped tests.
+        run: npm run test:e2e:mosaic --prefix frontend -- --workers=1
+
       - name: Upload browser failure evidence
         if: failure()
         uses: actions/upload-artifact@v7

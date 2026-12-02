@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:e2e": "playwright test --config ../playwright.config.ts",
+    "test:e2e:mosaic": "PLAYWRIGHT_WITH_BACKEND=0 VITE_BACKTEST_PRO_WORKSPACE=1 playwright test --config ../playwright.config.ts --project chromium --grep @mosaic",
     "test:e2e:smoke": "PLAYWRIGHT_WITH_BACKEND=0 playwright test --config ../playwright.config.ts --project chromium --grep @smoke"
   },
   "dependencies": {

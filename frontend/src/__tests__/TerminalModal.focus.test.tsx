@@ -4,6 +4,13 @@ import { TerminalModal } from "../components/terminal/TerminalModal";
 
 const settle = () => act(async () => { await new Promise(resolve => requestAnimationFrame(resolve)); });
 describe("TerminalModal focus lifecycle", () => {
+  it("preserves a user selection made before delayed initial focus runs", async () => {
+    render(<TerminalModal open title="Commands" onClose={vi.fn()}><button>Selected command</button></TerminalModal>);
+    const command = screen.getByRole("button", { name: "Selected command" });
+    command.focus();
+    await settle();
+    expect(command).toHaveFocus();
+  });
   it("returns focus to its opener and keeps editing focus across callback/busy updates", async () => {
     const close = vi.fn();
     const { rerender } = render(<><button>Opener</button><TerminalModal open={false} onClose={close} title="Review"><input aria-label="Rationale" /></TerminalModal></>);

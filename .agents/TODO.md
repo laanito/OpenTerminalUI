@@ -56,7 +56,17 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#360 are merged, including the Futures NSE/NFO-only v5 clarification.
+#331–#361 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: optional Mosaic workspace. All configured panels render in
+readable responsive tiles; validated saved IDs, explicit catalog/command controls
+and modal focus preserve the existing browser storage and command contracts.
+The build flag stays off by default; dedicated flagged CI reuses one existing
+shard's browser/dependencies. All 80 baseline entries plus this conditional branch
+have dedicated frontend review. No classification change or release prep.
+See `docs/design/v3/MOSAIC_REVIEW.md`. Broader cross-surface/maintainer/host
+acceptance and PR CI remain open. No provider/model/job/order/production DB action
+was invoked. Backtesting algorithms/provider validity remain v5 work.
+The following Cockpit slice is historical:
 Current v3 slice: Cockpit. Focus chart/quote and readable independent source
 panels preserve presets, navigation, saved views and on-demand briefing. Coverage
 reaches all 80 baseline render entries (63 non-hidden + 17 hidden); no hidden entry
@@ -2584,7 +2594,7 @@ ordered v1.7 milestone above.
             covered. Existing storage/formats and auth transport remain; urgent
             recovery hardening is tracked separately above. See
             `docs/design/v3/ACCOUNT_AUTH_REVIEW.md`; host acceptance open.
-      - [ ] Secondary/direct/F&O and hidden compatibility presentation pass:
+      - [x] Secondary/direct/F&O and hidden compatibility presentation pass:
             preserve classifications/bookmarks, readable retained controls and
             configuration/unavailable notices; do not build dormant features.
             Each remaining slice needs populated/long content, 1440/1024/390,
@@ -2605,6 +2615,13 @@ ordered v1.7 milestone above.
             comparison/calculator results, one labelled holding form, safe draft/
             acknowledgement presentation and explicit unwired sections. Coverage
             is 52 entries; host acceptance remains open.
+            Subsequent dedicated reviews complete all 80 baseline entries
+            (63 non-hidden + 17 hidden); see the review chain in
+            `docs/design/v3/RETAINED_PAGE_AUDIT.md`, ending with Cockpit.
+            Optional Mosaic is also reviewed behind its unchanged default-off
+            flag; see `docs/design/v3/MOSAIC_REVIEW.md`. No routes are promoted.
+            This checkbox records implemented presentation coverage, not broader
+            maintainer/host acceptance or provider/model/backend correctness.
       - [ ] Broader frontend and maintainer/host acceptance, PR CI and release
             review after retained-page work; keep PostgreSQL/SQLite
             ownership, migration, currency and history safety. No production DB

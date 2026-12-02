@@ -17,6 +17,11 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Optional Mosaic workspace readability** — show every configured panel, stack
+  readable tiles on narrow screens, validate saved panel IDs and reveal panels
+  from workspace commands. Preserve existing layout storage, the wide splitter,
+  commands and the default-off build flag. Keep keyboard selections inside modals
+  when their delayed initial-focus callback runs.
 - **Cockpit readability and source scope** — move the focus chart ahead of secondary
   panels, retain workspace/focus/saved-view navigation and let readable panels flow
   without wide-layout row gaps. Clear failed reads independently, isolate account/

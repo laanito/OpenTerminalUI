@@ -1197,6 +1197,13 @@ status stay explicit. Optional Mosaic and broader maintainer/host acceptance
 remain before any release decision. v5 must verify the unwired aggregator,
 source/unit/market normalization, risk/exposure coverage and incomplete-adapter
 metadata; this is not an AI/technical-context feature expansion.
+The [optional Mosaic review](../design/v3/MOSAIC_REVIEW.md) covers the remaining
+conditional Backtesting UI, with readable responsive panels, validated layouts
+and accessible commands. The existing build flag remains off by default; one
+bounded flagged CI check reuses an existing shard. All 80 baseline entries plus
+this conditional branch now have dedicated presentation review. Broader
+cross-surface/maintainer/host acceptance and PR CI remain open before release;
+provider/model/backend validity stays separate.
 Auth/direct and secondary/hidden
 routes keep their existing classifications and receive bounded presentation
 checks. Populated, keyboard/zoom and maintainer acceptance remain open.
