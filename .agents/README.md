@@ -1,5 +1,26 @@
 # External-agent project context
 
+#360 is merged. Current v3 slice: hidden Cockpit. Focus chart/quote lead; readable
+source panels flow without equal-row gaps. Presets, focus/back routing, shortcuts,
+saved-view capture and on-demand AI briefing retain existing roles. Independent
+reads clear stale failures; owner/role/market/focus changes isolate late results.
+Portfolio currency and incomplete accounting stay explicit; missing values,
+percentages, analyst records, factors and lab status are not guessed or validated.
+Coverage reaches all 80 baseline render entries (63 non-hidden + 17 hidden).
+No hidden entry awaits dedicated review; all classifications remain unchanged.
+Optional Mosaic and broader maintainer/host acceptance remain; no release prep.
+See `docs/design/v3/COCKPIT_REVIEW.md`. v5 must verify aggregator/provider/unit/
+market/normalization gaps, source metadata, risk/exposure and ownership contracts.
+No wider technical-context/AI integration was added. No actual model/provider/job/
+order/production DB action was invoked.
+All 1,331 frontend tests / 194 files, production build and six installed-Chrome
+journeys pass, including native 200% zoom, all presets and saved-view capture
+without persistence. Seventeen synthetic captures accompany the review. API/
+surface/mock/source and documentation guards pass; 408 smoke tests / 83 files are
+discoverable. Broad browser runs remain CI's three shards. No backend/schema/
+dependency/API-helper/permission changes. User dirt stays untouched.
+Earlier handoffs below are historical.
+
 #359 is merged. Current v3 slice: hidden OMS simulator. Labelled symbol/side and
 decimal asset-unit quantity, bounded explicit submissions and precise response
 inspection preserve the existing simulated-fill payload. Orders and Audit Log

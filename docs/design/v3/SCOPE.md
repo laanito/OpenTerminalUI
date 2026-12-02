@@ -132,7 +132,13 @@ semantics and ownership remain functionality work; no route is promoted. The
 bounded simulation feedback and readable independent Orders/Audit reads (79
 reviewed entries: 63 non-hidden + 16 hidden). Cockpit is the only hidden entry
 still awaiting dedicated review. Optional Mosaic and broader acceptance remain;
-execution-model verification and backend authorization stay separate.
+execution-model verification and backend authorization stay separate. The
+[Cockpit review](COCKPIT_REVIEW.md) completes dedicated frontend coverage of all
+80 baseline render entries (63 non-hidden + 17 hidden). Its independent source
+panels preserve preset/focus/saved-view workflows without inferred data or signal
+approval. All classifications stay unchanged. Optional Mosaic and broader
+maintainer/host acceptance remain open; do not infer release readiness from
+baseline route coverage.
 Initial probes and source hints do not replace the
 populated, keyboard/zoom and maintainer checks below. Hidden compatibility and
 configuration classifications remain unchanged; no new features are added.

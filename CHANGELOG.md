@@ -17,6 +17,12 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   Existing access tokens retain their normal lifetime (up to 15 minutes).
 
 ### Fixed
+- **Cockpit readability and source scope** — move the focus chart ahead of secondary
+  panels, retain workspace/focus/saved-view navigation and let readable panels flow
+  without wide-layout row gaps. Clear failed reads independently, isolate account/
+  focus changes, preserve portfolio currency and missing values, and expose exact
+  source records instead of inferred consensus, factor or validated-signal claims.
+  The route stays hidden; provider/model and backend functionality remain separate.
 - **OMS simulator readability** — label native symbol, side and decimal asset-unit
   quantity; bound submissions and keep uncertain drafts. Separate confirmed or
   rejected responses from independent Orders/Audit retrieval failures, preserve

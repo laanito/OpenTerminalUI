@@ -56,7 +56,20 @@ non-live Crypto derivatives; audit configured provider coverage/provenance in v5
 without assuming a cause. #319/#320 are merged, including the pre-existing
 Portfolio Income finding. #321 is merged and Risk is maintainer-accepted.
 #328/#329 are merged, including Home's Markets → Depth of Market shortcut.
-#331–#359 are merged, including the Futures NSE/NFO-only v5 clarification.
+#331–#360 are merged, including the Futures NSE/NFO-only v5 clarification.
+Current v3 slice: Cockpit. Focus chart/quote and readable independent source
+panels preserve presets, navigation, saved views and on-demand briefing. Coverage
+reaches all 80 baseline render entries (63 non-hidden + 17 hidden); no hidden entry
+awaits dedicated review. Classifications stay unchanged. Optional Mosaic and
+broader maintainer/host acceptance remain open; no release prep. See
+`docs/design/v3/COCKPIT_REVIEW.md`. v5 must verify the unwired aggregator, actual
+provider/analyst/peer/risk coverage, source units and routing, adapters that mask
+malformed envelopes or coerce missing history values, identity-only crypto quote
+placeholders, SPY reference comparability, factor/correlation availability and
+degraded/sample metadata propagation. Do not equate reported lab records with
+validated signals or infer source coverage from empty data. No wider AI/technical
+integration or actual provider/model/job/order/production DB action was invoked.
+The following OMS slice is historical:
 Current v3 slice: OMS simulator. Labelled decimal drafts, bounded simulation
 feedback, independent readable Orders/Audit records and account/role state resets
 preserve the existing endpoints. Coverage reaches 79 entries (63 non-hidden +
