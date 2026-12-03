@@ -2679,6 +2679,16 @@ ordered v1.7 milestone above.
             every live provider or retained method has host acceptance; v5 keeps
             those documented gaps. Finish documentation/blog close-out before v4.
 - [ ] **v4 — External LLM interface through OTUI MCP.**
+      Maintainer minimum, 2026-12-03: remote agent operation is the long-term
+      destination. The v4 subset must include full Journal lifecycle and full
+      portfolio management, including writes, not only research/read/ingestion.
+      See `docs/design/v4/SCOPE.md`: owned-account management, ledger operations,
+      non-cash openings/evidence repair, research/settings and existing import/
+      export/fund management inventory; Journal CRUD, close/reopen and import.
+      Resolve safe ledger correction/reversal semantics and write retry/conflict/
+      audit prerequisites during v4 discovery. Journal/Portfolio execution linking
+      remains separate deferred functionality; paper/broker authority is not
+      implied. This is scope discussion, not runtime implementation approval.
       Discover and prioritize a curated workflow/tool inventory for agents such
       as Hermes; avoid arbitrary endpoint passthrough and ad hoc permission grants.
       Define authentication, ownership and read/write scopes, bounded inputs,
