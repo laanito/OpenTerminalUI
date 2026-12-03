@@ -5,6 +5,10 @@ The private static-agent-credential alternative is not the first v4 connection
 profile. This selects authentication direction; the architecture and delivery
 contracts below are the proposed implementation baseline, not shipped behavior.
 
+The [compatibility experiment](COMPATIBILITY.md) records the first executable
+SDK/Authlib integration evidence and candidate pins. It keeps runtime dependencies
+unchanged and lists the remaining production consent/storage/client gate.
+
 ## Connection experience
 
 An external client connects to the installation's remote Streamable HTTP MCP

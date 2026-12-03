@@ -1,5 +1,21 @@
 # External-agent project context
 
+#369 is merged. Current slice: executable, isolated OAuth/MCP compatibility probe
+in `scripts/spikes/mcp_oauth`, with results in `docs/design/v4/COMPATIBILITY.md`.
+Candidate pins: official mcp 2.3.0, Authlib 1.9.11 core; Python 3.11, current
+FastAPI/Pydantic and Starlette 1.3.1. Twenty real-loopback-HTTP tests pass locally,
+including actual SDK OAuth discovery/PKCE/protected calls/automatic refresh and
+current/legacy protocol paths (2026-07-28 / 2025-11-25). Full backend dependency
+dry-run resolution and probe pip check pass locally. Scoped CI is added, pending.
+This is test-only simulated consent/in-memory state, not runtime OAuth or a safe
+production authorization server. App dependencies/API/schema unchanged. Hermes
+pre-registration support was source-inspected; installed Hermes login was not run
+or altered. Real consent, persistent/atomic grants/codes/token families, owner
+isolation, refresh race/reuse handling and SQLite/PostgreSQL tests remain next.
+Then deliver connection review/revocation and a minimal protected MCP read tool.
+Do not promote fixture storage/auth or infer conformance from these tests. Full
+Journal/Portfolio management remains v4 minimum. Earlier snapshots are historical.
+
 #368 is merged. Maintainer selected OAuth from the outset for v4 (2026-12-03).
 See `docs/design/v4/OAUTH_FOUNDATION.md` for the proposed connection, consent,
 grant/token lifecycle, deployment boundaries and first implementation gate.
