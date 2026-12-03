@@ -1,5 +1,24 @@
 # External-agent project context
 
+#367 is merged. Current v4 discovery slice: `docs/design/v4/TOOL_INVENTORY.md`
+and `ACCESS_AND_OPERATIONS.md`. Map remote research/ingestion plus full Journal
+and Portfolio management to actual current services, candidate semantic tools,
+shared service/receipt/revision/audit prerequisites and a dependency sequence.
+Important findings: primary means earliest-created account; Portfolio CSV import
+is a browser loop with partial commits, export is client-side; Journal CRUD lacks
+durable retry/revision/audit contracts and has no persisted currency field;
+general ledger correction remains missing. Read/reindex freshness across Journal/
+Portfolio mutations also needs an explicit contract. Do not promise these are
+already safe because routes exist or pull all provider repair into v4.
+Proposed authority: named owner-scoped agent grants, unattended routine writes
+inside granted capabilities, separately grantable destructive/import/correction
+actions. Private search/saved evidence must respect Journal/Portfolio grants too.
+Initial auth choice is pending user discussion: standard remote OAuth connection
+versus explicitly limited headless scoped-credential profile. No SDK/protocol pin,
+runtime, permission, API or schema changes yet. Current middleware only guards
+/api; a new MCP mount needs explicit authentication.
+Earlier snapshots below are historical.
+
 Current discussion: v4 remote OTUI operation via a curated MCP. Maintainer minimum
 (2026-12-03) adds full Journal lifecycle and full portfolio management to the
 research/private-evidence/saved-research/Notes-ingestion proposal. Read-only

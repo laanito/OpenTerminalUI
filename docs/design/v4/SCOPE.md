@@ -9,6 +9,11 @@ A read-only Portfolio or create-only Journal interface does not complete v4.
 This records the product boundary, not a finalized tool inventory, transport,
 authentication implementation or authorization to begin runtime work.
 
+The next discovery pass is the [workflow/contract inventory](TOOL_INVENTORY.md)
+and [proposed access/mutation model](ACCESS_AND_OPERATIONS.md). They name current
+service coverage and prerequisites; authentication/client profile and exact
+permissions remain proposals until settled.
+
 ## Minimum capability groups
 
 | Group | Required workflow coverage |

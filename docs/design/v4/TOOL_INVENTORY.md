@@ -1,0 +1,81 @@
+# v4 workflow and contract inventory
+
+Discovery after merged scope PR #367, 2026-12-03. The product minimum is agreed in
+[SCOPE.md](SCOPE.md): remote MCP research/ingestion plus full Journal lifecycle and
+portfolio management. Names below are candidate semantic tools, not implemented
+contracts or a promise to expose every route. Transport/auth remains under review
+in [access and operations](ACCESS_AND_OPERATIONS.md).
+
+## Proposed workflow groups
+
+Each listed action needs a bounded typed input/output. Grouping a row does not
+mean a generic `action + arbitrary JSON` tool or HTTP endpoint passthrough.
+
+| Workflow / candidate tools | Current source | Work required before exposure |
+| --- | --- | --- |
+| Resolve instrument; get quote/history | `backend/api/routes/search.py`, `stocks.py`; shared fetcher/provider services | Preserve listing identity, interval/period and reported units/time. Paginate/limit; expose missing/partial provider states. No new market provider. |
+| Get existing technical observations | Technical input/context services and existing market-context workflow | Reuse existing bounded measures and provenance; do not promise Elliott waves or full thesis validation. |
+| `research_search`; explicit `brain_ask` | `backend/services/brain/brain_service.py`, vector store/indexer; `backend/api/routes/brain.py` | Factor reusable owner-scoped retrieval/reranking/citations out of synthesis. Semantic retrieval may need embeddings; it must not automatically request answer generation. Expose unavailable/stale index distinctly from no matches. |
+| List/read Brain Log and saved comparison evidence | `backend/api/routes/brain_memos.py`, `comparison_captures.py` | Preserve owner/source identity and original versus current evidence; read does not regenerate, promote or refresh. New generation is explicit. |
+| `notes_upsert_external` | `backend/api/routes/external_notes.py` | Reuse stable owner/source/external-ID identity and effective dates. Preserve old HTTP/API-key contracts. Return persistence and indexing outcomes separately. |
+| `journal_list`, `journal_get` | `backend/api/routes/journal.py` | Bound pagination/results and all current filters; list/detail must share the authenticated owner. |
+| `journal_create`, `journal_update`, `journal_close`, `journal_reopen`, `journal_delete` | Same router; update supports paired exit date/price and `clear_exit` | Shared business service, durable mutation receipts, revision conflicts and audit. Close/reopen are explicit lifecycle operations over the same Journal record, not Portfolio trades. Preserve numeric/date validation and outcome calculation. |
+| `journal_import` | Same router, `/import-csv` | Existing handler reads the upload and commits once after row flushes. Add input/row bounds, complete validation, stable batch/row identity, repeat-safe result lookup and explicit failure semantics. Do not equate transaction rollback with retry idempotency. |
+| Journal stats/calendar/equity curve/gaps | Same router, `/stats`, `/calendar`, `/equity-curve`, `/gaps` | Preserve current statistical meaning and bounded ranges. Current gap review is deterministic missing/stale-field inspection, not an LLM call. Any future/other model-backed review remains explicitly separate. |
+| `portfolio_list`, `portfolio_get`, `portfolio_create`, `portfolio_update`, `portfolio_delete` | `backend/api/routes/portfolios.py` | Shared owner-scoped services; receipts, revision checks and deletion policy. Existing description/mandate, benchmark and currency settings remain distinct from balances and historical FX. |
+| `portfolio_primary_get` | Same router and `backend/services/legacy_holdings.py` | Current primary is the earliest-created owned account with a stable ID tie-break, not a configurable designation. Read must not create an account. No existing primary-set operation should be invented by the adapter. |
+| `portfolio_report`, holdings/lot and transaction inspection | Portfolio router; reporting/accounting/history services | Explicit selected account(s), reporting currency and date/method limits. Return original IDs, native amounts and coverage; do not pool ledgers or invent consolidated analytics. |
+| `portfolio_operation_record`, `portfolio_operation_get` | Portfolio router; `PortfolioTransactionCreate`, operation helpers | Reuse stable operation IDs and current atomic operation rules for buys/sells, cash/dividends and non-cash openings. Reconciliation lookup follows an uncertain acknowledgement. Do not emulate this with legacy holding creation. |
+| Opening-evidence read/repair; holding/transaction currency repair | Portfolio router, corresponding evidence/currency routes | Preserve expected revision and repair identity; bind target ownership and economic meaning. General correction needs a separate coherent contract. |
+| Transaction correction/reversal/amendment | No general transaction update/delete operation in current router | Required discovery/prerequisite for full management. Specify effects on lots, cash, fees, later sales, opening evidence, research references and audit history. Never make a ledger-row change that leaves its derived state inconsistent. |
+| Portfolio/position/operation research management | Portfolio description, operation notes and owner-scoped contextual Notes | Description is editable; operation rationale is supplied on create. Notes have their own CRUD and context/ref IDs. Inventory immutable/editable fields and validate owned references; do not claim that generic note CRUD edits the transaction rationale itself. |
+| `portfolio_import`, `portfolio_export` | `frontend/src/components/portfolio/PortfolioSettingsDialog.tsx`, export controls and existing backend holding/operation routes | Current import parses CSV in the browser, records buys/debits cash row by row and can partially succeed. Export is client-side from read holdings. Implement bounded reusable service contracts with explicit buy versus non-cash meaning, dates/currencies, per-row/batch receipts and resumable partial results. A remote tool cannot rely on that browser loop. |
+| List/add/remove separate mutual-fund holdings | `backend/equity/routes/mutual_funds.py`, ownership service/model | Preserve owner-scoped, separate balance semantics and unassigned legacy-row protection. No fund-update route currently exists: inventory supported correction needs. Add/delete writes still need replay/conflict/audit treatment. NAV/provider validity remains v5 work. |
+
+## Cross-workflow prerequisites
+
+1. Extract/reuse domain services rather than calling FastAPI endpoint functions
+   with fake requests or copying their financial validation into MCP handlers.
+   Browser/REST and MCP must not grow divergent implementations.
+2. Journal prices/fees currently have no persisted currency field; the form gives
+   symbol-derived currency guidance. Specify what a remote caller supplies and
+   what denomination a legacy record can actually establish. Do not label mixed
+   native-unit statistics as a verified reporting-currency total. Review currency
+   setting edits too: current Portfolio update replaces `currency`, not an FX
+   conversion of opening cash or recorded transactions. Narrow exposed-contract
+   work belongs here; broader analytics/accounting redesign remains v5.
+3. Inventory list pagination, maximum text/CSV sizes, timestamp/timezone rules,
+   exact null-versus-omission behavior and field-level edit/clear semantics. These
+   become schemas and contract tests, not prose-only tool instructions.
+4. Notes currently schedule reindex after mutation. Journal and Portfolio write
+   routers do not schedule it directly. Review index freshness/invalidation across
+   all exposed research mutations, including delete and changed mandates; report
+   pending/unavailable indexing without hiding a successful persisted write.
+5. Extend durable mutation identity, conflict checks and audit beyond the existing
+   Portfolio operation/evidence subsets. A receipt must survive response loss,
+   process restart and credential rotation without turning a retry into a new
+   financial event. Do not assume every current write is already retry-safe.
+6. Keep account deletion, Journal deletion, bulk imports and any eventual ledger
+   correction distinguishable from ordinary writes in the grant policy.
+7. Existing API-key permissions are only `read`/`read_write`; their published
+   authority is narrow. Current `/api` middleware does not secure a new `/mcp`
+   mount. The chosen agent authentication path needs explicit enforcement.
+
+## Delivery sequence proposed for discussion
+
+1. Remote MCP foundation, agent grants/auth, typed results and permission/owner
+   boundaries, exercised with small read tools and negative-access tests.
+2. Shared mutation receipt/revision/audit foundation and Notes ingestion. Include
+   restart, retry and revocation tests before calling mutations supported.
+3. Complete Journal lifecycle/import/read-review workflows, including freshness.
+4. Complete Portfolio account/operation/evidence/research/import/export/fund
+   workflows and the agreed correction contract. Read tools can land earlier.
+5. Remote-client end-to-end acceptance across research, Journal and Portfolio,
+   docs/client setup, disposable SQLite/PostgreSQL parity and release review.
+
+These are dependency stages, not fixed PR counts or promises of separate release
+numbers. Research retrieval/saved evidence can proceed when its prerequisites are
+ready. The v4 release is not complete at the read-only/ingestion stages. Paper
+trading remains an explicit open decision; none of these grants implies live
+broker execution. Wider provider repair and new analytical capabilities retain
+their v5/v6+ sequence.
