@@ -1,0 +1,38 @@
+name: MCP OAuth compatibility
+
+# Isolated dependency/protocol probe: never installs candidates into the app's
+# normal test environment. Keep this small check scoped to relevant changes.
+on:
+  pull_request:
+    paths:
+      - 'scripts/spikes/mcp_oauth/**'
+      - 'backend/requirements.txt'
+      - '.github/workflows/mcp-oauth-compatibility.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/spikes/mcp_oauth/**'
+      - 'backend/requirements.txt'
+      - '.github/workflows/mcp-oauth-compatibility.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: scripts/spikes/mcp_oauth/requirements.txt
+      - name: Install isolated probe dependencies
+        run: python -m pip install -r scripts/spikes/mcp_oauth/requirements.txt
+      - name: Check installed dependencies
+        run: python -m pip check
+      - name: Exercise OAuth and MCP over loopback HTTP
+        run: python -m pytest -c scripts/spikes/mcp_oauth/pytest.ini scripts/spikes/mcp_oauth -q --tb=short

@@ -2679,6 +2679,14 @@ ordered v1.7 milestone above.
             every live provider or retained method has host acceptance; v5 keeps
             those documented gaps. Finish documentation/blog close-out before v4.
 - [ ] **v4 — External LLM interface through OTUI MCP.**
+      After merged #369, `docs/design/v4/COMPATIBILITY.md` records an isolated
+      executable SDK/Authlib probe: 20 Python 3.11 loopback-HTTP cases locally
+      passing, current/legacy SDK clients, PKCE/resource/scope/code/refresh checks.
+      Candidate mcp 2.3.0/Authlib 1.9.11 pins are probe-only; app dependencies and
+      runtime are unchanged. Path-filtered CI added; host/Hermes/production consent
+      acceptance remains due. Next: persistent OAuth/grant/code/token-family
+      services and atomic lifecycle/isolation tests on SQLite/PostgreSQL, then
+      consent/review/revocation and minimal protected MCP read workflow.
       #367 is merged. Discovery inventory and proposed access/mutation model are
       in `docs/design/v4/TOOL_INVENTORY.md` / `ACCESS_AND_OPERATIONS.md`. They map
       current services and missing contracts, including browser-driven partial
