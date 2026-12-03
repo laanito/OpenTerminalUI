@@ -342,23 +342,16 @@ class ForexService:
         return PairResolution(interval=normalized_interval, range_str=normalized_range)
 
     def _valuation_range(self, requested_date: date) -> str:
-        age = (self._now().date() - requested_date).days
-        if age <= 5:
-            return "5d"
-        if age <= 31:
-            return "1mo"
-        if age <= 93:
-            return "3mo"
-        if age <= 186:
-            return "6mo"
-        if age <= 366:
-            return "1y"
-        if age <= 732:
-            return "2y"
-        if age <= 366 * 5:
-            return "5y"
-        if age <= 366 * 10:
-            return "10y"
+        # Yahoo ranges are calendar months/years, not fixed 31/186/366-day
+        # spans. Include the permitted prior-close gap and an extra boundary
+        # day so weekends/holidays and partial first days cannot truncate it.
+        needed = (self._now().date() - requested_date).days + _MAX_ACCEPTABLE_RATE_AGE.days + 1
+        for minimum_days, token in (
+            (28, "1mo"), (89, "3mo"), (181, "6mo"),
+            (365, "1y"), (730, "2y"), (365 * 5, "5y"), (365 * 10, "10y"),
+        ):
+            if needed <= minimum_days:
+                return token
         return "max"
 
     async def _finnhub_get_forex_rates(self, base_currency: str) -> dict[str, Any]:
@@ -642,7 +635,7 @@ class ForexService:
                 "degraded_reason": None,
             }
 
-        range_str = self._valuation_range(requested_date or today)
+        range_str = self._valuation_range(requested_date) if requested_date is not None else "5d"
         chart = await self.get_pair_chart(f"{base}{quote}", interval="1d", range_str=range_str)
         raw_candles = chart.get("candles") if isinstance(chart.get("candles"), list) else []
         candles = [row for row in raw_candles if isinstance(row, dict)]

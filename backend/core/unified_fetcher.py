@@ -208,12 +208,41 @@ def _extract_quote_price(payload: dict[str, Any]) -> tuple[float | None, float |
     if payload.get("priceInfo") is not None:
         return _to_float(((payload.get("priceInfo") or {}).get("lastPrice"))), _to_float(((payload.get("priceInfo") or {}).get("pChange"))), "nse"
     if payload.get("regularMarketPrice") is not None:
-        return _to_float(payload.get("regularMarketPrice")), _to_float(payload.get("regularMarketChangePercent")), "yahoo"
+        source = "yahoo_chart" if payload.get("_quote_feed") == "yahoo_chart" else "yahoo"
+        return _to_float(payload.get("regularMarketPrice")), _to_float(payload.get("regularMarketChangePercent")), source
     if payload.get("price") is not None:
         return _to_float(payload.get("price")), _to_float(payload.get("change_pct")), "fmp"
     if payload.get("c") is not None:
         return _to_float(payload.get("c")), _to_float(payload.get("dp")), "finnhub"
     return None, None, "unavailable"
+
+
+def _quote_from_chart_metadata(chart: Any, symbol: str) -> dict[str, Any]:
+    """Use a matching chart's reported quote, never a historical candle close."""
+    body = chart.get("chart") if isinstance(chart, dict) else None
+    results = body.get("result") if isinstance(body, dict) else None
+    if not isinstance(results, list) or not results or not isinstance(results[0], dict):
+        return {}
+    meta = results[0].get("meta")
+    if not isinstance(meta, dict) or str(meta.get("symbol") or "").upper() != symbol.upper():
+        return {}
+    raw_price = meta.get("regularMarketPrice")
+    price = _to_float(raw_price)
+    if isinstance(raw_price, bool) or price is None or not math.isfinite(price) or price < 0:
+        return {}
+    # chartPreviousClose is the close before the requested *window*, which
+    # would turn a five-day move into a false daily change. Keep absent daily
+    # change fields unknown instead of deriving them from that reference.
+    change = _to_float(meta.get("regularMarketChange"))
+    change_pct = _to_float(meta.get("regularMarketChangePercent"))
+    return {
+        "symbol": symbol, "regularMarketPrice": price,
+        "regularMarketChange": change if change is not None and math.isfinite(change) else None,
+        "regularMarketChangePercent": change_pct if change_pct is not None and math.isfinite(change_pct) else None,
+        "currency": meta.get("currency"), "regularMarketTime": meta.get("regularMarketTime"),
+        "shortName": meta.get("shortName"), "longName": meta.get("longName"),
+        "_quote_feed": "yahoo_chart",
+    }
 
 
 async def _adapter_exchange_and_symbol(symbol: str) -> tuple[str, str]:
@@ -374,19 +403,28 @@ class UnifiedFetcher:
         try:
             yahoo_sym = await market_classifier.yfinance_symbol(symbol)
             data = await self.yahoo.get_quotes([yahoo_sym])
-            if data:
+            if data and _extract_quote_price(data[0])[0] is not None:
                 return data[0]
         except Exception as e:
              logger.debug(f"Yahoo quote failed for {symbol}: {e}")
 
         try:
             data = await self.fmp.get_quote(symbol)
-            if data:
+            if data and _extract_quote_price(data)[0] is not None:
                 return data
         except Exception as e:
              logger.debug(f"FMP quote failed for {symbol}: {e}")
 
-        return {}
+        # Native futures/FX/index symbols bypass equity adapters, and Yahoo's
+        # quote endpoint can fail while its chart endpoint remains available.
+        # One bounded metadata request also covers unavailable equity adapters.
+        try:
+            yahoo_sym = await market_classifier.yfinance_symbol(symbol)
+            chart = await self.yahoo.get_chart(yahoo_sym, "5d", "1d")
+            return _quote_from_chart_metadata(chart, yahoo_sym)
+        except Exception as exc:
+            logger.debug("Yahoo chart quote fallback failed for %s: %s", symbol, exc)
+            return {}
 
     # --- SNAPSHOT (Parallel) ---
     async def fetch_stock_snapshot(self, ticker: str) -> dict[str, Any]:
@@ -461,6 +499,8 @@ class UnifiedFetcher:
         company_name = _get_val(nq, "info", "companyName") or \
                        yq.get("shortName") or \
                        yq.get("longName") or \
+                       quote_payload.get("shortName") or \
+                       quote_payload.get("longName") or \
                        fq.get("name") or \
                        fp.get("name")
         exchange = (
@@ -516,7 +556,7 @@ class UnifiedFetcher:
             "industry": ap.get("industry") or fp.get("finnhubIndustry") or ap.get("sector"),
             "country_code": country_code,
             "exchange": str(exchange),
-            "currency": cls.currency,
+            "currency": quote_payload.get("currency") if "currency" in quote_payload else cls.currency,
             "flag_emoji": cls.flag_emoji,
             "has_futures": cls.has_futures,
             "has_options": cls.has_options,

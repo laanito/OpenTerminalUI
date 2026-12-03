@@ -12,7 +12,7 @@ from pydantic import BaseModel
 from backend.api.deps import get_db, get_unified_fetcher
 from backend.db.models import NewsArticle
 from backend.shared.cache import cache
-from backend.shared.market_classifier import is_crypto_symbol
+from backend.shared.market_classifier import is_crypto_symbol, market_classifier
 
 
 class EventType(str, Enum):
@@ -155,16 +155,19 @@ def _impact_for(event_type: EventType) -> str:
 class CorporateActionsService:
     CACHE_TTL_SECONDS = 1 * 60 * 60  # Reduced to 1 hour
 
+    @staticmethod
+    def _has_company_actions(symbol: str) -> bool:
+        raw = symbol.strip().upper()
+        # Crypto, index, FX and futures quotes are not company listings. Their
+        # absence of dividends/earnings is not evidence for another exchange.
+        return bool(raw) and not (is_crypto_symbol(raw) or raw.startswith("^") or "=" in raw)
+
     async def _fetch_yahoo_events(self, symbol: str) -> list[CorporateEvent]:
-        if is_crypto_symbol(symbol):
+        if not self._has_company_actions(symbol):
             return []
         fetcher = await get_unified_fetcher()
-        # Try native listings first. The legacy bare-equity suffix fallback
-        # remains; crypto must never enter that equity-only candidate list.
-        candidates = [symbol.upper()]
-        if "." not in symbol:
-            candidates.append(f"{symbol.upper()}.NS")
-            candidates.append(f"{symbol.upper()}.BO")
+        # Resolve once from listing identity, never from an empty calendar.
+        candidates = [await market_classifier.yfinance_symbol(symbol)]
 
         events: list[CorporateEvent] = []
         for cand in candidates:
@@ -216,13 +219,10 @@ class CorporateActionsService:
         next ex-date, and is empty for many ETFs / EU names like JEIP.DE). This
         is the workhorse for dividend history and feeds next-payment projection.
         """
-        if is_crypto_symbol(symbol):
+        if not self._has_company_actions(symbol):
             return []
         fetcher = await get_unified_fetcher()
-        candidates = [symbol.upper()]
-        if "." not in symbol:
-            candidates.append(f"{symbol.upper()}.NS")
-            candidates.append(f"{symbol.upper()}.BO")
+        candidates = [await market_classifier.yfinance_symbol(symbol)]
 
         for cand in candidates:
             try:
@@ -261,10 +261,15 @@ class CorporateActionsService:
         return []
 
     async def _fetch_nse_events(self, symbol: str) -> list[CorporateEvent]:
+        if not self._has_company_actions(symbol):
+            return []
+        native = await market_classifier.yfinance_symbol(symbol)
+        if not native.endswith(".NS"):
+            return []
         fetcher = await get_unified_fetcher()
         payload = await fetcher.nse._request(
             "/corporates-corporateActions",
-            {"index": "equities", "symbol": symbol.upper()},
+            {"index": "equities", "symbol": native[:-3]},
         )
         rows = payload if isinstance(payload, list) else []
         events: list[CorporateEvent] = []
@@ -322,7 +327,7 @@ class CorporateActionsService:
     async def _fetch_fmp_dividends_splits(self, symbol: str) -> list[CorporateEvent]:
         # Crypto has no dividends/splits — don't waste an FMP call (and the BTC-USD
         # symbol would just 404/empty upstream).
-        if is_crypto_symbol(symbol):
+        if not self._has_company_actions(symbol):
             return []
         fetcher = await get_unified_fetcher()
         # /stable takes the symbol as a query param (the legacy
@@ -381,7 +386,7 @@ class CorporateActionsService:
         return events
 
     async def _fetch_fmp_ipo(self, symbol: str) -> list[CorporateEvent]:
-        if is_crypto_symbol(symbol):
+        if not self._has_company_actions(symbol):
             return []
         fetcher = await get_unified_fetcher()
         # /stable endpoint is `ipos-calendar` (legacy `/ipo_calendar` 404s) and
@@ -505,7 +510,7 @@ class CorporateActionsService:
     ) -> list[CorporateEvent]:
         clean = symbol.strip().upper()
         cache_key = cache.build_key(
-            "corporate_events",
+            "corporate_events:v2_native_listing",
             clean,
             {
                 "types": [x.value for x in (event_types or [])],

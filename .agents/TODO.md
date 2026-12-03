@@ -1,5 +1,16 @@
 # Current project state and backlog
 
+Current post-v3 fix: historical Portfolio FX window truncation and native event/
+quote retrieval. June 1 EURUSD was outside the actual Dec 3 six-month chart;
+calendar-aware lookback plus prior-close allowance fixes both single/batch paths.
+No missing values, basis or realized P&L are invented. Company calendars no longer
+probe unrelated India listings; native chart metadata can recover unavailable
+quotes. Scope/URL persistence was confirmed; generic chooser text is unchanged.
+121 targeted backend cases, one existing selection/reload browser journey and
+integrity/API guards pass. No production DB/financial record/schema change or
+release publication in this fix. Blog chapter 25 is pending in praderasblog#122;
+v4 work is not started. Earlier release snapshots below are historical.
+
 v3.0.0 was published on 2026-12-02 after merged #364 and all final candidate CI
 checks. The stable GitHub release is verified latest; annotated tag points to
 `59ab9f7fdaaf459561db51159e02dcf2c4cbc43f`. No v3 release gate remains. Current work
