@@ -163,6 +163,12 @@ includes management writes and deletion where the domain supports them; a
 read-only portfolio or create-only Journal surface does not complete the release.
 See the [v4 scope discussion](../design/v4/SCOPE.md) for workflow coverage, current
 contract gaps and acceptance boundaries.
+The [workflow inventory](../design/v4/TOOL_INVENTORY.md) maps current contracts,
+including Journal lifecycle, browser-driven Portfolio import, existing operation
+receipts and missing general correction semantics. The
+[access/mutation proposal](../design/v4/ACCESS_AND_OPERATIONS.md) separates named
+agent grants, routine unattended writes and explicit destructive authority;
+initial remote authentication is still under discussion.
 
 Build an OTUI MCP as the preferred external-agent interface, including agents such
 as Hermes. Select useful workflows and provide stable tool names, bounded inputs,

@@ -2679,6 +2679,14 @@ ordered v1.7 milestone above.
             every live provider or retained method has host acceptance; v5 keeps
             those documented gaps. Finish documentation/blog close-out before v4.
 - [ ] **v4 — External LLM interface through OTUI MCP.**
+      #367 is merged. Discovery inventory and proposed access/mutation model are
+      in `docs/design/v4/TOOL_INVENTORY.md` / `ACCESS_AND_OPERATIONS.md`. They map
+      current services and missing contracts, including browser-driven partial
+      imports, primary-account semantics, Journal denomination/retry/revision,
+      index freshness and ledger correction. Proposed named agent grants separate
+      reads/routine writes/destructive actions; private retrieval cannot bypass
+      domain/account restrictions. Initial authentication/client profile is still
+      under discussion; no runtime/permission/API/schema change is implemented.
       Maintainer minimum, 2026-12-03: remote agent operation is the long-term
       destination. The v4 subset must include full Journal lifecycle and full
       portfolio management, including writes, not only research/read/ingestion.
