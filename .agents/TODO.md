@@ -2685,8 +2685,13 @@ ordered v1.7 milestone above.
       imports, primary-account semantics, Journal denomination/retry/revision,
       index freshness and ledger correction. Proposed named agent grants separate
       reads/routine writes/destructive actions; private retrieval cannot bypass
-      domain/account restrictions. Initial authentication/client profile is still
-      under discussion; no runtime/permission/API/schema change is implemented.
+      domain/account restrictions. After merged #368 the maintainer selected
+      OAuth from the outset (2026-12-03). `docs/design/v4/OAUTH_FOUNDATION.md`
+      specifies proposed connection/consent/revocation and implementation gates.
+      Verify SDK/authorization-server fit and real client enrollment before
+      persistent OAuth/grants plus a minimal protected read tool. No static-key
+      fallback or implicit browser-token reuse. No runtime/permission/API/schema
+      change is implemented yet.
       Maintainer minimum, 2026-12-03: remote agent operation is the long-term
       destination. The v4 subset must include full Journal lifecycle and full
       portfolio management, including writes, not only research/read/ingestion.

@@ -1,8 +1,8 @@
 # v4 proposed access and mutation model
 
-Proposal after scope #367, 2026-12-03. Product scope is agreed; authentication,
-exact capabilities, SDK/transport pins and detailed correction semantics still
-need a decision. This document proposes behavior rather than claiming code exists.
+Updated after merged #368, 2026-12-03. Product scope and OAuth from the outset
+are agreed. Exact capabilities, SDK/protocol pins and detailed correction semantics
+remain design work. This document does not claim that runtime support exists.
 See the [workflow inventory](TOOL_INVENTORY.md) for actual contracts and gaps.
 
 ## Connection and authority
@@ -35,20 +35,18 @@ restricted operations may require a separately enabled capability or an owner-
 configured approval policy. Decide that policy explicitly; a client-supplied
 `confirm=true` is not a substitute for authorization.
 
-## Authentication decision pending
+## Authentication decision: OAuth from the outset
 
-Preferred interoperability direction: remote Streamable HTTP using the standard
-MCP HTTP authorization flow, issuing resource-bound tokens against OTUI account/
-agent grants. This needs protected-resource discovery and an authorization-server
-integration; the existing login JWT/API-key implementation is not already that
-flow. Reuse trusted identity and revocation, not browser-token impersonation.
+The maintainer selected OAuth on 2026-12-03. Use remote Streamable HTTP with the
+standard MCP HTTP authorization flow and resource-bound tokens against OTUI
+account/agent grants. The limited static-agent-credential alternative is not the
+initial profile. Existing browser JWTs and API keys are not MCP OAuth credentials.
 
-Alternative for the first Hermes deployment: an explicitly limited private-client
-profile using a newly issued, scoped/revocable agent credential. That can simplify
-headless configuration but must not be presented as standard OAuth discovery or
-universal MCP-client compatibility. Existing `otui_` keys do not automatically
-become such credentials. The maintainer preference is being discussed; do not
-implement both profiles by default or silently lock in one here.
+The [OAuth foundation](OAUTH_FOUNDATION.md) specifies the proposed connection
+experience, existing identity/deployment gaps, enrollment and token lifecycle,
+and the first implementation/acceptance gate. Authorization-server integration,
+SDK/protocol pins and actual client compatibility need verification. OAuth choice
+does not by itself settle detailed grant/correction policy or ship an endpoint.
 
 References checked 2026-12-03:
 [standard transports](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports),
@@ -89,7 +87,7 @@ Do not ask the model to infer whether a write happened from an exception string.
 
 ## Next decisions
 
-Settle the initial remote authentication/client profile, capability boundaries
+Verify the OAuth integration/client profile and refine capability boundaries
 and destructive-action policy. Then specify ledger correction and import semantics,
 shared service/receipt/revision changes, and slice the implementation using the
 inventory. The agreed Journal/Portfolio management lifecycle remains the finish

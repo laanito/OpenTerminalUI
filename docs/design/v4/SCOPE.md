@@ -11,8 +11,9 @@ authentication implementation or authorization to begin runtime work.
 
 The next discovery pass is the [workflow/contract inventory](TOOL_INVENTORY.md)
 and [proposed access/mutation model](ACCESS_AND_OPERATIONS.md). They name current
-service coverage and prerequisites; authentication/client profile and exact
-permissions remain proposals until settled.
+service coverage and prerequisites; exact client support and
+permissions remain proposals until settled. The maintainer subsequently selected
+OAuth from the outset; see the [OAuth foundation](OAUTH_FOUNDATION.md).
 
 ## Minimum capability groups
 
@@ -56,8 +57,9 @@ or Journal tools.
 
 Design for an authorized external client reaching an OTUI installation remotely;
 a local-only demo does not establish that destination. Hermes is the initial
-concrete client scenario; transport/authentication and interoperability choices
-remain open for discussion.
+concrete client scenario. OAuth from the outset is selected (2026-12-03), with
+remote Streamable HTTP as the implementation baseline; SDK/protocol versions and
+client interoperability still need verification.
 
 Reuse owner identities and business rules. Define per-agent capabilities for
 market/private research reads, Journal reads/writes, portfolio reads/writes,

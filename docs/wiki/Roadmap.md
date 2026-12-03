@@ -168,7 +168,10 @@ including Journal lifecycle, browser-driven Portfolio import, existing operation
 receipts and missing general correction semantics. The
 [access/mutation proposal](../design/v4/ACCESS_AND_OPERATIONS.md) separates named
 agent grants, routine unattended writes and explicit destructive authority;
-initial remote authentication is still under discussion.
+the maintainer selected **OAuth from the outset** on 2026-12-03. The
+[OAuth foundation](../design/v4/OAUTH_FOUNDATION.md) defines the proposed first
+implementation gate and client/consent/revocation acceptance. Runtime is not yet
+implemented.
 
 Build an OTUI MCP as the preferred external-agent interface, including agents such
 as Hermes. Select useful workflows and provide stable tool names, bounded inputs,
