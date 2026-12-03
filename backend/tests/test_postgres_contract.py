@@ -33,6 +33,13 @@ def test_postgres_lane_uses_migrated_disposable_database() -> None:
         "news_text_snapshots",
         "news_sentiment_assessments",
         "comparison_captures",
+        "oauth_clients",
+        "oauth_grants",
+        "oauth_codes",
+        "oauth_token_families",
+        "oauth_access_tokens",
+        "oauth_refresh_tokens",
+        "oauth_audit_events",
     ):
         assert inspector.has_table(table), f"missing migrated PostgreSQL table: {table}"
 

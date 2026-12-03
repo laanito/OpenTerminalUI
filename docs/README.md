@@ -18,6 +18,7 @@ contract.
 | Configuration and provider limits | [`wiki/Limitations.md`](wiki/Limitations.md), [`.env.example`](../.env.example) |
 | v3.0.0 release scope, upgrade and rollback guidance | [`releases/v3.0.0.md`](releases/v3.0.0.md) |
 | v4 remote MCP scope, workflow inventory and access proposal | [`design/v4/SCOPE.md`](design/v4/SCOPE.md), [`design/v4/TOOL_INVENTORY.md`](design/v4/TOOL_INVENTORY.md), [`design/v4/ACCESS_AND_OPERATIONS.md`](design/v4/ACCESS_AND_OPERATIONS.md), [`design/v4/OAUTH_FOUNDATION.md`](design/v4/OAUTH_FOUNDATION.md), [`design/v4/COMPATIBILITY.md`](design/v4/COMPATIBILITY.md) |
+| v4 OAuth storage, migration and remaining connection work | [`design/v4/STORAGE.md`](design/v4/STORAGE.md) |
 | Product roadmap and releases | [`wiki/Roadmap.md`](wiki/Roadmap.md), [`wiki/Releasing.md`](wiki/Releasing.md) |
 | v3 consolidated acceptance and remaining release decision | [`design/v3/RELEASE_ACCEPTANCE.md`](design/v3/RELEASE_ACCEPTANCE.md) |
 | v3 implementation reviews, acceptance evidence and historical design study | [`design/v3/README.md`](design/v3/README.md) |

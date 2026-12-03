@@ -214,6 +214,7 @@ jobs:
         run: >-
           PYTHONPATH=. pytest
           backend/tests/test_postgres_contract.py
+          backend/tests/test_oauth_store.py
           backend/tests/test_portfolio_operations.py
           backend/tests/test_portfolio_primary.py
           backend/tests/test_external_note_ingest.py

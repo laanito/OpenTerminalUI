@@ -8,6 +8,8 @@ contracts below are the proposed implementation baseline, not shipped behavior.
 The [compatibility experiment](COMPATIBILITY.md) records the first executable
 SDK/Authlib integration evidence and candidate pins. It keeps runtime dependencies
 unchanged and lists the remaining production consent/storage/client gate.
+The [persistent storage slice](STORAGE.md) implements lifecycle services and an
+additive migration; HTTP/consent/client acceptance is still pending.
 
 ## Connection experience
 

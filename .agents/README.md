@@ -1,5 +1,25 @@
 # External-agent project context
 
+#370 is merged. Current slice: persistent OAuth clients/grants/codes/token
+families/access+refresh digests/lifecycle audit, migration 0025_oauth_storage.
+See `docs/design/v4/STORAGE.md`. No OAuth/MCP routes, consent UI, startup settings
+or runtime SDK/Authlib dependencies are enabled yet. Trusted internal service
+methods are not public API authority; browser/host consent must precede them.
+Only research:read is accepted initially. Owner/client/issuer/resource/account
+checks, S256 single-use codes, grant-serialized code/refresh/revoke, rotation,
+family reuse revocation and transaction rollback are implemented. Reuse errors
+are raised after committing revocation. Lost code/refresh acknowledgements need
+reauthorization; clients serialize refresh. Settings require explicit canonical
+HTTPS URLs, with narrow explicit loopback development. Existing auth is separate.
+Migration is additive and downgrade preserves records; no financial/browser/key
+backfill or production DB action. All 71 local auth/security/storage/migration
+tests pass (41 new cases), as does fresh temporary full SQLite Alembic
+upgrade pass; PostgreSQL lifecycle suite is added to guarded CI, result pending.
+Next: persisted consent requests, actual authenticated consent/connection review/
+revocation and HTTP adapters, with real Hermes acceptance and lifecycle cleanup/
+password policy/proxy/log-redaction checks. Full Journal/Portfolio remains v4.
+Earlier snapshots below are historical.
+
 #369 is merged. Current slice: executable, isolated OAuth/MCP compatibility probe
 in `scripts/spikes/mcp_oauth`, with results in `docs/design/v4/COMPATIBILITY.md`.
 Candidate pins: official mcp 2.3.0, Authlib 1.9.11 core; Python 3.11, current

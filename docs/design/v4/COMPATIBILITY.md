@@ -102,9 +102,9 @@ installed client/login flow has **not** been run or modified; full Hermes accept
 remains due with real consent. This SDK-client probe is not a substitute for it.
 Independent-host interoperability also remains a release acceptance task.
 
-Next implement additive persistent clients/grants/codes/token-family services,
-canonical URL configuration and atomic lifecycle tests on disposable SQLite and
-PostgreSQL. Follow with real browser consent, connection review/revocation and the
+The [storage slice](STORAGE.md) now implements additive persistent
+clients/grants/codes/token-family services. Complete its PostgreSQL CI acceptance,
+then follow with real browser consent, connection review/revocation and the
 protected read tool. Do not mount incomplete OAuth endpoints or repurpose browser
 JWTs/API keys. Continue the agreed Journal/Portfolio work after those foundations;
 this experiment does not reduce the v4 minimum.
