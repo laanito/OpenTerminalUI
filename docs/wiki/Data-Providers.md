@@ -93,6 +93,13 @@ See [Limitations](Limitations.md) for precise panel coverage.
 
 ## FX valuation
 
+Historical valuation windows include the permitted seven-day prior-close gap and
+a boundary day. Yahoo month/year ranges are calendar spans: using 186 days as
+"six months" can omit an earlier acquisition date. Single and batched accounting
+choose a sufficiently wide range before selecting the last eligible close; they
+do not use a later rate or relax the seven-day limit. Current-rate requests keep
+their existing short window.
+
 Portfolio accounting resolves USD, EUR, GBP, JPY, CHF, AUD, CAD and INR pairs from
 Yahoo daily FX charts, trying the inverse pair when necessary. Configured
 Finnhub/OANDA candles are the fallback. Dated valuation chooses the last close
