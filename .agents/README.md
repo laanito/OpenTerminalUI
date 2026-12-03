@@ -1,5 +1,18 @@
 # External-agent project context
 
+#368 is merged. Maintainer selected OAuth from the outset for v4 (2026-12-03).
+See `docs/design/v4/OAUTH_FOUNDATION.md` for the proposed connection, consent,
+grant/token lifecycle, deployment boundaries and first implementation gate.
+Do not revive the initial static-agent-key alternative. OAuth is the agreed
+direction; same-installation authorization, exact enrollment support, library/
+protocol pins and detailed grants remain implementation design to verify.
+Next: verify maintained SDK/authorization-server integration with Python 3.11,
+FastAPI/Pydantic and a real client; then persistent OAuth/grants, consent and
+revocation plus a minimal protected read tool. Current browser token pairs are
+not MCP credentials; /api middleware does not secure /mcp. No dependency, runtime,
+permission or schema change has landed. Journal/Portfolio management remains
+the full v4 minimum. Earlier snapshots below are historical.
+
 #367 is merged. Current v4 discovery slice: `docs/design/v4/TOOL_INVENTORY.md`
 and `ACCESS_AND_OPERATIONS.md`. Map remote research/ingestion plus full Journal
 and Portfolio management to actual current services, candidate semantic tools,

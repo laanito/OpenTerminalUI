@@ -3,8 +3,9 @@
 Discovery after merged scope PR #367, 2026-12-03. The product minimum is agreed in
 [SCOPE.md](SCOPE.md): remote MCP research/ingestion plus full Journal lifecycle and
 portfolio management. Names below are candidate semantic tools, not implemented
-contracts or a promise to expose every route. Transport/auth remains under review
-in [access and operations](ACCESS_AND_OPERATIONS.md).
+contracts or a promise to expose every route. OAuth from the outset is selected;
+see [access and operations](ACCESS_AND_OPERATIONS.md) and the proposed
+[OAuth foundation](OAUTH_FOUNDATION.md) for implementation prerequisites.
 
 ## Proposed workflow groups
 
