@@ -361,7 +361,8 @@ def test_historical_valuation_rates_batch_uses_one_chart_and_prior_closes() -> N
 
     assert [rates[key]["rate"] for key in sorted(rates)] == [1.08, 1.08, 1.08]
     assert all(rates[key]["rate_at"] == friday for key in rates)
-    assert yahoo.chart_calls == [("EURUSD=X", "5d", "1d")]
+    # Historical windows include room for the previous valid close.
+    assert yahoo.chart_calls == [("EURUSD=X", "1mo", "1d")]
 
 
 def test_valuation_rate_endpoint_returns_identity_without_provider_lookup() -> None:

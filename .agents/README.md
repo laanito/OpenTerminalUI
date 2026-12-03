@@ -1,5 +1,24 @@
 # External-agent project context
 
+Current post-v3 hotfix: Portfolio historical FX range boundaries and native
+provider identity. User's missing June 1 EURUSD rate was reproduced: on Dec 3,
+the public Yahoo six-month chart began June 2; one-year coverage includes June 1.
+Historical single/batch requests now include the permitted prior-close gap using
+minimum calendar-span lengths; no later rate or relaxed seven-day rule. Company
+events resolve one listing, skip non-company assets, and no longer probe .NS/.BO
+on empty calendars. Their cache namespace changes to avoid old cross-listing data.
+Snapshots have one bounded chart-metadata quote fallback with exact symbol,
+finite price and native-unit checks. Window reference close is not a daily change.
+Scope loss was ruled out: user confirmed active account/URL, and the existing
+desktop selection/reload browser journey passes. Generic chooser text is unchanged.
+All 121 targeted backend cases and API/surface/mock guards pass; no API/schema/
+financial-record migration or production DB action. Partial realized P&L can
+remain for genuinely incomplete acquisition/sale coverage; do not hide that.
+This is a fix PR, not patch-release publication or v4 implementation. Blog PR
+laanito/praderasblog#122 (chapter 25, ES/EN + dedicated cover) remains awaiting
+review; prior release documentation #365 is merged. User dirt stays untouched.
+Earlier handoffs below are historical.
+
 v3.0.0 is published (2026-12-02), after merged #364. All seven final candidate
 checks passed: integrity, browser-smoke 1/2/3 (including optional Mosaic), aggregate
 build-and-test, clean-install and postgres-contract. Candidate 53582a7 and merged

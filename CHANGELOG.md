@@ -6,6 +6,15 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 
 ## [Unreleased]
 
+### Fixed
+- Historical Portfolio FX requests now cover calendar-range boundaries and the
+  permitted prior close, for both individual and batched valuations. A six-month
+  chart cannot silently exclude an otherwise available acquisition-date rate.
+- Corporate-event lookups keep the resolved listing instead of trying India
+  suffixes after an empty calendar; futures/FX/indices/crypto skip company-event
+  providers. Snapshots can recover a matching Yahoo chart's reported quote when
+  quote feeds fail, preserving its actual currency and missing daily-change data.
+
 ## [3.0.0] - 2026-12-02
 
 A frontend overhaul across retained workspaces, guided by readable labels and

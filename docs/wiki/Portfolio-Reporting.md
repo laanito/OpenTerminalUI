@@ -63,6 +63,20 @@ running backend; the [API reference](../API_REFERENCE.md) indexes the endpoint.
 
 ## Valuation and coverage
 
+The scope chooser keeps its generic button label after selection; the active
+account name is shown beside it and `portfolio` in the URL preserves that scope
+through refresh. An incomplete report does not mean the selection was lost.
+Expand **Valuation method and coverage**, then the account inside it, for specific
+quote, dated-FX or acquisition-coverage issues. Correcting unavailable FX can
+restore dependent metrics, while genuinely unmatched sales/unknown basis remain
+partial rather than being assigned guessed costs.
+
+Company-event lookups retain listing identity when a provider has no calendar.
+Futures, indices, FX and crypto do not probe unrelated equity exchanges for
+dividends or earnings. A quote-feed failure can use matching Yahoo chart metadata
+for the reported price/currency; a historical candle is not relabelled as a current
+quote and the chart window's reference close is not used as a daily return.
+
 Method: `native_dated_fx_by_portfolio_v1`.
 
 - Each portfolio is calculated independently in the requested currency, starting
