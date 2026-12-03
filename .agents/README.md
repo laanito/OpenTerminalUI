@@ -1,5 +1,18 @@
 # External-agent project context
 
+Current discussion: v4 remote OTUI operation via a curated MCP. Maintainer minimum
+(2026-12-03) adds full Journal lifecycle and full portfolio management to the
+research/private-evidence/saved-research/Notes-ingestion proposal. Read-only
+Portfolio or create-only Journal is insufficient. See `docs/design/v4/SCOPE.md`.
+Auth/transport, tool inventory, mutation/approval policy, SDK and implementation
+slices remain open; no runtime work is started. Current Portfolio routes lack a
+general transaction correction/delete contract: resolve safe reversal/amendment
+semantics rather than losing that management workflow. Journal/Portfolio linking
+is still separately deferred; paper/live broker authority is not implied.
+#366 is merged. This documentation slice does not start the broader v5 provider
+audit or new v6 capabilities. User dirt stays untouched. Earlier snapshots below
+are historical.
+
 Current post-v3 hotfix: Portfolio historical FX range boundaries and native
 provider identity. User's missing June 1 EURUSD rate was reproduced: on Dec 3,
 the public Yahoo six-month chart began June 2; one-year coverage includes June 1.

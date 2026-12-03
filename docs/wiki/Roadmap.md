@@ -155,6 +155,15 @@ version references for the functionality audit and agent-native interface.
 
 ### v4 direction: an intentional OTUI MCP
 
+Long-term destination: an external agent can operate OTUI remotely through MCP.
+For v4, a curated subset is enough, but the maintainer's minimum (2026-12-03)
+includes **the full Journal-entry lifecycle and full portfolio management** in
+addition to instrument/private/saved research and dated Notes ingestion. This
+includes management writes and deletion where the domain supports them; a
+read-only portfolio or create-only Journal surface does not complete the release.
+See the [v4 scope discussion](../design/v4/SCOPE.md) for workflow coverage, current
+contract gaps and acceptance boundaries.
+
 Build an OTUI MCP as the preferred external-agent interface, including agents such
 as Hermes. Select useful workflows and provide stable tool names, bounded inputs,
 structured results, evidence dates/provenance and actionable failure states.
