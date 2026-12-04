@@ -77,7 +77,7 @@ class RefreshGrant(RefreshTokenGrant):
 
 class OAuthProtocol(AuthorizationServer):
     def __init__(self, store):
-        super().__init__(scopes_supported=["connection:read"])
+        super().__init__(scopes_supported=["connection:read", "market:read"])
         self.store = store
         self.register_grant(CodeGrant, [S256Only(required=True)])
         self.register_grant(RefreshGrant)

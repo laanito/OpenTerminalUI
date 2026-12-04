@@ -20,6 +20,7 @@ class ConsentReview:
     scopes: tuple[str, ...]
     expires_at: int
     csrf_token: str = field(repr=False)
+    available_scopes: tuple[str, ...] = ()
 
 
 class ConsentStore(OAuthStore):
@@ -73,9 +74,10 @@ class ConsentStore(OAuthStore):
         with self.sessions.begin() as db:
             saved, client = self._pending(db, request_id, owner_id, browser, claim=True)
             saved.csrf_digest = digest(csrf)
-            return ConsentReview(client.name, saved.redirect_uri, tuple(saved.scopes), saved.expires_at, csrf)
+            return ConsentReview(client.name, saved.redirect_uri, tuple(saved.scopes), saved.expires_at, csrf,
+                tuple(sorted(set(saved.scopes) | (set(client.scopes) & {"market:read"}))))
 
-    def decide(self, *, request_id: str, owner_id: str, browser: str, csrf_token: str, approve: bool, name: str, credential_version: str) -> str:
+    def decide(self, *, request_id: str, owner_id: str, browser: str, csrf_token: str, approve: bool, name: str, credential_version: str, scopes: list[str] | None = None) -> str:
         with self.sessions.begin() as db:
             # Same lock order as verified password replacement: owner, then
             # pending request/grant. A stale browser cannot re-grant after reset.
@@ -90,8 +92,12 @@ class ConsentStore(OAuthStore):
             saved.consumed_at = self._now()
             params = {"state": saved.state, "iss": self.settings.issuer}
             if approve:
+                granted = saved.scopes if scopes is None else self._scopes(scopes)
+                allowed = set(saved.scopes) | (set(client.scopes) & {"market:read"})
+                if not set(granted) <= allowed or (scopes is not None and "connection:read" not in granted):
+                    raise OAuthError("invalid_scope")
                 grant_id = self._create_grant(db, owner_id=owner_id, client_id=client.id,
-                    name=name, scopes=saved.scopes, portfolio_ids=[])
+                    name=name, scopes=granted, portfolio_ids=[])
                 params["code"] = self._issue_code(db, owner_id=owner_id, grant_id=grant_id,
                     client_id=client.id, resource=saved.resource, redirect_uri=saved.redirect_uri, challenge=saved.challenge)
             else:

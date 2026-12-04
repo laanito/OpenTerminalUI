@@ -1,5 +1,6 @@
 """Consent isolation, atomicity and real OAuth transport integration."""
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlparse
 import importlib.util
 from pathlib import Path
@@ -166,7 +167,8 @@ def test_runtime_is_default_off_and_requires_explicit_same_origin_urls(monkeypat
 
 
 @pytest.mark.asyncio
-async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(data):
+@pytest.mark.parametrize("market_access", [False, True])
+async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(data, monkeypatch, market_access):
     import asyncio
     import socket
     import time
@@ -178,6 +180,23 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     from mcp.client.streamable_http import streamable_http_client
     from mcp.shared.auth import OAuthClientMetadata, OAuthClientInformationFull, AuthorizationCodeResult
 
+    from backend.agent_tools.market import MarketResearch, ResolutionResult, QuoteResult
+    calls, started, release = [], asyncio.Event(), asyncio.Event()
+    async def resolve(self, query, market="", limit=10):
+        calls.append(query)
+        if query == "in-flight":
+            started.set()
+            await release.wait()
+        return ResolutionResult(status="no_matches", query=query, checked_at=datetime.now(timezone.utc), issues=["synthetic-fixture-result"])
+    async def quote(self, canonical_id):
+        calls.append(canonical_id)
+        return QuoteResult(status="not_found", canonical_id=canonical_id, retrieved_at=datetime.now(timezone.utc))
+    monkeypatch.setattr(MarketResearch, "resolve", resolve)
+    monkeypatch.setattr(MarketResearch, "quote", quote)
+    requested_scope = "connection:read"
+    if market_access:
+        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read"])
+        requested_scope += " market:read"
     sock = socket.socket(); sock.bind(("127.0.0.1", 0))
     base = f"http://127.0.0.1:{sock.getsockname()[1]}"
     settings = replace(SETTINGS, issuer=base, resource=base + "/mcp", allow_loopback_http=True)
@@ -186,7 +205,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     task = asyncio.create_task(server.serve(sockets=[sock]))
     class Storage:
         tokens = None
-        client = OAuthClientInformationFull(client_id=data.client, redirect_uris=[REDIRECT], scope="connection:read", token_endpoint_auth_method="none")
+        client = OAuthClientInformationFull(client_id=data.client, redirect_uris=[REDIRECT], scope=requested_scope, token_endpoint_auth_method="none")
         async def get_tokens(self): return self.tokens
         async def set_tokens(self, value): self.tokens = value
         async def get_client_info(self): return self.client
@@ -208,17 +227,28 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                 view = await person.get(f"{base}/api/oauth/consent/{request_id}", headers=headers)
                 assert view.status_code == 200
                 result = await person.post(f"{base}/api/oauth/consent/{request_id}", headers=headers,
-                    json={"decision": "approve", "name": "SDK client", "csrf_token": view.json()["csrf_token"]})
+                    json={"decision": "approve", "name": "SDK client", "csrf_token": view.json()["csrf_token"], "scopes": requested_scope.split()})
                 assert result.status_code == 200, result.text
                 values = parse_qs(urlparse(result.json()["redirect_url"]).query)
                 callback = AuthorizationCodeResult(code=values["code"][0], state=values["state"][0], iss=values["iss"][0])
             async def callback_handler(): return callback
             provider = OAuthClientProvider(server_url=settings.resource, storage=storage,
-                client_metadata=OAuthClientMetadata(redirect_uris=[REDIRECT], scope="connection:read", token_endpoint_auth_method="none"),
+                client_metadata=OAuthClientMetadata(redirect_uris=[REDIRECT], scope=requested_scope, token_endpoint_auth_method="none"),
                 redirect_handler=redirect_handler, callback_handler=callback_handler)
             async with httpx2.AsyncClient(auth=provider, trust_env=False, timeout=10) as http:
                 async with Client(streamable_http_client(settings.resource, http_client=http), cache=None, read_timeout_seconds=10) as client:
-                    assert [t.name for t in (await client.list_tools()).tools] == ["connection_status"]
+                    names = [t.name for t in (await client.list_tools()).tools]
+                    assert names == (["connection_status", "instrument_resolve", "instrument_quote"] if market_access else ["connection_status"])
+                    search = await client.call_tool("instrument_resolve", {"query": "Apple"})
+                    quoted = await client.call_tool("instrument_quote", {"canonical_id": "fixture:Apple"})
+                    if market_access:
+                        assert search.structured_content["status"] == "no_matches"
+                        assert quoted.structured_content["status"] == "not_found"
+                        before = len(calls)
+                        invalid = await client.call_tool("instrument_resolve", {"query": "x" * 81})
+                        assert invalid.is_error and len(calls) == before
+                    else:
+                        assert search.is_error and quoted.is_error and not calls
                     result = await client.call_tool("connection_status", {})
                     assert result.structured_content["connected"] is True
                     assert result.structured_content["financial_writes"] is False
@@ -227,6 +257,15 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                     result = await client.call_tool("connection_status", {})
                     assert not result.is_error and storage.tokens.refresh_token != first
                     grant_id = result.structured_content["grant_id"]
+                    assert result.structured_content["capabilities"] == names
+                    if market_access:
+                        waiting = asyncio.create_task(client.call_tool("instrument_resolve", {"query": "in-flight"}))
+                        await asyncio.wait_for(started.wait(), 10)
+                        response = await person.delete(f"{base}/api/oauth/connections/{grant_id}", headers={"Authorization": "Bearer " + jwt(data), "Origin": base})
+                        assert response.status_code == 204
+                        release.set()
+                        denied = await asyncio.wait_for(waiting, 10)
+                        assert denied.is_error and "synthetic-fixture-result" not in str(denied)
                 response = await person.delete(f"{base}/api/oauth/connections/{grant_id}", headers={"Authorization": "Bearer " + jwt(data), "Origin": base})
                 assert response.status_code == 204
                 assert app.state.oauth_runtime.store.verify_access(storage.tokens.access_token, resource=settings.resource) is None
@@ -304,3 +343,49 @@ def test_concurrent_consent_only_creates_one_grant(data, consent):
         results = list(workers.map(lambda _: approve(), range(2)))
     assert len([r for r in results if r]) == 1
     assert len([g for g in consent.list_grants(owner_id=data.owner) if g.name == "Concurrent"]) == 1
+
+
+def test_scope_ceiling_and_optional_market_consent_never_upgrade_old_grants(data, consent):
+    from backend.models.oauth import OAuthClient
+    with data.sessions() as db:
+        callbacks = list(db.get(OAuthClient, data.client).redirect_uris)
+    old = pending(data, consent, scope="connection:read")
+    old_view = consent.review(request_id=old, owner_id=data.owner, browser="browser-one")
+    args = dict(request_id=old, owner_id=data.owner, browser="browser-one", csrf_token=old_view.csrf_token,
+        approve=True, name="Old connection", credential_version=browser_credential_version(data.owner, ""))
+    assert "market:read" not in old_view.available_scopes
+    with pytest.raises(OAuthError): consent.decide(**args, scopes=["connection:read", "market:read"])
+    consent.decide(**args, scopes=["connection:read"])
+    data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read"])
+    assert all("market:read" not in g.scopes for g in consent.list_grants(owner_id=data.owner))
+    fresh = pending(data, consent, scope="connection:read")
+    view = consent.review(request_id=fresh, owner_id=data.owner, browser="browser-one")
+    assert "market:read" in view.available_scopes and view.scopes == ("connection:read",)
+    with pytest.raises(OAuthError):
+        consent.decide(request_id=fresh, owner_id=data.owner, browser="browser-one", csrf_token=view.csrf_token,
+            approve=True, name="No base scope", credential_version=browser_credential_version(data.owner, ""), scopes=["market:read"])
+    consent.decide(request_id=fresh, owner_id=data.owner, browser="browser-one", csrf_token=view.csrf_token,
+        approve=True, name="Market", credential_version=browser_credential_version(data.owner, ""), scopes=["connection:read", "market:read"])
+    assert any("market:read" in g.scopes for g in consent.list_grants(owner_id=data.owner))
+    with data.sessions() as db: assert db.get(OAuthClient, data.client).redirect_uris == callbacks
+    with pytest.raises(OAuthError): data.store.set_client_scopes(client_id="missing", scopes=["connection:read"])
+    with pytest.raises(OAuthError): data.store.set_client_scopes(client_id=data.client, scopes=["portfolio:write"])
+
+
+def test_host_cli_updates_only_the_client_ceiling(data, monkeypatch, capsys):
+    from scripts import register_oauth_client as cli
+    from backend.models.oauth import OAuthClient
+    monkeypatch.setattr(cli, "SessionLocal", data.sessions)
+    monkeypatch.setattr(cli, "configured_settings", lambda: SETTINGS)
+    old = data.store.create_grant(owner_id=data.owner, client_id=data.client, name="Existing",
+        scopes=["connection:read"], portfolio_ids=[])
+    with data.sessions() as db:
+        callbacks = list(db.get(OAuthClient, data.client).redirect_uris)
+    monkeypatch.setattr("sys.argv", ["register_oauth_client", "--client-id", data.client, "--update-scopes", "--scope", "connection:read", "--scope", "market:read"])
+    cli.main()
+    assert "existing grants are unchanged" in capsys.readouterr().out
+    with data.sessions() as db:
+        client = db.get(OAuthClient, data.client)
+        assert client.scopes == ["connection:read", "market:read"]
+        assert client.redirect_uris == callbacks
+    assert next(g for g in data.store.list_grants(owner_id=data.owner) if g.id == old).scopes == ("connection:read",)

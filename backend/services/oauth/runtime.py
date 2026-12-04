@@ -14,7 +14,7 @@ class ConnectionCheck(BaseModel):
     connected: Literal[True] = True
     client_id: str
     grant_id: str
-    capabilities: list[Literal["connection_status"]]
+    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote"]]
     private_research: Literal[False] = False
     financial_writes: Literal[False] = False
 
@@ -47,7 +47,12 @@ def configured_settings():
 
 
 def build_runtime(sessions, settings):
-    from mcp.server import MCPServer
+    from backend.agent_tools.permissions import ScopedMCPServer, TOOL_SCOPES
+    from backend.agent_tools.market import MarketResearch, QueryText, CatalogueID, MarketContext, QuoteResult, ResolutionResult
+    from mcp.server.mcpserver.exceptions import ToolError
+    from pydantic import Field
+    from typing import Annotated
+    from mcp.types import ToolAnnotations
     from mcp.server.auth.provider import AccessToken
     from mcp.server.auth.settings import AuthSettings
     from mcp.server.auth.middleware.auth_context import get_access_token
@@ -66,7 +71,7 @@ def build_runtime(sessions, settings):
                 scopes=sorted(principal.scopes), expires_at=principal.expires_at, resource=settings.resource,
                 claims={"iss": settings.issuer, "grant_id": principal.grant_id})
 
-    mcp = MCPServer("OpenTerminalUI", token_verifier=Verifier(), auth=AuthSettings(
+    mcp = ScopedMCPServer("OpenTerminalUI", grant_store=store, token_verifier=Verifier(), auth=AuthSettings(
         issuer_url=settings.issuer, resource_server_url=settings.resource,
         required_scopes=["connection:read"], validate_token_resource=True))
 
@@ -79,7 +84,24 @@ def build_runtime(sessions, settings):
             resource=settings.resource, required_scopes=frozenset({"connection:read"}))
         if principal is None:
             raise ValueError("Connection is no longer authorized")
-        return ConnectionCheck(client_id=principal.client_id, grant_id=principal.grant_id, capabilities=["connection_status"])
+        return ConnectionCheck(client_id=principal.client_id, grant_id=principal.grant_id,
+            capabilities=[name for name, needed in TOOL_SCOPES.items() if needed <= principal.scopes])
+
+    research = MarketResearch(sessions)
+    read_only = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
+
+    @mcp.tool(annotations=read_only)
+    async def instrument_resolve(query: QueryText, market: MarketContext = "", limit: Annotated[int, Field(ge=1, le=20, strict=True)] = 10) -> ResolutionResult:
+        """Find public catalogue listing candidates by ticker/company. Market ranks, never filters. Select an exact canonical_id for quotes; no automatic choice or live search."""
+        try:
+            return await research.resolve(query, market, limit)
+        except ValueError:
+            raise ToolError("Use a nonblank query of at most 80 characters and a limit from 1 to 20.") from None
+
+    @mcp.tool(annotations=read_only)
+    async def instrument_quote(canonical_id: CatalogueID) -> QuoteResult:
+        """Read one exact catalogue listing's quote through existing providers. Equity/ETF/crypto only. Returns reported units/times or explicit gaps; retrieval time is not proof of live pricing."""
+        return await research.quote(canonical_id)
 
     http_app = mcp.streamable_http_app(json_response=True, stateless_http=True, max_request_body_size=16384,
         transport_security=TransportSecuritySettings(allowed_hosts=[urlsplit(settings.issuer).netloc], allowed_origins=[settings.issuer]))

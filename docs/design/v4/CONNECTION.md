@@ -7,15 +7,16 @@ complete v4 research or management interface.
 
 ## What an agent can do now
 
-`connection_status` checks its own live authorization and reports client/grant IDs
-and implemented capabilities. Its dedicated **`connection:read`** scope permits no
-private research, Journal, Portfolio or write operation. Research and management
-must receive their own scopes and renewed consent when introduced; an approved
-connection check must not silently acquire those capabilities.
+`connection_status` checks its own live authorization. The maintainer confirmed
+Hermes authentication and this tool at `http://localhost:8019` on 2026-12-04.
+Connection-only grants still permit no private research or financial authority.
 
-The earlier internal `research:read` storage contract remains separate. It does
-not satisfy the SDK resource server's required connection scope. Legacy Notes API
-keys and browser REST authentication retain their existing purpose.
+The next [public market tools](MARKET_TOOLS.md) add catalogue resolution and quotes,
+requiring an explicitly enabled `market:read` client ceiling plus fresh owner
+consent. Existing grants are never expanded automatically. That document contains
+upgrade steps and the exact supported-data boundary. The earlier internal
+`research:read` storage contract does not authorize either public market tools or
+private research. Legacy Notes keys and browser REST authentication remain separate.
 
 ## Host setup (explicit opt-in)
 
@@ -75,9 +76,8 @@ mcp_servers:
 ```
 
 Run `hermes mcp login otui` where the callback is reachable from the approving
-browser. No client secret or copied browser token is needed. The installed Hermes
-login/configuration has not been run or modified during development; this setup
-still needs actual-client acceptance before claiming Hermes support complete.
+browser. No client secret or copied browser token is needed. The maintainer has confirmed this initial Hermes connection path. New tool scopes
+and wider client/TLS/proxy combinations still need their own acceptance.
 
 The owner signs in to OTUI, sees the registered client/callback and scope, names
 the connection and explicitly approves or denies it. Sign-in preserves the pending
@@ -129,8 +129,9 @@ browser UI fixtures and SDK HTTP tests are distinct from an installed Hermes log
 The lifecycle/connection suite is included in guarded disposable PostgreSQL CI;
 no local production database or host deployment is used.
 
-This remains an opt-in foundation, not a v4 release claim. Actual Hermes and wider
-client/TLS/proxy acceptance, client disable administration, lifecycle/audit retention
+This remains an opt-in foundation, not a v4 release claim. Initial local Hermes
+authentication is maintainer-confirmed; new-tool and wider client/TLS/proxy
+acceptance, client disable administration, lifecycle/audit retention
 and scheduled cleanup, admission/rate policy and broader scope consent UX still
 need closure before wider exposed-service release. Then add protected research
 and the agreed Journal/Portfolio management workflows with their own mutation

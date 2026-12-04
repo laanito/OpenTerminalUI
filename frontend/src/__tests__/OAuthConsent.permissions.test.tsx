@@ -1,0 +1,36 @@
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, expect, test, vi } from "vitest";
+import { OAuthConsentPage } from "../pages/OAuthConsentPage";
+const api = vi.hoisted(() => ({ reviewConnection: vi.fn(), decideConnection: vi.fn() }));
+vi.mock("../api/oauth", () => api);
+vi.mock("../contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "owner", email: "owner@example.test" } }) }));
+const id = "11111111-1111-4111-8111-111111111111";
+const view = { client_name: "Hermes", scopes: ["connection:read"], available_scopes: ["connection:read", "market:read"], csrf_token: "review-csrf", expires_at: 1999999999, redirect_uri: "http://localhost:49199/callback" };
+function page() { render(<MemoryRouter initialEntries={[`/oauth/consent?request=${id}`]}><OAuthConsentPage /></MemoryRouter>); }
+beforeEach(() => { vi.clearAllMocks(); api.reviewConnection.mockResolvedValue(view); api.decideConnection.mockRejectedValue(new Error("unconfirmed")); });
+
+test("public market access requires an explicit owner selection", async () => {
+  page(); const box = await screen.findByRole("checkbox", { name: /Allow public market research/ });
+  expect(box).not.toBeChecked(); fireEvent.click(box);
+  expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("Search the public instrument catalogue");
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "market:read"]));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Approval was not confirmed");
+  expect(screen.queryByRole("button", { name: "Approve connection" })).not.toBeInTheDocument();
+});
+
+test("owner can reduce requested market permission to connection only", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, scopes: ["connection:read", "market:read"] });
+  page(); const box = await screen.findByRole("checkbox", { name: /Allow public market research/ });
+  expect(box).toBeChecked(); fireEvent.click(box); fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read"]));
+});
+
+test("unknown permissions cannot be approved but can be denied", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "portfolio:write"] });
+  page(); expect(await screen.findByRole("alert")).toHaveTextContent("cannot describe all requested permissions");
+  expect(screen.getByRole("button", { name: "Approve connection" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Deny connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "deny", ["connection:read"]));
+});
