@@ -4,11 +4,17 @@ import { AuthFrame, AUTH_BUTTON_CLASS, AUTH_INPUT_CLASS } from "../components/au
 import { useAuth } from "../contexts/AuthContext";
 import { decideConnection, reviewConnection, type ConsentReview } from "../api/oauth";
 
+const scopeDescriptions: Record<string, string> = {
+  "connection:read": "Check this agent’s connection and approved capabilities.",
+  "market:read": "Search the public instrument catalogue and retrieve quotes from configured market-data providers.",
+};
+
 export function OAuthConsentPage() {
   const { user } = useAuth();
   const [params] = useSearchParams();
   const id = params.get("request") || "";
   const [review, setReview] = useState<ConsentReview | null>(null);
+  const [selectedScopes, setSelectedScopes] = useState<string[]>([]);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -18,15 +24,16 @@ export function OAuthConsentPage() {
     setReview(null); setError("");
     if (!/^[a-f0-9-]{36}$/i.test(id)) { setError("This connection request is missing or invalid. Start again from your agent."); return; }
     void reviewConnection(id).then(value => {
-      if (live) { setReview(value); setName(value.client_name); }
+      if (live) { setReview(value); setName(value.client_name); setSelectedScopes(value.scopes); }
     }).catch(() => { if (live) setError("This connection request is unavailable or expired. Start again from your agent."); });
     return () => { live = false; };
   }, [id, user?.id]);
+  const understood = review && [...review.scopes, ...(review.available_scopes || [])].every(scope => Object.prototype.hasOwnProperty.call(scopeDescriptions, scope));
   async function decide(decision: "approve" | "deny") {
-    if (!review || writing.current || (decision === "approve" && !name.trim())) return;
+    if (!review || writing.current || (decision === "approve" && (!name.trim() || !understood))) return;
     writing.current = true; setBusy(true); setError("");
     try {
-      const result = await decideConnection(id, review.csrf_token, name.trim() || review.client_name, decision);
+      const result = await decideConnection(id, review.csrf_token, name.trim() || review.client_name, decision, selectedScopes);
       // Destination comes only from the server-validated registered redirect,
       // never the browser query. No tokens are stored in this page.
       const target = new URL(result.redirect_url);
@@ -41,11 +48,14 @@ export function OAuthConsentPage() {
       {review && <>
         <h2 className="break-words text-lg">{review.client_name}</h2>
         <p className="break-words text-sm">Signed in as {user?.email}</p>
-        <p className="text-sm">Can check its connection to this terminal. This connection cannot read private notes, Journal entries or portfolios, and cannot make changes.</p>
+        <ul aria-label="Requested permissions" className="list-disc space-y-2 pl-5 text-sm">{selectedScopes.map(scope => <li key={scope}>{Object.prototype.hasOwnProperty.call(scopeDescriptions, scope) ? scopeDescriptions[scope] : `Unrecognized permission: ${scope}`}</li>)}</ul>
+        {review.available_scopes?.includes("market:read") && <label className="flex items-start gap-3 text-sm"><input className="mt-1" type="checkbox" checked={selectedScopes.includes("market:read")} disabled={busy} onChange={event => setSelectedScopes(event.target.checked ? [...new Set([...selectedScopes, "market:read"])] : selectedScopes.filter(scope => scope !== "market:read"))} /><span>Allow public market research: search listings and read quotes.</span></label>}
+        <p className="text-sm">This connection cannot read private notes, Journal entries or portfolios, and cannot make changes to your records.</p>
+        {!understood && <p role="alert" className="text-sm">This browser cannot describe all requested permissions. Approval is unavailable; deny or update the terminal first.</p>}
         <details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer text-sm">Connection details</summary><dl className="mt-3 space-y-2 break-all text-sm"><dt>Registered callback</dt><dd>{review.redirect_uri}</dd><dt>Requested scope</dt><dd>{review.scopes.join(", ")}</dd><dt>Request expires</dt><dd>{new Date(review.expires_at * 1000).toLocaleString()}</dd></dl></details>
         <label className="block space-y-1"><span className="text-sm">Connection name</span><input className={AUTH_INPUT_CLASS} value={name} onChange={event => setName(event.target.value)} maxLength={128} disabled={busy} /></label>
         <p className="text-sm text-terminal-muted">Once connected, the agent can run permitted tasks without asking again. Revoke access from Settings → Agents.</p>
-        <div className="flex flex-wrap gap-3"><button className={AUTH_BUTTON_CLASS} disabled={busy || !name.trim()} onClick={() => void decide("approve")}>Approve connection</button><button className={AUTH_BUTTON_CLASS} disabled={busy} onClick={() => void decide("deny")}>Deny connection</button></div>
+        <div className="flex flex-wrap gap-3"><button className={AUTH_BUTTON_CLASS} disabled={busy || !name.trim() || !understood} onClick={() => void decide("approve")}>Approve connection</button><button className={AUTH_BUTTON_CLASS} disabled={busy} onClick={() => void decide("deny")}>Deny connection</button></div>
       </>}
       {error && <p role="alert" className="rounded border border-terminal-neg p-3 text-sm">{error}</p>}
       <Link to="/equity/settings" className="inline-block text-sm text-terminal-accent underline">Return to Settings</Link>

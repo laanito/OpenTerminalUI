@@ -4808,6 +4808,14 @@
       },
       "ConsentReview": {
         "properties": {
+          "available_scopes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Available Scopes",
+            "type": "array"
+          },
           "client_name": {
             "title": "Client Name",
             "type": "string"
@@ -6415,6 +6423,25 @@
             "minLength": 1,
             "title": "Name",
             "type": "string"
+          },
+          "scopes": {
+            "anyOf": [
+              {
+                "items": {
+                  "enum": [
+                    "connection:read",
+                    "market:read"
+                  ],
+                  "type": "string"
+                },
+                "maxItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scopes"
           }
         },
         "required": [

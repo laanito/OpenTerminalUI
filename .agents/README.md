@@ -1,5 +1,27 @@
 # External-agent project context
 
+Current slice (2026-12-04): #372 is merged and the maintainer confirms Hermes
+OAuth authentication and `connection_status` at localhost:8019. The next scoped
+PR adds public `instrument_resolve` and `instrument_quote`, documented in
+`docs/design/v4/MARKET_TOOLS.md`. Both require connection:read + market:read;
+discovery and calls check live permissions, including after in-flight provider IO.
+Only public catalogue candidates/exact IDs and bounded shared-provider quotes are
+exposed. Native reported units and explicit missing/provenance/time states are
+preserved; no live-price claim, private data, historical evidence or mutations.
+The host CLI's --update-scopes changes only a registered client's ceiling.
+Existing grants remain unchanged; reconnect and explicitly select public-market
+access on browser consent. No new .env variable or migration. The checkbox handles
+SDK discovery selecting the minimum connection scope despite client configuration.
+115 related backend cases passed before final hardening; the final changed suites
+pass 36 cases. Nine frontend cases, two desktop/mobile Chrome journeys, production
+build and API/inventory/no-mock guards pass. New tool acceptance in installed Hermes
+and actual provider coverage remain pending, as does this PR's CI. No host client,
+production DB, deployment or Hermes configuration was changed. Next: bounded
+history/technical and protected research per the tool inventory, then full
+Journal/Portfolio workflows with separate mutation contracts. Broader exposed-service
+gates (TLS/proxy/client acceptance, admission policy, retention/cleanup and client
+administration) remain open. Earlier snapshots below are historical.
+
 #371 is merged. Current slice (2026-12-04): opt-in OAuth/MCP connection foundation,
 documented in `docs/design/v4/CONNECTION.md`. Migration 0026 persists browser-bound,
 owner-bound single-use consent with stable reviewed CSRF; grant/code/audit creation

@@ -25,7 +25,7 @@ from backend.models.oauth import OAuthAccessToken, OAuthAuditEvent, OAuthClient,
 from backend.models.user import User
 from backend.services.oauth.settings import OAuthSettings, canonical_url
 
-SUPPORTED_SCOPES = frozenset({"research:read", "connection:read"})
+SUPPORTED_SCOPES = frozenset({"research:read", "connection:read", "market:read"})
 _VERIFIER = re.compile(r"[A-Za-z0-9._~-]{43,128}\Z")
 _CHALLENGE = re.compile(r"[A-Za-z0-9_-]{43}\Z")
 
@@ -122,6 +122,16 @@ class OAuthStore:
         with self.sessions.begin() as db:
             db.add(OAuthClient(id=client_id, name=name, redirect_uris=sorted(set(redirect_uris)),
                                scopes=scopes, created_at=self._now(), disabled_at=None))
+
+    def set_client_scopes(self, *, client_id: str, scopes: list[str]) -> None:
+        """Trusted-host ceiling change. Never adds scopes to existing grants."""
+        scopes = self._scopes(scopes)
+        if "connection:read" not in scopes:
+            raise OAuthError("invalid_scope")
+        with self.sessions.begin() as db:
+            if db.execute(update(OAuthClient).where(OAuthClient.id == client_id,
+                OAuthClient.disabled_at.is_(None)).values(scopes=scopes)).rowcount != 1:
+                raise OAuthError("invalid_client")
 
     def create_grant(self, *, owner_id: str, client_id: str, name: str, scopes: list[str],
                      portfolio_ids: list[str] | None = None) -> str:

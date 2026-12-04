@@ -22,7 +22,7 @@ export function AgentConnections() {
   }
   return <section aria-label="Agent connections" className="min-w-0 space-y-3 rounded border border-terminal-border bg-terminal-panel p-3">
     <h2 className="text-sm font-semibold">Agent connections</h2>
-    <p className="text-sm text-terminal-muted">Manage agents connected through OAuth. Current connections can check their authorization; they cannot access private research or change your records.</p>
+    <p className="text-sm text-terminal-muted">Manage agents connected through OAuth. Each connection can use only its approved permissions. Public market tools cannot access private research or change your records.</p>
     {status.isLoading && <p role="status">Checking host support…</p>}
     {status.isError && <p role="alert">Could not check agent connections. <button className="underline" onClick={() => void status.refetch()}>Retry</button></p>}
     {status.data?.enabled === false && <p className="text-sm">Agent connections are disabled on this host.</p>}

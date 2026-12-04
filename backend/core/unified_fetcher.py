@@ -200,7 +200,7 @@ def _quote_payload_from_adapter(quote: QuoteResponse) -> dict[str, Any]:
     return payload
 
 
-def _extract_quote_price(payload: dict[str, Any]) -> tuple[float | None, float | None, str]:
+def extract_quote_price(payload: dict[str, Any]) -> tuple[float | None, float | None, str]:
     if not isinstance(payload, dict):
         return None, None, "unavailable"
     if payload.get("last_price") is not None:
@@ -216,6 +216,9 @@ def _extract_quote_price(payload: dict[str, Any]) -> tuple[float | None, float |
         return _to_float(payload.get("c")), _to_float(payload.get("dp")), "finnhub"
     return None, None, "unavailable"
 
+
+# Preserve internal callers and tests while sharing the existing quote parser.
+_extract_quote_price = extract_quote_price
 
 def _quote_from_chart_metadata(chart: Any, symbol: str) -> dict[str, Any]:
     """Use a matching chart's reported quote, never a historical candle close."""

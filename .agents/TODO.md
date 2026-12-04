@@ -1,5 +1,24 @@
 # Current project state and backlog
 
+Current v4 slice: #372 is merged; maintainer confirms initial Hermes OAuth and
+connection check. Public catalogue resolution and exact-ID quotes are the next
+scoped PR; see `docs/design/v4/MARKET_TOOLS.md`. Explicit market:read consent,
+host-enabled client ceiling and fresh connection are required; old grants never
+gain authority automatically. No new environment variable/migration or private
+research/financial writes. Scoped backend/HTTP/frontend/browser checks and build
+pass; PR CI and new-tool Hermes/provider acceptance remain pending. No production
+DB/deploy/client configuration action. Earlier snapshots below are historical.
+
+- [ ] **v4 — finish curated research and management workflows.** Follow
+      `docs/design/v4/TOOL_INVENTORY.md`: bounded history/technical and protected
+      research, then full Journal lifecycle and Portfolio management, with owner/
+      account grants, receipts, revisions, safe retries/corrections and audit.
+      Public quote observations are ephemeral, not durable evidence or advice.
+- [ ] **v4 — close exposed-service foundation gates.** Wider client/TLS/proxy
+      acceptance, admission policy, client disable administration, lifecycle/audit
+      retention and scheduled cleanup remain open. Initial local Hermes login
+      does not establish these gates or new-tool acceptance.
+
 Current post-v3 fix: historical Portfolio FX window truncation and native event/
 quote retrieval. June 1 EURUSD was outside the actual Dec 3 six-month chart;
 calendar-aware lookback plus prior-close allowance fixes both single/batch paths.
