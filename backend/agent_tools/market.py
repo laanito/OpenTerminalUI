@@ -6,6 +6,7 @@ LLM calls, catalog writes, symbol guessing or database transaction across IO.
 from __future__ import annotations
 
 import asyncio
+import logging
 import math
 import re
 from datetime import datetime, timezone
@@ -24,6 +25,7 @@ CatalogueID = Annotated[str, Field(min_length=1, max_length=192)]
 MarketContext = Literal["", "NASDAQ", "NYSE", "EU", "CRYPTO", "NSE", "BSE"]
 PROVIDER_TIMEOUT_SECONDS = 15
 _SYMBOL = re.compile(r"[A-Z0-9^][A-Z0-9.^=_-]{0,63}\Z")
+logger = logging.getLogger(__name__)
 
 
 def utc_now() -> datetime:
@@ -65,8 +67,8 @@ class QuoteResult(BaseModel):
     issues: list[str] = Field(default_factory=list, max_length=5)
 
 
-def reference(row) -> InstrumentReference:
-    mappings = row.vendor_mappings_json if isinstance(row.vendor_mappings_json, dict) else {}
+def reference(row, vendor_mappings) -> InstrumentReference:
+    mappings = vendor_mappings if isinstance(vendor_mappings, dict) else {}
     symbol = mappings.get("yahoo")
     symbol = symbol.strip().upper() if isinstance(symbol, str) else None
     return InstrumentReference(canonical_id=row.canonical_id, display_symbol=row.display_symbol,
@@ -99,10 +101,10 @@ class MarketResearch:
             if db.scalar(select(InstrumentMaster.canonical_id).limit(1)) is None:
                 return ResolutionResult(status="unavailable", query=query, checked_at=utc_now(), issues=["catalogue_not_populated"])
             matches = search_instruments(db, query, limit=limit + 1, market=market)
-            # Load original catalogue rows to preserve vendor identity without
-            # exposing an arbitrary provider-mapping object in the tool schema.
-            rows = {r.canonical_id: r for r in db.scalars(select(InstrumentMaster).where(InstrumentMaster.canonical_id.in_([r.canonical_id for r in matches])))}
-            candidates = [reference(rows[r.canonical_id]) for r in matches[:limit]]
+            # Search already returns listing metadata and vendor identities.
+            # Preserve that snapshot instead of reloading IDs: a catalogue
+            # refresh between queries must not invalidate every candidate.
+            candidates = [reference(row, row.vendor_ids) for row in matches[:limit]]
             return ResolutionResult(status="matches" if candidates else "no_matches", query=query,
                 checked_at=utc_now(), candidates=candidates, has_more=len(matches) > limit)
 
@@ -117,13 +119,15 @@ class MarketResearch:
             raise ValueError("Invalid bounded instrument query") from None
         try:
             return await run_in_threadpool(self._resolve, query, market, limit)
-        except Exception:
+        except Exception as exc:
+            # Keep diagnostics useful without logging queries, DB URLs or rows.
+            logger.warning("MCP catalogue resolution failed (%s)", type(exc).__name__)
             return ResolutionResult(status="unavailable", query=query, checked_at=utc_now(), issues=["catalogue_unavailable"])
 
     def _instrument(self, canonical_id):
         with self.sessions() as db:
             row = db.get(InstrumentMaster, canonical_id)
-            return reference(row) if row is not None else None
+            return reference(row, row.vendor_mappings_json) if row is not None else None
 
     async def quote(self, canonical_id: str) -> QuoteResult:
         if not isinstance(canonical_id, str) or not 1 <= len(canonical_id) <= 192:

@@ -75,6 +75,11 @@ makes no live search request, writes no discovery rows and fetches no quote. Emp
 catalogue and catalogue failure are distinct from a populated catalogue with no
 matches. The host's existing instrument seed/refresh workflow supplies the data.
 
+Resolution preserves the listing metadata/vendor identities returned by that
+search. It does not reload each candidate by primary key: a later catalogue
+change must not turn the entire search snapshot into `catalogue_unavailable`.
+Quotes still independently require the exact ID to exist at quote time.
+
 Quote lookup requires a persisted ID and an explicit valid Yahoo mapping from that
 record. Bare ticker input does not trigger classification guessing as a substitute
 for resolution. The existing shared quote chain handles the provider request, and
@@ -121,3 +126,41 @@ used for these checks. The existing guarded PostgreSQL lane includes the extende
 connection suite; its actual CI result remains pending. Earlier broader release
 gates (TLS/proxy/client acceptance, admission policy, retention/cleanup and client
 administration) remain open rather than being implied complete by these tools.
+
+## Diagnosing catalogue failures and coverage
+
+The first installed-agent market test exposed a redundant candidate reload raising
+`KeyError`. Removing that reload restores Apple/BTC resolution in a read-only
+process against the same catalogue. Unexpected search failures now log only their
+exception class; client results still contain fixed issue codes, without database
+details. Regression coverage models a listing disappearing between search and
+reload, and verifies that a later quote still validates current identity.
+
+The host also has a separate PostgreSQL catalogue index inconsistency. Within one
+read-only, repeatable-read transaction, the default `instrument_master_pkey` index
+scan missed existing public catalogue IDs while a forced sequential scan found
+them; no duplicate canonical-ID groups were found. This is not an OAuth failure
+or evidence that those rows are absent. The code change avoids the redundant
+lookup but does **not** repair the index; other exact-ID lookups can still fail.
+The underlying cause of the index inconsistency has not been established.
+
+For host maintenance, first take the normal database backup and review the
+affected table/index. PostgreSQL documents [REINDEX as the recovery method for an
+inconsistent index](https://www.postgresql.org/docs/16/sql-reindex.html). For this
+confirmed public-catalogue primary key, the proposed targeted command is:
+
+```sql
+REINDEX INDEX CONCURRENTLY public.instrument_master_pkey;
+```
+
+Run as the appropriate database operator outside a transaction block. Concurrent
+rebuild still consumes resources and takes locks during parts of the operation;
+it is a separate host operation, not a startup action, migration or MCP tool.
+Recheck the same indexed/sequential lookup results afterward. No reindex, data
+rewrite, deployment or provider fetch was performed during this investigation.
+
+`SAP.DE` was independently confirmed absent from the current host catalogue;
+`SAP` returned US listings, which must not be presented as the German listing.
+The `EU` context ranks available rows rather than sourcing missing coverage.
+Review the host's existing EU population workflow if that listing is required;
+MCP resolution deliberately has no live-search/write fallback.

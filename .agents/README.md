@@ -1,5 +1,20 @@
 # External-agent project context
 
+Current fix (2026-12-04): #373 merged; Hermes auth, market permissions and tool
+dispatch work, but installed-agent resolution exposed a KeyError from redundant
+ID reloads. Resolver now maps the shared search snapshot directly; later quotes
+still validate exact persisted IDs. Safe class-only failure logging added.
+46 focused backend/catalogue/actual SDK HTTP tests pass. Proposed code in a
+temporary host process returns Apple/BTC candidates without writes/provider IO.
+Separate host PostgreSQL issue: in one read-only repeatable snapshot, the primary
+key index misses two catalogue IDs found by a sequential scan; no duplicate ID
+groups found. Cause unknown; no DB repair performed. Other exact-ID lookups can
+still fail until host maintenance. See MARKET_TOOLS.md diagnostics and targeted
+REINDEX guidance. SAP.DE is genuinely absent, not a market-selector format error;
+SAP matches US listings. No EU population, deployment or financial-data changes.
+Fix PR CI/merge and installed-tool retest remain pending. Earlier snapshots below
+are historical.
+
 Current slice (2026-12-04): #372 is merged and the maintainer confirms Hermes
 OAuth authentication and `connection_status` at localhost:8019. The next scoped
 PR adds public `instrument_resolve` and `instrument_quote`, documented in
