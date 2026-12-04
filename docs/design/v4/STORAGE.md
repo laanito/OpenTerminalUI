@@ -5,6 +5,10 @@ Implementation slice after merged #370. The storage service and migration exist;
 enabled**. No application MCP/Authlib dependency is added. The isolated compatibility
 probe remains separate from this production storage code.
 
+Current connection work is documented in [CONNECTION.md](CONNECTION.md): opt-in
+consent, revocation and the narrow `connection:read` tool. Earlier slice boundaries
+below describe their implementation stage, not the current complete status.
+
 ## Boundary and contracts
 
 `backend/services/oauth/store.py` owns short database transactions using an injected

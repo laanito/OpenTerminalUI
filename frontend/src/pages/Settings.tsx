@@ -7,6 +7,7 @@ import { TerminalInput } from "../components/terminal/TerminalInput";
 import { TerminalTabs } from "../components/terminal/TerminalTabs";
 import { conditionLabel } from "../components/Alerts/AlertBuilder";
 import { DataManager } from "../components/settings/DataManager";
+import { AgentConnections } from "../components/settings/AgentConnections";
 import { APIKeyManager } from "../components/settings/APIKeyManager";
 import { ErrorBoundary } from "../components/common/ErrorBoundary";
 import { useSettingsStore, type DisplayCurrency } from "../store/settingsStore";
@@ -87,7 +88,7 @@ export function SettingsPage() {
     } catch { setFeedback({ error: true, text: "Could not download the export. Retry manually when ready." }); }
     finally { setBusy(""); }
   }
-  const tabs = [{ id: "preferences", label: "Preferences" }, { id: "automation", label: "Automation" }, { id: "data", label: "Data" }, { id: "host", label: "Host setup" }].map(item => ({ ...item, disabled: keyBusy && tab !== item.id }));
+  const tabs = [{ id: "preferences", label: "Preferences" }, { id: "automation", label: "Automation" }, { id: "agents", label: "Agents" }, { id: "data", label: "Data" }, { id: "host", label: "Host setup" }].map(item => ({ ...item, disabled: keyBusy && tab !== item.id }));
 
   return <main aria-label="Settings console" className="min-w-0 space-y-3 p-3 [overflow-wrap:anywhere] [&_input]:min-w-0 [&_input]:!text-sm [&_select]:min-w-0 [&_select]:!text-sm md:p-4">
     <header><h1 className="text-lg font-semibold">Settings</h1><p className="text-sm text-terminal-muted">Browser preferences, automation access and data tools.</p></header>
@@ -140,6 +141,7 @@ export function SettingsPage() {
         <section aria-label="Data export" className={panelClass}><h2 className="text-sm font-semibold">Data export</h2><div className="grid min-w-0 gap-3 lg:grid-cols-2">{["watchlist", "positions", "trades", "screening_results", "backtest_trades"].map(kind => <article key={kind} aria-label={`${readable(kind)} exports`} className="min-w-0 space-y-2 rounded border border-terminal-border bg-terminal-bg p-3"><h3 className="text-sm font-semibold capitalize">{readable(kind)}</h3><div className="flex flex-wrap gap-2">{(["csv", "xlsx", "pdf"] as const).map(format => <TerminalButton key={format} disabled={Boolean(busy)} loading={busy === `export:${kind}:${format}`} onClick={() => void exportData(kind, format)}>{format.toUpperCase()}</TerminalButton>)}</div></article>)}</div></section>
         <ErrorBoundary><DataManager /></ErrorBoundary>
       </div>
+      {tab === "agents" && <ErrorBoundary><AgentConnections /></ErrorBoundary>}
       <section hidden={tab !== "host"} aria-label="Host-managed providers" className={panelClass}><h2 className="text-sm font-semibold">Market data configuration</h2><p className="text-sm text-terminal-muted">Provider credentials are server-side environment settings, not account preferences. Ask the host operator to update the deployment and restart it; never paste provider secrets into browser storage.</p><div className="grid min-w-0 gap-3 lg:grid-cols-2">{[["FRED_API_KEY", "Live macro indicators and yield-curve series"], ["FMP_API_KEY", "Commodity data and broader US fundamentals"], ["FINNHUB_API_KEY", "Live US WebSocket ticks"], ["KITE_*", "India NSE/BSE F&O and market depth"], ["OPENTERMINALUI_NSE_PUBLIC_ENABLED", "Optional direct nseindia.com compatibility access (off by default)"]].map(([key, purpose]) => <article key={key} className="min-w-0 space-y-2 rounded border border-terminal-border bg-terminal-bg p-3"><code className="block break-all text-sm">{key}</code><p className="text-sm text-terminal-muted">{purpose}</p></article>)}</div><p className="text-sm text-terminal-muted">Automation API keys authenticate external clients such as note-ingestion tools. They do not unlock market-data providers.</p></section>
     </div>
   </main>;

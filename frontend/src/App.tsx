@@ -14,6 +14,7 @@ const FnoLayout = lazyWithRetry(() => import("./fno/FnoLayout").then((m) => ({ d
 const AccountLayout = lazyWithRetry(() => import("./pages/AccountLayout").then((m) => ({ default: m.AccountLayout })));
 
 const HomePage = lazyWithRetry(() => import("./pages/HomePage").then((m) => ({ default: m.HomePage })));
+const OAuthConsentPage = lazyWithRetry(() => import("./pages/OAuthConsentPage").then(m => ({ default: m.OAuthConsentPage })));
 const LoginPage = lazyWithRetry(() => import("./pages/LoginPage").then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazyWithRetry(() => import("./pages/Auth/RegisterPage").then((m) => ({ default: m.RegisterPage })));
 const ForgotAccessPage = lazyWithRetry(() => import("./pages/Auth/ForgotAccessPage").then((m) => ({ default: m.ForgotAccessPage })));
@@ -117,6 +118,7 @@ function App() {
           <Suspense fallback={RouteLoadingFallback}>
             <Routes>
           <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
+          <Route path="/oauth/consent" element={<ProtectedRoute><OAuthConsentPage /></ProtectedRoute>} />
           <Route path="/home" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />

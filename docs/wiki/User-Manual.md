@@ -175,7 +175,10 @@ bookmarks do not imply new broker authority or supported production workflows.
 ## Configure access and recover from failures
 
 **Settings** groups browser preferences, automation access, data tools and host
-configuration guidance. Terminal API keys are separate from model/provider keys;
+configuration guidance. The v4 **Agents** tab lists and revokes owned OAuth
+connections when explicitly enabled by the host; see [connection setup](../design/v4/CONNECTION.md).
+The initial connection check grants no private research or financial authority.
+Terminal API keys are separate from model/provider keys;
 see [API reference](../API_REFERENCE.md) for actual route/scope support. API browsing
 is available at the backend's `/docs`. Account password changes require the current
 password; operator recovery is described in [Password Management](Password-Management.md).

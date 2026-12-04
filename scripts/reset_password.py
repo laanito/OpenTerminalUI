@@ -54,7 +54,7 @@ def main() -> int:
     except (EOFError, KeyboardInterrupt):
         print("\nRecovery cancelled.", file=sys.stderr)
         return 1
-    print("Password reset and stored refresh tokens revoked. Access tokens retain their normal expiry (up to 15 minutes).")
+    print("Password reset; stored refresh tokens and agent grants revoked. Access tokens retain their normal expiry (up to 15 minutes).")
     return 0
 
 

@@ -63,6 +63,7 @@
     "news": "supported",
     "notes": "supported",
     "notifications": "supported",
+    "oauth": "configuration-gated",
     "oms": "hidden",
     "ops": "hidden",
     "options": "configuration-gated",

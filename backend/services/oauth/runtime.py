@@ -1,0 +1,99 @@
+"""Opt-in connection runtime. No enabled-by-default MCP or static-key fallback."""
+import os
+from typing import Literal
+from pydantic import BaseModel
+from urllib.parse import urlsplit
+from dataclasses import dataclass
+
+from backend.services.oauth.settings import OAuthSettings
+from backend.services.oauth.consent import ConsentStore
+from backend.services.oauth.protocol import OAuthProtocol
+
+
+class ConnectionCheck(BaseModel):
+    connected: Literal[True] = True
+    client_id: str
+    grant_id: str
+    capabilities: list[Literal["connection_status"]]
+    private_research: Literal[False] = False
+    financial_writes: Literal[False] = False
+
+
+@dataclass
+class OAuthRuntime:
+    store: ConsentStore
+    protocol: OAuthProtocol
+    mcp: object
+    http_app: object
+
+
+def configured_settings():
+    from backend.config.env import load_local_env
+    load_local_env()
+    enabled = os.getenv("OPENTERMINALUI_MCP_ENABLED", "0")
+    if enabled not in {"0", "1"}:
+        raise ValueError("OPENTERMINALUI_MCP_ENABLED must be 0 or 1")
+    if enabled == "0":
+        return None
+    loopback = os.getenv("OPENTERMINALUI_MCP_LOOPBACK_HTTP", "0")
+    if loopback not in {"0", "1"}:
+        raise ValueError("OPENTERMINALUI_MCP_LOOPBACK_HTTP must be 0 or 1")
+    settings = OAuthSettings(issuer=os.getenv("OPENTERMINALUI_MCP_ISSUER", ""),
+        resource=os.getenv("OPENTERMINALUI_MCP_RESOURCE", ""), allow_loopback_http=loopback == "1")
+    # First integrated deployment uses the app's same origin and fixed paths.
+    if settings.resource != settings.issuer + "/mcp" or urlsplit(settings.issuer).path:
+        raise ValueError("Integrated OAuth requires an origin-only issuer and resource <issuer>/mcp")
+    return settings
+
+
+def build_runtime(sessions, settings):
+    from mcp.server import MCPServer
+    from mcp.server.auth.provider import AccessToken
+    from mcp.server.auth.settings import AuthSettings
+    from mcp.server.auth.middleware.auth_context import get_access_token
+    from mcp.server.transport_security import TransportSecuritySettings
+    from starlette.concurrency import run_in_threadpool
+
+    store = ConsentStore(sessions, settings)
+
+    class Verifier:
+        async def verify_token(self, token):
+            principal = await run_in_threadpool(store.verify_access, token, resource=settings.resource,
+                required_scopes=frozenset({"connection:read"}))
+            if principal is None:
+                return None
+            return AccessToken(token=token, client_id=principal.client_id, subject=principal.owner_id,
+                scopes=sorted(principal.scopes), expires_at=principal.expires_at, resource=settings.resource,
+                claims={"iss": settings.issuer, "grant_id": principal.grant_id})
+
+    mcp = MCPServer("OpenTerminalUI", token_verifier=Verifier(), auth=AuthSettings(
+        issuer_url=settings.issuer, resource_server_url=settings.resource,
+        required_scopes=["connection:read"], validate_token_resource=True))
+
+    @mcp.tool()
+    async def connection_status() -> ConnectionCheck:
+        """Check this agent connection. Reads no private research or financial records."""
+        token = get_access_token()
+        # Revalidate inside the tool, independently of transport/session caches.
+        principal = await run_in_threadpool(store.verify_access, token.token if token else "",
+            resource=settings.resource, required_scopes=frozenset({"connection:read"}))
+        if principal is None:
+            raise ValueError("Connection is no longer authorized")
+        return ConnectionCheck(client_id=principal.client_id, grant_id=principal.grant_id, capabilities=["connection_status"])
+
+    http_app = mcp.streamable_http_app(json_response=True, stateless_http=True, max_request_body_size=16384,
+        transport_security=TransportSecuritySettings(allowed_hosts=[urlsplit(settings.issuer).netloc], allowed_origins=[settings.issuer]))
+    return OAuthRuntime(store, OAuthProtocol(store), mcp, http_app)
+
+
+from contextlib import asynccontextmanager
+
+
+@asynccontextmanager
+async def oauth_lifespan(app):
+    value = getattr(app.state, "oauth_runtime", None)
+    if value is None:
+        yield
+    else:
+        async with value.mcp.session_manager.run():
+            yield

@@ -85,7 +85,9 @@ export function LoginPage() {
       if (!mounted.current) return;
       const redirectParam = new URLSearchParams(location.search).get("redirect");
       const fallback = (location.state as { from?: string } | undefined)?.from || "/home";
-      navigate(redirectParam || fallback, { replace: true });
+      const target = redirectParam || fallback;
+      const safe = target.startsWith("/") && !target.startsWith("//") && !target.includes("\\");
+      navigate(safe ? target : "/home", { replace: true });
     } catch {
       if (!mounted.current) return;
       setError("AUTHENTICATION FAILED");

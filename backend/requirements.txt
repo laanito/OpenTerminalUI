@@ -54,3 +54,8 @@ scikit-learn
 # analyzer, so no extra corpora download is required. The heavier FinBERT tier is
 # optional (see requirements-ml.txt).
 textblob
+
+# v4 opt-in OAuth/MCP connection foundation (HTTP clients are distinct types).
+mcp==2.3.0
+Authlib==1.9.11
+httpx2==2.17.1

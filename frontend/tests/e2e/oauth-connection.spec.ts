@@ -1,0 +1,52 @@
+import { expect, test } from "@playwright/test";
+// Synthetic callback/API routes must not be bypassed by a worker-owned fetch.
+test.use({ serviceWorkers: "block" });
+const id = "11111111-1111-4111-8111-111111111111";
+const title = "Daily agent for worldwide market research and long-term investment context";
+for (const width of [1440, 390]) {
+  test(`@smoke OAuth consent, bounded connection cards and revocation at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 1000 });
+    const writes: any[] = []; let revoked = false, failed = false;
+    await page.routeWebSocket("**/*", socket => socket.close());
+    await page.route("**/api/**", async route => {
+      const path = new URL(route.request().url()).pathname, method = route.request().method();
+      if (path === `/api/oauth/consent/${id}`) {
+        if (method === "GET") return route.fulfill({ json: { client_name: title, redirect_uri: "http://127.0.0.1:49199/callback", scopes: ["connection:read"], expires_at: 1999999999, csrf_token: "review-csrf" } });
+        writes.push(route.request().postDataJSON());
+        return route.fulfill({ json: { redirect_url: `${new URL(page.url()).origin}/oauth-test-callback?code=fixture-code` } });
+      }
+      if (path === "/api/oauth/status") return route.fulfill({ json: { enabled: true } });
+      if (path === "/api/oauth/connections") return failed ? route.fulfill({ status: 503, json: { detail: "PRIVATE_TRACE_MUST_NOT_RENDER" } }) : route.fulfill({ json: [{ id, client_id: "preregistered-hermes-agent", name: title, scopes: ["connection:read"], created_at: 1900000000, expires_at: 1999999999, revoked_at: revoked ? 1900000001 : null }] });
+      if (path === `/api/oauth/connections/${id}` && method === "DELETE") { revoked = true; return route.fulfill({ status: 204 }); }
+      return route.fulfill({ json: { items: [], results: [], quotes: [] } });
+    });
+    await page.route(/\/oauth-test-callback(?:\?|$)/, route => route.fulfill({ contentType: "text/html", body: "<h1>Agent callback received</h1>" }));
+    await page.goto(`/oauth/consent?request=${id}`);
+    const approval = page.getByRole("region", { name: "Agent connection approval" });
+    await expect(approval.getByRole("heading", { name: title })).toBeVisible();
+    await expect(approval).toContainText("cannot read private notes");
+    await approval.getByText("Connection details", { exact: true }).click();
+    await expect(approval.getByText("http://127.0.0.1:49199/callback", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    await page.screenshot({ path: info.outputPath("oauth-consent.png"), fullPage: true });
+    await approval.getByRole("textbox", { name: "Connection name" }).fill("Hermes daily research");
+    await approval.getByRole("button", { name: "Approve connection", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Agent callback received" })).toBeVisible();
+    expect(writes).toEqual([{ name: "Hermes daily research", decision: "approve", csrf_token: "review-csrf" }]);
+    await page.goto("/equity/settings"); await page.getByRole("tab", { name: "Agents", exact: true }).click();
+    const manager = page.getByRole("region", { name: "Agent connections", exact: true });
+    await expect(manager.getByRole("heading", { name: title })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    await manager.getByRole("button", { name: `Revoke ${title}`, exact: true }).click();
+    await expect(manager.getByRole("status")).toHaveText("Connection revoked.");
+    await expect(manager.getByRole("button", { name: `Revoke ${title}`, exact: true })).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("oauth-connections.png"), fullPage: true });
+    failed = true; await manager.getByRole("button", { name: "Refresh connections", exact: true }).click();
+    await expect(manager.getByRole("alert")).toContainText("Connections unavailable");
+    await expect(manager.getByRole("heading", { name: title })).toHaveCount(0);
+    await expect(page.getByText("PRIVATE_TRACE_MUST_NOT_RENDER")).toHaveCount(0);
+    await page.goto("/oauth/consent");
+    await expect(page.getByRole("alert")).toContainText("missing or invalid");
+    await expect(page.getByRole("button", { name: "Approve connection", exact: true })).toHaveCount(0);
+  });
+}

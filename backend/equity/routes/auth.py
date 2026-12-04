@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from backend.api.deps import get_db
 from backend.auth.deps import get_current_user
-from backend.auth.jwt import create_access_token, create_refresh_token, decode_token, refresh_expiry_utc
+from backend.auth.jwt import browser_credential_version, create_access_token, create_refresh_token, decode_token, refresh_expiry_utc
 from backend.models.user import RefreshToken, User, UserRole
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -80,7 +80,8 @@ def _validate_password(password: str) -> None:
 
 def _build_token_pair(db: Session, user: User) -> TokenPairResponse:
     jti = secrets.token_hex(16)
-    access = create_access_token(subject=user.id, email=user.email, role=user.role.value)
+    access = create_access_token(subject=user.id, email=user.email, role=user.role.value,
+        credential_version=browser_credential_version(user.id, user.hashed_password))
     refresh = create_refresh_token(subject=user.id, email=user.email, role=user.role.value, jti=jti)
 
     db.add(
@@ -224,4 +225,13 @@ def replace_password(db: Session, user: User, new_password: str) -> None:
         {RefreshToken.revoked_at: datetime.now(timezone.utc).replace(tzinfo=None)},
         synchronize_session=False,
     )
+    from backend.models.oauth import OAuthGrant, OAuthConsentRequest, OAuthAuditEvent
+    from uuid import uuid4
+    epoch = int(datetime.now(timezone.utc).timestamp())
+    grants = db.query(OAuthGrant.id).filter(OAuthGrant.user_id == user.id, OAuthGrant.revoked_at.is_(None)).all()
+    db.query(OAuthGrant).filter(OAuthGrant.user_id == user.id, OAuthGrant.revoked_at.is_(None)).update(
+        {OAuthGrant.revoked_at: epoch, OAuthGrant.revision: OAuthGrant.revision + 1}, synchronize_session=False)
+    db.query(OAuthConsentRequest).filter(OAuthConsentRequest.owner_id == user.id, OAuthConsentRequest.consumed_at.is_(None)).update(
+        {OAuthConsentRequest.consumed_at: epoch}, synchronize_session=False)
+    db.add_all([OAuthAuditEvent(id=str(uuid4()), grant_id=grant_id, event="owner_credentials_changed", occurred_at=epoch) for grant_id, in grants])
     db.commit()

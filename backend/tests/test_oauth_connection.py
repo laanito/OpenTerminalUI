@@ -1,0 +1,306 @@
+"""Consent isolation, atomicity and real OAuth transport integration."""
+from contextlib import contextmanager
+from urllib.parse import parse_qs, urlparse
+import importlib.util
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from sqlalchemy import select, func
+from starlette.routing import Route
+import pytest
+
+from backend.tests.test_oauth_store import data, SETTINGS, RESOURCE, REDIRECT, VERIFIER
+from backend.api.routes.oauth import router
+from backend.auth.jwt import create_access_token, browser_credential_version
+from backend.models.oauth import OAuthCode, OAuthConsentRequest, OAuthGrant
+from backend.services.oauth.boundary import OAuthBoundary
+from backend.services.oauth.consent import ConsentStore
+from backend.services.oauth.runtime import build_runtime, configured_settings, oauth_lifespan
+from backend.services.oauth.store import OAuthError, challenge_for
+
+
+@pytest.fixture
+def consent(data):
+    return ConsentStore(data.sessions, SETTINGS, clock=lambda: data.clock[0])
+
+
+def pending(data, consent, **changes):
+    return consent.begin_authorization(**dict(client_id=data.client, redirect_uri=REDIRECT,
+        resource=RESOURCE, scope="research:read", state="opaque-state", challenge=challenge_for(VERIFIER), browser="browser-one") | changes)
+
+
+def test_consent_browser_owner_csrf_binding_and_atomic_replay(data, consent):
+    request_id = pending(data, consent)
+    with pytest.raises(OAuthError):
+        consent.review(request_id=request_id, owner_id=data.owner, browser="browser-two")
+    view = consent.review(request_id=request_id, owner_id=data.owner, browser="browser-one")
+    assert view.csrf_token == consent.review(request_id=request_id, owner_id=data.owner, browser="browser-one").csrf_token
+    with pytest.raises(OAuthError):
+        consent.review(request_id=request_id, owner_id=data.other, browser="browser-one")
+    kwargs = dict(request_id=request_id, owner_id=data.owner, browser="browser-one", csrf_token=view.csrf_token, approve=True, name="Named agent", credential_version=browser_credential_version(data.owner, ""))
+    with pytest.raises(OAuthError):
+        consent.decide(**{**kwargs, "csrf_token": "wrong"})
+    redirect = consent.decide(**kwargs)
+    values = parse_qs(urlparse(redirect).query)
+    assert values["state"] == ["opaque-state"] and values["iss"] == [SETTINGS.issuer]
+    pair = consent.redeem_code(code=values["code"][0], client_id=data.client, resource=RESOURCE, redirect_uri=REDIRECT, verifier=VERIFIER)
+    assert consent.verify_access(pair.access_token, resource=RESOURCE).portfolio_ids == ()
+    with pytest.raises(OAuthError):
+        consent.decide(**kwargs)
+    assert len(consent.list_grants(owner_id=data.owner)) == 2  # fixture + exactly one approval
+
+
+def test_denial_expiry_and_approval_failure_do_not_leave_grants(data, consent, monkeypatch):
+    request_id = pending(data, consent)
+    view = consent.review(request_id=request_id, owner_id=data.owner, browser="browser-one")
+    args = dict(request_id=request_id, owner_id=data.owner, browser="browser-one", csrf_token=view.csrf_token, approve=True, name="Research", credential_version=browser_credential_version(data.owner, ""))
+    with monkeypatch.context() as patch:
+        patch.setattr(consent, "_issue_code", lambda *a, **k: (_ for _ in ()).throw(RuntimeError("injected")))
+        with pytest.raises(RuntimeError): consent.decide(**args)
+    assert len(consent.list_grants(owner_id=data.owner)) == 1
+    denied = consent.decide(**{**args, "approve": False})
+    assert parse_qs(urlparse(denied).query)["error"] == ["access_denied"]
+    assert len(consent.list_grants(owner_id=data.owner)) == 1
+    expired = pending(data, consent)
+    data.clock[0] += SETTINGS.code_ttl
+    with pytest.raises(OAuthError): consent.review(request_id=expired, owner_id=data.owner, browser="browser-one")
+
+
+def make_app(data, settings=SETTINGS):
+    app = FastAPI(lifespan=oauth_lifespan)
+    app.state.db_session_factory = data.sessions
+    app.state.oauth_runtime = build_runtime(data.sessions, settings) if settings else None
+    app.add_middleware(OAuthBoundary, settings=settings)
+    app.include_router(router)
+    if settings:
+        for path in ("/mcp", "/.well-known/oauth-protected-resource/mcp"):
+            app.router.routes.append(Route(path, app.state.oauth_runtime.http_app, methods=["GET", "POST", "DELETE", "OPTIONS"]))
+    return app
+
+
+def jwt(data, owner=None):
+    with data.sessions() as db:
+        from backend.models.user import User
+        user = db.get(User, owner or data.owner)
+        return create_access_token(user.id, "owner@example.test", "viewer", credential_version=browser_credential_version(user.id, user.hashed_password))
+
+
+def query(data, **changes):
+    return dict(response_type="code", client_id=data.client, redirect_uri=REDIRECT, resource=RESOURCE,
+                scope="connection:read", state="client-state", code_challenge=challenge_for(VERIFIER), code_challenge_method="S256") | changes
+
+
+@contextmanager
+def browser(data, enabled=True):
+    with TestClient(make_app(data, SETTINGS if enabled else None), base_url=SETTINGS.issuer) as client:
+        yield client
+
+
+def test_http_consent_token_rotation_revocation_and_security_headers(data):
+    with browser(data) as client:
+        response = client.get("/oauth/authorize", params=query(data), follow_redirects=False)
+        assert response.status_code == 303
+        assert "HttpOnly" in response.headers["set-cookie"] and "Secure" in response.headers["set-cookie"]
+        assert response.headers["referrer-policy"] == "no-referrer"
+        assert response.headers["x-frame-options"] == "DENY"
+        request_id = parse_qs(urlparse(response.headers["location"]).query)["request"][0]
+        headers = {"Authorization": "Bearer " + jwt(data), "Origin": SETTINGS.issuer}
+        reviewed = client.get(f"/api/oauth/consent/{request_id}", headers=headers)
+        assert reviewed.status_code == 200
+        decision = {"name": "Daily agent", "decision": "approve", "csrf_token": reviewed.json()["csrf_token"]}
+        assert client.post(f"/api/oauth/consent/{request_id}", headers={**headers, "Origin": "https://evil.example"}, json=decision).status_code == 403
+        response = client.post(f"/api/oauth/consent/{request_id}", headers=headers, json=decision)
+        assert response.status_code == 200, response.text
+        code = parse_qs(urlparse(response.json()["redirect_url"]).query)["code"][0]
+        payload = dict(grant_type="authorization_code", client_id=data.client, resource=RESOURCE, redirect_uri=REDIRECT, code=code, code_verifier=VERIFIER)
+        response = client.post("/oauth/token", data=payload)
+        assert response.status_code == 200, response.text
+        tokens = response.json()
+        assert "no-store" in response.headers["cache-control"]
+        rotated = client.post("/oauth/token", data={"grant_type": "refresh_token", "client_id": data.client, "resource": RESOURCE, "refresh_token": tokens["refresh_token"]})
+        assert rotated.status_code == 200
+        assert rotated.json()["refresh_token"] != tokens["refresh_token"]
+        rows = client.get("/api/oauth/connections?limit=1&offset=0", headers=headers).json()
+        assert len(rows) == 1
+        all_rows = client.get("/api/oauth/connections", headers=headers).json()
+        grant = next(row for row in all_rows if row["name"] == "Daily agent")
+        assert client.delete(f'/api/oauth/connections/{grant["id"]}', headers={**headers, "Authorization": "Bearer " + jwt(data, data.other)}).status_code == 204
+        assert client.app.state.oauth_runtime.store.verify_access(rotated.json()["access_token"], resource=RESOURCE) is not None
+        assert client.delete(f'/api/oauth/connections/{grant["id"]}', headers=headers).status_code == 204
+        assert client.get("/mcp", headers={"Authorization": "Bearer " + rotated.json()["access_token"]}).status_code == 401
+
+
+@pytest.mark.parametrize("changes", [{"redirect_uri": "https://evil.example/callback"}, {"resource": "https://wrong.example/mcp"}, {"client_id": "unknown"}, {"code_challenge_method": "plain"}])
+def test_bad_authorization_never_redirects_or_creates_request(data, changes):
+    with browser(data) as client:
+        response = client.get("/oauth/authorize", params=query(data, **changes), follow_redirects=False)
+        assert response.status_code == 400
+        assert "location" not in response.headers
+    with data.sessions() as db:
+        assert db.scalar(select(func.count()).select_from(OAuthConsentRequest)) == 0
+
+
+def test_http_rejects_spoofing_oversize_duplicates_and_dev_auth(data, monkeypatch):
+    monkeypatch.setenv("E2E_DEV_AUTH", "1")
+    monkeypatch.setenv("AUTH_MIDDLEWARE_ENABLED", "0")
+    with browser(data) as client:
+        assert client.get("/api/oauth/status").status_code == 401
+        assert client.get("/.well-known/oauth-authorization-server", headers={"Host": "evil.example"}).status_code == 403
+        assert client.post("/oauth/token", content="x" * 17000).status_code == 413
+        response = client.get("/oauth/authorize", params=list(query(data).items()) + [("resource", RESOURCE)], follow_redirects=False)
+        assert response.status_code == 400
+        assert client.get("/mcp", headers={"Authorization": "Bearer " + jwt(data)}).status_code == 401
+    with browser(data, enabled=False) as client:
+        assert client.get("/api/oauth/status", headers={"Authorization": "Bearer " + jwt(data)}).json() == {"enabled": False}
+        assert client.get("/.well-known/oauth-authorization-server").status_code == 503
+
+
+def test_runtime_is_default_off_and_requires_explicit_same_origin_urls(monkeypatch):
+    monkeypatch.delenv("OPENTERMINALUI_MCP_ENABLED", raising=False)
+    assert configured_settings() is None
+    monkeypatch.setenv("OPENTERMINALUI_MCP_ENABLED", "1")
+    monkeypatch.setenv("OPENTERMINALUI_MCP_ISSUER", SETTINGS.issuer)
+    monkeypatch.setenv("OPENTERMINALUI_MCP_RESOURCE", "https://elsewhere.example/mcp")
+    with pytest.raises(ValueError): configured_settings()
+
+
+@pytest.mark.asyncio
+async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(data):
+    import asyncio
+    import socket
+    import time
+    from dataclasses import replace
+    import httpx2
+    import uvicorn
+    from mcp import Client
+    from mcp.client.auth import OAuthClientProvider
+    from mcp.client.streamable_http import streamable_http_client
+    from mcp.shared.auth import OAuthClientMetadata, OAuthClientInformationFull, AuthorizationCodeResult
+
+    sock = socket.socket(); sock.bind(("127.0.0.1", 0))
+    base = f"http://127.0.0.1:{sock.getsockname()[1]}"
+    settings = replace(SETTINGS, issuer=base, resource=base + "/mcp", allow_loopback_http=True)
+    app = make_app(data, settings)
+    server = uvicorn.Server(uvicorn.Config(app, log_level="critical", access_log=False))
+    task = asyncio.create_task(server.serve(sockets=[sock]))
+    class Storage:
+        tokens = None
+        client = OAuthClientInformationFull(client_id=data.client, redirect_uris=[REDIRECT], scope="connection:read", token_endpoint_auth_method="none")
+        async def get_tokens(self): return self.tokens
+        async def set_tokens(self, value): self.tokens = value
+        async def get_client_info(self): return self.client
+        async def set_client_info(self, value): self.client = value
+    storage, callback = Storage(), None
+    try:
+        async with asyncio.timeout(10):
+            while not server.started:
+                if task.done(): await task
+                await asyncio.sleep(.01)
+        async with httpx2.AsyncClient(trust_env=False, timeout=10) as person:
+            async def redirect_handler(url):
+                nonlocal callback
+                # Real browser-control-plane calls; never issue a grant directly.
+                response = await person.get(url)
+                assert response.status_code == 303
+                request_id = parse_qs(urlparse(response.headers["location"]).query)["request"][0]
+                headers = {"Authorization": "Bearer " + jwt(data), "Origin": base}
+                view = await person.get(f"{base}/api/oauth/consent/{request_id}", headers=headers)
+                assert view.status_code == 200
+                result = await person.post(f"{base}/api/oauth/consent/{request_id}", headers=headers,
+                    json={"decision": "approve", "name": "SDK client", "csrf_token": view.json()["csrf_token"]})
+                assert result.status_code == 200, result.text
+                values = parse_qs(urlparse(result.json()["redirect_url"]).query)
+                callback = AuthorizationCodeResult(code=values["code"][0], state=values["state"][0], iss=values["iss"][0])
+            async def callback_handler(): return callback
+            provider = OAuthClientProvider(server_url=settings.resource, storage=storage,
+                client_metadata=OAuthClientMetadata(redirect_uris=[REDIRECT], scope="connection:read", token_endpoint_auth_method="none"),
+                redirect_handler=redirect_handler, callback_handler=callback_handler)
+            async with httpx2.AsyncClient(auth=provider, trust_env=False, timeout=10) as http:
+                async with Client(streamable_http_client(settings.resource, http_client=http), cache=None, read_timeout_seconds=10) as client:
+                    assert [t.name for t in (await client.list_tools()).tools] == ["connection_status"]
+                    result = await client.call_tool("connection_status", {})
+                    assert result.structured_content["connected"] is True
+                    assert result.structured_content["financial_writes"] is False
+                    first = storage.tokens.refresh_token
+                    provider.context.token_expiry_time = time.time() - 1
+                    result = await client.call_tool("connection_status", {})
+                    assert not result.is_error and storage.tokens.refresh_token != first
+                    grant_id = result.structured_content["grant_id"]
+                response = await person.delete(f"{base}/api/oauth/connections/{grant_id}", headers={"Authorization": "Bearer " + jwt(data), "Origin": base})
+                assert response.status_code == 204
+                assert app.state.oauth_runtime.store.verify_access(storage.tokens.access_token, resource=settings.resource) is None
+    finally:
+        server.should_exit = True
+        try: await asyncio.wait_for(task, 10)
+        finally: sock.close()
+
+
+def test_consent_migration_is_additive_and_supports_create_all():
+    import sqlalchemy as sa
+    from alembic.operations import Operations
+    from alembic.migration import MigrationContext
+    path = Path(__file__).resolve().parents[1] / "alembic/versions/0026_oauth_consent.py"
+    spec = importlib.util.spec_from_file_location("oauth_consent_migration", path)
+    module = importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
+    engine = sa.create_engine("sqlite://")
+    with engine.begin() as db:
+        db.exec_driver_sql("CREATE TABLE users (id VARCHAR(36) PRIMARY KEY)")
+        db.exec_driver_sql("CREATE TABLE oauth_clients (id VARCHAR(128) PRIMARY KEY)")
+        db.exec_driver_sql("INSERT INTO oauth_clients VALUES ('existing-client')")
+        module.op = Operations(MigrationContext.configure(db))
+        module.upgrade(); module.upgrade(); module.downgrade()
+        assert db.exec_driver_sql("SELECT id FROM oauth_clients").scalar_one() == "existing-client"
+        assert sa.inspect(db).has_table("oauth_consent_requests")
+    engine.dispose()
+    assert len(module.revision) <= 32
+
+
+def test_password_change_revokes_owned_agent_grants_and_pending_consent(data, consent):
+    from backend.equity.routes.auth import replace_password
+    from backend.models.user import User
+    request_id = pending(data, consent)
+    consent.review(request_id=request_id, owner_id=data.owner, browser="browser-one")
+    with data.sessions() as db:
+        replace_password(db, db.get(User, data.owner), "new-password-123")
+    assert consent.list_grants(owner_id=data.owner)[0].revoked_at is not None
+    with pytest.raises(OAuthError): consent.review(request_id=request_id, owner_id=data.owner, browser="browser-one")
+
+
+def test_old_browser_cannot_regrant_after_password_change(data, consent):
+    from backend.equity.routes.auth import replace_password
+    from backend.models.user import User
+    old_token = jwt(data)
+    old_version = browser_credential_version(data.owner, "")
+    with data.sessions() as db:
+        replace_password(db, db.get(User, data.owner), "different-password-123")
+    with browser(data) as client:
+        assert client.get("/api/oauth/status", headers={"Authorization": "Bearer " + old_token}).status_code == 401
+        assert client.get("/api/oauth/status", headers={"Authorization": "Bearer " + jwt(data)}).status_code == 200
+    # A reset racing after dependency authentication is also checked within the
+    # transaction that would create a grant, under the same owner-row lock.
+    request_id = pending(data, consent)
+    view = consent.review(request_id=request_id, owner_id=data.owner, browser="browser-one")
+    with pytest.raises(OAuthError):
+        consent.decide(request_id=request_id, owner_id=data.owner, browser="browser-one", csrf_token=view.csrf_token,
+            approve=True, name="Must not exist", credential_version=old_version)
+    assert all(g.name != "Must not exist" for g in consent.list_grants(owner_id=data.owner))
+
+
+def test_concurrent_consent_only_creates_one_grant(data, consent):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    request_id = pending(data, consent)
+    view = consent.review(request_id=request_id, owner_id=data.owner, browser="browser-one")
+    barrier = Barrier(2)
+    def approve():
+        barrier.wait(timeout=10)
+        try:
+            return consent.decide(request_id=request_id, owner_id=data.owner, browser="browser-one", csrf_token=view.csrf_token,
+                approve=True, name="Concurrent", credential_version=browser_credential_version(data.owner, ""))
+        except OAuthError:
+            return None
+    with ThreadPoolExecutor(max_workers=2) as workers:
+        results = list(workers.map(lambda _: approve(), range(2)))
+    assert len([r for r in results if r]) == 1
+    assert len([g for g in consent.list_grants(owner_id=data.owner) if g.name == "Concurrent"]) == 1

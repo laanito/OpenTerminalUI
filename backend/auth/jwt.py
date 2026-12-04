@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import secrets
+import hashlib
+import hmac
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -21,7 +23,7 @@ def _now_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def create_access_token(subject: str, email: str, role: str, ttl_minutes: int = ACCESS_TOKEN_TTL_MINUTES) -> str:
+def create_access_token(subject: str, email: str, role: str, ttl_minutes: int = ACCESS_TOKEN_TTL_MINUTES, credential_version: str | None = None) -> str:
     now = _now_utc()
     payload: dict[str, Any] = {
         "sub": subject,
@@ -31,7 +33,14 @@ def create_access_token(subject: str, email: str, role: str, ttl_minutes: int = 
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=ttl_minutes)).timestamp()),
     }
+    if credential_version is not None:
+        payload["credential_version"] = credential_version
     return jwt.encode(payload, _secret(), algorithm=ALGORITHM)
+
+
+def browser_credential_version(user_id: str, password_hash: str) -> str:
+    """OAuth consent freshness without exposing password hashes or changing legacy auth."""
+    return hmac.new(_secret().encode(), f"oauth-browser:{user_id}:{password_hash}".encode(), hashlib.sha256).hexdigest()
 
 
 def create_refresh_token(subject: str, email: str, role: str, jti: str | None = None, ttl_days: int = REFRESH_TOKEN_TTL_DAYS) -> str:

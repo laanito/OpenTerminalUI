@@ -11,6 +11,10 @@ unchanged and lists the remaining production consent/storage/client gate.
 The [persistent storage slice](STORAGE.md) implements lifecycle services and an
 additive migration; HTTP/consent/client acceptance is still pending.
 
+Current connection work is documented in [CONNECTION.md](CONNECTION.md): opt-in
+consent, revocation and the narrow `connection:read` tool. Earlier slice boundaries
+below describe their implementation stage, not the current complete status.
+
 ## Connection experience
 
 An external client connects to the installation's remote Streamable HTTP MCP
