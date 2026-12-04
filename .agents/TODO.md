@@ -2679,6 +2679,15 @@ ordered v1.7 milestone above.
             every live provider or retained method has host acceptance; v5 keeps
             those documented gaps. Finish documentation/blog close-out before v4.
 - [ ] **v4 — External LLM interface through OTUI MCP.**
+      After merged #370, `docs/design/v4/STORAGE.md` records persistent lifecycle
+      services and additive migration 0025. Code/refresh/revoke serialize on the
+      grant row; reuse revocation commits even when returning an error. Only
+      research:read is accepted; no routes, browser consent, startup enablement
+      or runtime MCP/Authlib dependency yet. SQLite lifecycle/migration tests and
+      fresh full temporary Alembic upgrade pass; guarded PostgreSQL CI includes
+      the same lifecycle suite (result pending). Next: persisted pending consent,
+      actual consent/connection review/revocation, adapters and protected reads;
+      define cleanup/password/client-disable policies and run Hermes acceptance.
       After merged #369, `docs/design/v4/COMPATIBILITY.md` records an isolated
       executable SDK/Authlib probe: 20 Python 3.11 loopback-HTTP cases locally
       passing, current/legacy SDK clients, PKCE/resource/scope/code/refresh checks.
