@@ -20,6 +20,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt
 
 COPY backend/ ./backend/
 COPY scripts/reset_password.py ./scripts/reset_password.py
+COPY scripts/register_oauth_client.py ./scripts/register_oauth_client.py
 COPY scripts/assign_legacy_mutual_funds.py ./scripts/assign_legacy_mutual_funds.py
 COPY models/ ./models/
 COPY nlp/ ./nlp/

@@ -44,7 +44,7 @@ export function PasswordChangeForm() {
         <label className="block space-y-1"><span>Current password</span><input type="password" className={AUTH_INPUT_CLASS} value={currentPassword} onChange={event => setCurrentPassword(event.target.value)} autoComplete="current-password" disabled={pending} /></label>
         <label className="block space-y-1"><span>New password</span><input type="password" className={AUTH_INPUT_CLASS} value={newPassword} onChange={event => setNewPassword(event.target.value)} autoComplete="new-password" disabled={pending} /></label>
         <label className="block space-y-1"><span>Confirm new password</span><input type="password" className={AUTH_INPUT_CLASS} value={confirmation} onChange={event => setConfirmation(event.target.value)} autoComplete="new-password" disabled={pending} /></label>
-        <p className="text-xs leading-5 text-terminal-muted">At least 8 characters, at most 72 UTF-8 bytes. Success signs this browser out and revokes stored refresh tokens. Existing access tokens expire within their normal 15-minute lifetime.</p>
+        <p className="text-xs leading-5 text-terminal-muted">At least 8 characters, at most 72 UTF-8 bytes. Success signs this browser out and revokes stored refresh tokens and agent connections. Existing access tokens expire within their normal 15-minute lifetime.</p>
         {error && <p role="alert" className="text-sm text-terminal-neg">{error}</p>}
         <button type="submit" className={AUTH_BUTTON_CLASS} disabled={pending}>{pending ? "Changing password…" : "Change password and sign out"}</button>
       </form>

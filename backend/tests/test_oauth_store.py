@@ -11,8 +11,8 @@ import pytest
 from sqlalchemy import create_engine, delete, event, select, update
 from sqlalchemy.orm import sessionmaker
 
-from backend.models import User, PortfolioORM
-from backend.models.oauth import OAuthAccessToken, OAuthAuditEvent, OAuthClient, OAuthCode, OAuthGrant, OAuthRefreshToken, OAuthTokenFamily
+from backend.models import User, RefreshToken, PortfolioORM
+from backend.models.oauth import OAuthConsentRequest, OAuthAccessToken, OAuthAuditEvent, OAuthClient, OAuthCode, OAuthGrant, OAuthRefreshToken, OAuthTokenFamily
 from backend.services.oauth.settings import OAuthSettings
 from backend.services.oauth.store import OAuthError, OAuthStore, challenge_for, digest
 from backend.shared.db import Base
@@ -22,8 +22,8 @@ RESOURCE = "https://terminal.example/mcp"
 REDIRECT = "http://127.0.0.1:49199/callback"
 VERIFIER = "a" * 64
 SETTINGS = OAuthSettings(issuer="https://terminal.example", resource=RESOURCE)
-TABLES = [User.__table__, PortfolioORM.__table__] + [model.__table__ for model in (
-    OAuthClient, OAuthGrant, OAuthCode, OAuthTokenFamily, OAuthAccessToken, OAuthRefreshToken, OAuthAuditEvent)]
+TABLES = [User.__table__, RefreshToken.__table__, PortfolioORM.__table__] + [model.__table__ for model in (
+    OAuthConsentRequest, OAuthClient, OAuthGrant, OAuthCode, OAuthTokenFamily, OAuthAccessToken, OAuthRefreshToken, OAuthAuditEvent)]
 
 
 @pytest.fixture
@@ -47,7 +47,7 @@ def data(tmp_path):
         db.flush()
         db.add_all([PortfolioORM(id=portfolio, user_id=owner, name="Owned"), PortfolioORM(id=foreign, user_id=other, name="Other")])
     store = OAuthStore(sessions, SETTINGS, clock=lambda: clock[0])
-    store.register_client(client_id=client, name="Disposable client", redirect_uris=[REDIRECT], scopes=["research:read"])
+    store.register_client(client_id=client, name="Disposable client", redirect_uris=[REDIRECT], scopes=["research:read", "connection:read"])
     grant = store.create_grant(owner_id=owner, client_id=client, name="Research", scopes=["research:read"], portfolio_ids=[portfolio])
     yield SimpleNamespace(store=store, sessions=sessions, owner=owner, other=other, client=client, grant=grant,
                           portfolio=portfolio, foreign=foreign, clock=clock, engine=engine)
@@ -84,7 +84,7 @@ def test_persistent_round_trip_secret_storage_and_safe_repr(data):
     assert pair.access_token not in repr(pair) and pair.refresh_token not in repr(pair)
     with data.sessions() as db:
         serialized = json.dumps({model.__tablename__: [dict(row) for row in db.execute(select(model.__table__)).mappings()] for model in (
-            OAuthClient, OAuthGrant, OAuthCode, OAuthTokenFamily, OAuthAccessToken, OAuthRefreshToken, OAuthAuditEvent)})
+            OAuthConsentRequest, OAuthClient, OAuthGrant, OAuthCode, OAuthTokenFamily, OAuthAccessToken, OAuthRefreshToken, OAuthAuditEvent)})
     assert all(secret not in serialized for secret in (code, VERIFIER, pair.access_token, pair.refresh_token))
     assert "code_redeemed" in serialized
     refreshed = refresh(data, pair)

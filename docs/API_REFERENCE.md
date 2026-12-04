@@ -13,8 +13,8 @@ requirements are documented in [`wiki/Limitations.md`](wiki/Limitations.md).
 
 ## Contract summary
 
-- **497 operations** across **442 paths** and **87 families**.
-- Authentication: **452 bearer**, **5 read API-key**, **1 write API-key**, **39 unauthenticated** operations.
+- **502 operations** across **446 paths** and **88 families**.
+- Authentication: **457 bearer**, **5 read API-key**, **1 write API-key**, **39 unauthenticated** operations.
 - API keys are created and revoked by an authenticated user under `/api/settings/api-keys`.
 - `read_write` is required for `PUT /api/v1/notes/external`; market-data automation endpoints require `read` or `read_write`.
 
@@ -23,7 +23,7 @@ requirements are documented in [`wiki/Limitations.md`](wiki/Limitations.md).
 | State | Families | Meaning |
 |---|---:|---|
 | `supported` | 53 | Stable v1 product contract; upstream data can still degrade honestly. |
-| `configuration-gated` | 11 | Useful only in a supported market or with documented provider configuration. |
+| `configuration-gated` | 12 | Useful only in a supported market or with documented provider configuration. |
 | `experimental` | 12 | Retained for evaluation, outside the stable v1 promise. |
 | `hidden` | 11 | Compatibility API retained but not advertised in primary navigation. |
 | `remove` | 0 | Scheduled for removal after consumer and regression verification. |
@@ -86,6 +86,7 @@ requirements are documented in [`wiki/Limitations.md`](wiki/Limitations.md).
 | `news` | `supported` | 10 |
 | `notes` | `supported` | 4 |
 | `notifications` | `supported` | 6 |
+| `oauth` | `configuration-gated` | 5 |
 | `oms` | `hidden` | 3 |
 | `ops` | `hidden` | 4 |
 | `options` | `configuration-gated` | 4 |
@@ -795,6 +796,18 @@ State: **supported**
 | `GET` | `/api/notifications/unread-count` | Bearer token | Get Unread Count |
 | `DELETE` | `/api/notifications/{notification_id}` | Bearer token | Delete Notification |
 | `PUT` | `/api/notifications/{notification_id}/read` | Bearer token | Mark Notification As Read |
+
+### `oauth`
+
+State: **configuration-gated**
+
+| Method | Path | Authentication | Summary |
+|---|---|---|---|
+| `GET` | `/api/oauth/connections` | Bearer token | Connections |
+| `DELETE` | `/api/oauth/connections/{grant_id}` | Bearer token | Revoke |
+| `GET` | `/api/oauth/consent/{request_id}` | Bearer token | Review |
+| `POST` | `/api/oauth/consent/{request_id}` | Bearer token | Decide |
+| `GET` | `/api/oauth/status` | Bearer token | Status |
 
 ### `oms`
 

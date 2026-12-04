@@ -1,5 +1,29 @@
 # External-agent project context
 
+#371 is merged. Current slice (2026-12-04): opt-in OAuth/MCP connection foundation,
+documented in `docs/design/v4/CONNECTION.md`. Migration 0026 persists browser-bound,
+owner-bound single-use consent with stable reviewed CSRF; grant/code/audit creation
+is atomic. Authlib 1.9.11 + mcp 2.3.0/httpx2 2.17.1 runtime pins, real protocol
+discovery/token dispatch, typed `connection_status` tool with its own
+`connection:read` scope. No research/private/financial authority follows from it.
+Existing internal research:read grants do not satisfy that resource requirement.
+Default off; explicit same-origin root issuer + /mcp URL, HTTPS or narrow loopback
+development. Trusted host client-enrollment CLI is copied into Docker. No DCR or
+client secrets. Browser approval uses real JWTs regardless of dev bypass flags.
+Login/refresh access tokens gain a password-version binding for OAuth control
+plane only; password change/recovery revokes owned grants/pending requests and
+stale versions cannot approve fresh grants. Existing non-OAuth access expiry is
+unchanged. Settings → Agents reviews/revokes; login preserves pending query.
+Service worker bypasses OAuth/metadata/MCP/callbacks and cache version is bumped.
+Targeted backend checks and real loopback SDK flow pass; frontend regression/worker
+checks and desktop/mobile Chrome journeys pass. Fresh temp SQLite migration passes;
+PostgreSQL connection tests are wired into guarded CI, result pending. No production
+DB/deploy/client-config action. Actual Hermes login not run; source-informed setup
+is documented. Before broad exposed-service release: Hermes/TLS/proxy/other-client
+acceptance, admission policy, lifecycle/audit retention + scheduled cleanup and
+client-disable administration. Then protected research and full Journal/Portfolio
+work with separate explicit grants/mutation contracts. Earlier snapshots historical.
+
 #370 is merged. Current slice: persistent OAuth clients/grants/codes/token
 families/access+refresh digests/lifecycle audit, migration 0025_oauth_storage.
 See `docs/design/v4/STORAGE.md`. No OAuth/MCP routes, consent UI, startup settings

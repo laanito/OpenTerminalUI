@@ -43,3 +43,10 @@ tokens in one transaction. Existing stateless access JWTs retain their normal
 expiry, up to 15 minutes; this is not immediate revocation of all access. API keys
 are separate credentials and are unaffected. A concurrent password update is
 rejected instead of overwriting a newer password. No schema migration is needed.
+
+For the opt-in v4 OAuth connection surface, password changes and trusted-host
+recovery also revoke owned agent grants and invalidate pending approvals. OAuth
+browser approval checks a password-version binding on the signed access token,
+so a stale token cannot create a fresh grant after reset. Existing sessions can
+refresh or sign in again to get the binding. Other browser APIs retain their
+normal access-token expiry behavior. See [agent connections](../design/v4/CONNECTION.md).

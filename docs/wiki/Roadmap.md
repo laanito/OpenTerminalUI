@@ -172,7 +172,10 @@ the maintainer selected **OAuth from the outset** on 2026-12-03. The
 [OAuth foundation](../design/v4/OAUTH_FOUNDATION.md) defines the proposed first
 implementation gate and client/consent/revocation acceptance. The
 [persistent storage slice](../design/v4/STORAGE.md) adds isolated lifecycle
-services and an additive migration; external endpoints/consent are not enabled.
+services and an additive migration. The [connection slice](../design/v4/CONNECTION.md)
+adds opt-in consent, connection review/revocation and a separately scoped protected
+connection-check tool. Research and management tools remain to implement; this is
+not the v4 release gate.
 
 Build an OTUI MCP as the preferred external-agent interface, including agents such
 as Hermes. Select useful workflows and provide stable tool names, bounded inputs,

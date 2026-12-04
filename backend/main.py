@@ -15,6 +15,8 @@ from fastapi.responses import FileResponse
 from backend.api.deps import shutdown_unified_fetcher
 from backend.alerts import get_alert_evaluator_service
 from backend.auth.middleware import AuthMiddleware
+from backend.services.oauth.runtime import configured_settings, build_runtime, oauth_lifespan
+from backend.services.oauth.boundary import OAuthBoundary
 from backend.adapters.registry import get_adapter_registry
 from backend.bg_services.instruments_loader import get_instruments_loader
 from backend.bg_services.news_ingestor import get_news_ingestor
@@ -128,7 +130,8 @@ async def lifespan(app: FastAPI):
     evidence_cleanup = EvidenceCleanup(SessionLocal, settings.news_evidence_retention_days)
     evidence_cleanup.start()
 
-    yield
+    async with oauth_lifespan(app):
+        yield
 
     await evidence_cleanup.stop()
 
@@ -166,6 +169,24 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.add_middleware(AuthMiddleware)
+
+from backend.shared.db import SessionLocal
+from backend.api.routes.oauth import router as oauth_router
+from starlette.routing import Route
+
+oauth_settings = configured_settings()
+app.state.oauth_runtime = build_runtime(SessionLocal, oauth_settings) if oauth_settings else None
+app.add_middleware(OAuthBoundary, settings=oauth_settings)
+app.include_router(oauth_router)
+if app.state.oauth_runtime is not None:
+    for path in ("/mcp", "/.well-known/oauth-protected-resource/mcp"):
+        app.router.routes.append(Route(path, app.state.oauth_runtime.http_app, methods=["GET", "POST", "DELETE", "OPTIONS"]))
+else:
+    from starlette.responses import JSONResponse
+    async def unavailable_connection(request):
+        return JSONResponse({"detail": "Agent connections are disabled on this host"}, status_code=503)
+    for path in ("/mcp", "/.well-known/oauth-protected-resource/mcp"):
+        app.router.routes.append(Route(path, unavailable_connection, methods=["GET", "POST", "DELETE", "OPTIONS"]))
 
 from backend.api.router import api_router
 

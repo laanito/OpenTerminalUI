@@ -18,7 +18,7 @@ export function ProtectedRoute({ children, requiredRole }: { children: ReactElem
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
   }
 
   if (requiredRole && !hasRole(requiredRole)) {

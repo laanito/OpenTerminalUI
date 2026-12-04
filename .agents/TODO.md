@@ -2679,6 +2679,18 @@ ordered v1.7 milestone above.
             every live provider or retained method has host acceptance; v5 keeps
             those documented gaps. Finish documentation/blog close-out before v4.
 - [ ] **v4 — External LLM interface through OTUI MCP.**
+      After merged #371, `docs/design/v4/CONNECTION.md` documents the opt-in
+      same-origin OAuth/MCP connection foundation. Migration 0026, persisted
+      browser/owner/CSRF consent, atomic grant/code creation, real Authlib/SDK
+      transport, Settings → Agents, exact client-enrollment CLI and dedicated
+      connection:read tool are implemented. Runtime defaults off. No private
+      research or financial tools yet. Password-version-bound browser approval,
+      grant/pending invalidation on verified password/recovery, worker-cache bypass
+      and bounded/Host/Origin/logging boundaries are included. Local focused checks
+      and real SDK/Chrome journeys pass; guarded PostgreSQL CI awaits its result.
+      Actual Hermes/production proxy acceptance, rate/admission policy, client
+      disable admin and lifecycle/audit retention/cleanup remain before wider
+      exposed-service release. Then research and complete Journal/Portfolio tools.
       After merged #370, `docs/design/v4/STORAGE.md` records persistent lifecycle
       services and additive migration 0025. Code/refresh/revoke serialize on the
       grant row; reuse revocation commits even when returning an error. Only

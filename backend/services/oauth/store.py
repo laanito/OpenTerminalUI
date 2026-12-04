@@ -3,7 +3,7 @@
 Callers establish browser/admin authority before client registration or consent.
 Each public operation owns a fresh database transaction. Never call it inside an
 existing financial transaction. No provider/LLM/network work occurs under locks.
-Only research:read is enabled in this foundation; financial scopes come later.
+Only connection/research read scopes exist; financial scopes come later.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ from backend.models.oauth import OAuthAccessToken, OAuthAuditEvent, OAuthClient,
 from backend.models.user import User
 from backend.services.oauth.settings import OAuthSettings, canonical_url
 
-SUPPORTED_SCOPES = frozenset({"research:read"})
+SUPPORTED_SCOPES = frozenset({"research:read", "connection:read"})
 _VERIFIER = re.compile(r"[A-Za-z0-9._~-]{43,128}\Z")
 _CHALLENGE = re.compile(r"[A-Za-z0-9_-]{43}\Z")
 
@@ -126,28 +126,33 @@ class OAuthStore:
     def create_grant(self, *, owner_id: str, client_id: str, name: str, scopes: list[str],
                      portfolio_ids: list[str] | None = None) -> str:
         """Trusted consent completion; HTTP browser/CSRF binding is still required."""
+        with self.sessions.begin() as db:
+            return self._create_grant(db, owner_id=owner_id, client_id=client_id, name=name,
+                                      scopes=scopes, portfolio_ids=portfolio_ids)
+
+    def _create_grant(self, db: Session, *, owner_id: str, client_id: str, name: str,
+                      scopes: list[str], portfolio_ids: list[str] | None) -> str:
         name, scopes = self._name(name), self._scopes(scopes)
         if portfolio_ids is not None and (not isinstance(portfolio_ids, list) or len(portfolio_ids) > 100 or any(not isinstance(p, str) or len(p) > 36 for p in portfolio_ids)):
             raise OAuthError("invalid_request")
         targets = sorted(set(portfolio_ids)) if portfolio_ids is not None else None
         now, grant_id = self._now(), str(uuid4())
-        with self.sessions.begin() as db:
-            client = db.get(OAuthClient, client_id)
-            if not client or client.disabled_at is not None:
-                raise OAuthError("invalid_client")
-            if not db.get(User, owner_id):
+        client = db.get(OAuthClient, client_id)
+        if not client or client.disabled_at is not None:
+            raise OAuthError("invalid_client")
+        if not db.get(User, owner_id):
+            raise OAuthError("access_denied")
+        if not set(scopes) <= set(client.scopes):
+            raise OAuthError("invalid_scope")
+        if targets:
+            owned = set(db.scalars(select(PortfolioORM.id).where(PortfolioORM.user_id == owner_id, PortfolioORM.id.in_(targets))))
+            if owned != set(targets):
                 raise OAuthError("access_denied")
-            if not set(scopes) <= set(client.scopes):
-                raise OAuthError("invalid_scope")
-            if targets:
-                owned = set(db.scalars(select(PortfolioORM.id).where(PortfolioORM.user_id == owner_id, PortfolioORM.id.in_(targets))))
-                if owned != set(targets):
-                    raise OAuthError("access_denied")
-            db.add(OAuthGrant(id=grant_id, user_id=owner_id, client_id=client_id, name=name,
-                issuer=self.settings.issuer, resource=self.settings.resource, scopes=scopes, portfolio_ids=targets,
-                created_at=now, expires_at=now + self.settings.grant_ttl, revoked_at=None, revision=1))
-            db.flush()
-            self._audit(db, grant_id, "grant_created", now)
+        db.add(OAuthGrant(id=grant_id, user_id=owner_id, client_id=client_id, name=name,
+            issuer=self.settings.issuer, resource=self.settings.resource, scopes=scopes, portfolio_ids=targets,
+            created_at=now, expires_at=now + self.settings.grant_ttl, revoked_at=None, revision=1))
+        db.flush()
+        self._audit(db, grant_id, "grant_created", now)
         return grant_id
 
     def _grant(self, db: Session, grant_id: str, client_id: str, resource: str, now: int, *, lock: bool = True) -> OAuthGrant:
@@ -175,19 +180,24 @@ class OAuthStore:
 
     def issue_code(self, *, owner_id: str, grant_id: str, client_id: str, resource: str,
                    redirect_uri: str, challenge: str) -> str:
+        with self.sessions.begin() as db:
+            return self._issue_code(db, owner_id=owner_id, grant_id=grant_id, client_id=client_id,
+                                    resource=resource, redirect_uri=redirect_uri, challenge=challenge)
+
+    def _issue_code(self, db: Session, *, owner_id: str, grant_id: str, client_id: str,
+                    resource: str, redirect_uri: str, challenge: str) -> str:
         if not isinstance(challenge, str) or not _CHALLENGE.fullmatch(challenge):
             raise OAuthError("invalid_request")
         now, code = self._now(), secrets.token_urlsafe(32)
-        with self.sessions.begin() as db:
-            grant = self._grant(db, grant_id, client_id, resource, now)
-            now = self._now()
-            if grant.user_id != owner_id:
-                raise OAuthError("access_denied")
-            if redirect_uri not in db.get(OAuthClient, client_id).redirect_uris:
-                raise OAuthError("invalid_request")
-            db.add(OAuthCode(digest=digest(code), grant_id=grant.id, redirect_uri=redirect_uri,
-                challenge=challenge, created_at=now, expires_at=min(now + self.settings.code_ttl, grant.expires_at), consumed_at=None))
-            self._audit(db, grant_id, "code_issued", now)
+        grant = self._grant(db, grant_id, client_id, resource, now)
+        now = self._now()
+        if grant.user_id != owner_id:
+            raise OAuthError("access_denied")
+        if redirect_uri not in db.get(OAuthClient, client_id).redirect_uris:
+            raise OAuthError("invalid_request")
+        db.add(OAuthCode(digest=digest(code), grant_id=grant.id, redirect_uri=redirect_uri,
+            challenge=challenge, created_at=now, expires_at=min(now + self.settings.code_ttl, grant.expires_at), consumed_at=None))
+        self._audit(db, grant_id, "code_issued", now)
         return code
 
     def _mint(self, db: Session, grant: OAuthGrant, family: OAuthTokenFamily, now: int) -> TokenPair:

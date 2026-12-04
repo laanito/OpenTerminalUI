@@ -1,4 +1,4 @@
-const CACHE_NAME = "otui-static-v4";
+const CACHE_NAME = "otui-static-v5";
 const ASSETS = ["/manifest.json", "/favicon.png", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -18,7 +18,10 @@ self.addEventListener("fetch", (event) => {
 
   // Never intercept/cache API or health calls — data must always be fresh.
   // Caching these would serve stale data after mutations (e.g. adding a holding).
-  if (url.pathname.startsWith("/api/") || url.pathname === "/health") return;
+  if (url.origin !== self.location.origin || request.headers.has("authorization") ||
+      url.pathname.startsWith("/api/") || url.pathname.startsWith("/oauth/") ||
+      url.pathname.startsWith("/.well-known/") || url.pathname === "/mcp" || url.pathname === "/health" ||
+      ["code", "state", "request", "access_token"].some(key => url.searchParams.has(key))) return;
 
   const isNavigation = request.mode === "navigate";
   const isHtml = request.headers.get("accept")?.includes("text/html");

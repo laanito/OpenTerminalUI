@@ -33,6 +33,7 @@ def test_postgres_lane_uses_migrated_disposable_database() -> None:
         "news_text_snapshots",
         "news_sentiment_assessments",
         "comparison_captures",
+        "oauth_consent_requests",
         "oauth_clients",
         "oauth_grants",
         "oauth_codes",
