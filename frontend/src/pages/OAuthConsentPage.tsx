@@ -7,7 +7,12 @@ import { decideConnection, reviewConnection, type ConsentReview } from "../api/o
 const scopeDescriptions: Record<string, string> = {
   "connection:read": "Check this agent’s connection and approved capabilities.",
   "market:read": "Search the public instrument catalogue and retrieve quotes from configured market-data providers.",
+  "market:history": "Read bounded daily closing-price history from configured market-data providers.",
 };
+const optionalPermissions = [
+  { scope: "market:read", label: "Allow public market research: search listings and read quotes." },
+  { scope: "market:history", label: "Allow public price history: read bounded daily closing prices." },
+];
 
 export function OAuthConsentPage() {
   const { user } = useAuth();
@@ -49,7 +54,7 @@ export function OAuthConsentPage() {
         <h2 className="break-words text-lg">{review.client_name}</h2>
         <p className="break-words text-sm">Signed in as {user?.email}</p>
         <ul aria-label="Requested permissions" className="list-disc space-y-2 pl-5 text-sm">{selectedScopes.map(scope => <li key={scope}>{Object.prototype.hasOwnProperty.call(scopeDescriptions, scope) ? scopeDescriptions[scope] : `Unrecognized permission: ${scope}`}</li>)}</ul>
-        {review.available_scopes?.includes("market:read") && <label className="flex items-start gap-3 text-sm"><input className="mt-1" type="checkbox" checked={selectedScopes.includes("market:read")} disabled={busy} onChange={event => setSelectedScopes(event.target.checked ? [...new Set([...selectedScopes, "market:read"])] : selectedScopes.filter(scope => scope !== "market:read"))} /><span>Allow public market research: search listings and read quotes.</span></label>}
+        {optionalPermissions.filter(permission => review.available_scopes?.includes(permission.scope)).map(permission => <label key={permission.scope} className="flex items-start gap-3 text-sm"><input className="mt-1" type="checkbox" checked={selectedScopes.includes(permission.scope)} disabled={busy} onChange={event => setSelectedScopes(event.target.checked ? [...new Set([...selectedScopes, permission.scope])] : selectedScopes.filter(scope => scope !== permission.scope))} /><span>{permission.label}</span></label>)}
         <p className="text-sm">This connection cannot read private notes, Journal entries or portfolios, and cannot make changes to your records.</p>
         {!understood && <p role="alert" className="text-sm">This browser cannot describe all requested permissions. Approval is unavailable; deny or update the terminal first.</p>}
         <details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer text-sm">Connection details</summary><dl className="mt-3 space-y-2 break-all text-sm"><dt>Registered callback</dt><dd>{review.redirect_uri}</dd><dt>Requested scope</dt><dd>{review.scopes.join(", ")}</dd><dt>Request expires</dt><dd>{new Date(review.expires_at * 1000).toLocaleString()}</dd></dl></details>

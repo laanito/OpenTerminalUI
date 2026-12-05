@@ -19,6 +19,8 @@ from starlette.concurrency import run_in_threadpool
 from backend.instruments.models import InstrumentMaster
 from backend.instruments.search import search_instruments
 from backend.core.unified_fetcher import extract_quote_price
+from backend.services.technical_inputs import TechnicalInstrumentInput
+from backend.services.technical_snapshots import TechnicalSnapshotRequest, collect_technical_snapshot
 
 QueryText = Annotated[str, Field(min_length=1, max_length=80)]
 CatalogueID = Annotated[str, Field(min_length=1, max_length=192)]
@@ -65,6 +67,31 @@ class QuoteResult(BaseModel):
     retrieved_at: datetime
     freshness: Literal["not_established"] = "not_established"
     issues: list[str] = Field(default_factory=list, max_length=5)
+
+
+class HistoryResult(BaseModel):
+    status: Literal["available", "partial", "not_found", "unsupported", "unavailable"]
+    canonical_id: str = Field(max_length=192)
+    instrument: InstrumentReference | None = None
+    lookback_calendar_days: int = Field(ge=2, le=181)
+    interval: Literal["1d"] = "1d"
+    history_semantics: Literal["current_source_history_not_point_in_time"] = "current_source_history_not_point_in_time"
+    retrieved_at: datetime
+    history: TechnicalInstrumentInput | None = None
+    issues: list[str] = Field(default_factory=list, max_length=5)
+
+
+def validate_catalogue_id(canonical_id):
+    if not isinstance(canonical_id, str) or not 1 <= len(canonical_id) <= 192:
+        raise ValueError("Invalid catalogue ID")
+    try:
+        canonical_id.encode("utf-8")
+    except UnicodeError:
+        raise ValueError("Invalid catalogue ID") from None
+
+
+def supported_listing(item):
+    return item.asset_type.lower() in {"equity", "etf", "crypto"} and item.exchange.upper() not in {"NSE", "BSE"}
 
 
 def reference(row, vendor_mappings) -> InstrumentReference:
@@ -130,12 +157,7 @@ class MarketResearch:
             return reference(row, row.vendor_mappings_json) if row is not None else None
 
     async def quote(self, canonical_id: str) -> QuoteResult:
-        if not isinstance(canonical_id, str) or not 1 <= len(canonical_id) <= 192:
-            raise ValueError("Invalid catalogue ID")
-        try:
-            canonical_id.encode("utf-8")
-        except UnicodeError:
-            raise ValueError("Invalid catalogue ID") from None
+        validate_catalogue_id(canonical_id)
         result = QuoteResult(status="unavailable", canonical_id=canonical_id, retrieved_at=utc_now())
         try:
             result.instrument = await run_in_threadpool(self._instrument, canonical_id)
@@ -144,7 +166,7 @@ class MarketResearch:
         item = result.instrument
         if item is None:
             return result.model_copy(update={"status": "not_found", "issues": ["resolve_instrument_first"]})
-        if item.asset_type.lower() not in {"equity", "etf", "crypto"} or item.exchange.upper() in {"NSE", "BSE"}:
+        if not supported_listing(item):
             return result.model_copy(update={"status": "unsupported", "issues": ["instrument_type_or_venue_not_supported"]})
         if item.provider_symbol is None:
             return result.model_copy(update={"issues": ["provider_identity_unavailable"]})
@@ -189,5 +211,49 @@ class MarketResearch:
             result.issues.append("market_timestamp_unavailable")
         if source == "adapter":
             result.issues.append("adapter_provider_not_identified")
+        result.status = "partial" if result.issues else "available"
+        return result
+
+    async def history(self, canonical_id: str, lookback_calendar_days: int = 90) -> HistoryResult:
+        validate_catalogue_id(canonical_id)
+        if type(lookback_calendar_days) is not int or not 2 <= lookback_calendar_days <= 181:
+            raise ValueError("Use a calendar-day lookback from 2 to 181")
+        result = HistoryResult(status="unavailable", canonical_id=canonical_id,
+            lookback_calendar_days=lookback_calendar_days, retrieved_at=utc_now())
+        try:
+            result.instrument = await run_in_threadpool(self._instrument, canonical_id)
+        except Exception as exc:
+            logger.warning("MCP catalogue history lookup failed (%s)", type(exc).__name__)
+            return result.model_copy(update={"issues": ["catalogue_unavailable"]})
+        item = result.instrument
+        if item is None:
+            return result.model_copy(update={"status": "not_found", "issues": ["resolve_instrument_first"]})
+        if not supported_listing(item):
+            return result.model_copy(update={"status": "unsupported", "issues": ["instrument_type_or_venue_not_supported"]})
+        if item.provider_symbol is None:
+            return result.model_copy(update={"issues": ["provider_identity_unavailable"]})
+        if len(item.provider_symbol) > 40:
+            return result.model_copy(update={"status": "unsupported", "issues": ["history_symbol_not_supported"]})
+        request = TechnicalSnapshotRequest(symbol=item.provider_symbol, lookback_calendar_days=lookback_calendar_days)
+        try:
+            async with asyncio.timeout(PROVIDER_TIMEOUT_SECONDS):
+                if self.fetcher_factory is None:
+                    from backend.api.deps import get_unified_fetcher
+                    fetcher = await get_unified_fetcher()
+                else:
+                    fetcher = await self.fetcher_factory()
+                snapshot = await collect_technical_snapshot(request, fetcher)
+        except TimeoutError:
+            return result.model_copy(update={"retrieved_at": utc_now(), "issues": ["provider_timeout"]})
+        except Exception:
+            return result.model_copy(update={"retrieved_at": utc_now(), "issues": ["provider_unavailable"]})
+        result.retrieved_at, result.history = snapshot.retrieved_at, snapshot.inputs
+        if snapshot.inputs.status != "available":
+            result.issues = [snapshot.inputs.reason or "history_unavailable"]
+            return result
+        if snapshot.inputs.freshness == "stale":
+            result.issues.append("history_stale")
+        if item.catalogue_currency and snapshot.inputs.quote_unit != item.catalogue_currency:
+            result.issues.append("price_unit_differs_from_catalogue")
         result.status = "partial" if result.issues else "available"
         return result

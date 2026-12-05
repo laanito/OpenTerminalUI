@@ -1,5 +1,23 @@
 # External-agent project context
 
+Current slice (2026-12-05): #374 merged and maintainer accepts Hermes resolution
+and exact-ID Apple/BTC quotes, with correct partial adapter time/provider metadata.
+No confirmation of catalogue index repair or SAP.DE coverage; keep those findings
+open. Next scoped PR adds instrument_history: daily provider/adjusted closes from
+the existing strict technical snapshot input contract, exact catalogue ID, 2–181
+calendar-day request, fixed 1d interval, max181 points, outer15s provider budget.
+No OHLCV/intraday, indicators, synthesis/private data, capture/indexing or mutation.
+Source defects withhold points; units, original dates, current-source semantics,
+stale status and verification limits are preserved. Separate market:history scope
+requires host ceiling update plus explicit fresh browser consent; market:read
+grants remain resolution/quote only. No env/schema/dependency change. See
+docs/design/v4/HISTORY_TOOLS.md for setup and ready-to-use Hermes acceptance prompt.
+Focused backend/real SDK HTTP, frontend consent, desktop/mobile Chrome checks and
+build pass. CI and installed history/provider acceptance pending. No production
+DB/deployment/client configuration action. Next: existing technical observations
+and protected research, then agreed full Journal/Portfolio mutation workflows;
+broader foundation gates remain open. Earlier snapshots below are historical.
+
 Current fix (2026-12-04): #373 merged; Hermes auth, market permissions and tool
 dispatch work, but installed-agent resolution exposed a KeyError from redundant
 ID reloads. Resolver now maps the shared search snapshot directly; later quotes

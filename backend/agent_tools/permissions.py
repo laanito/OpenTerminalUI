@@ -8,6 +8,7 @@ TOOL_SCOPES = {
     "connection_status": frozenset({"connection:read"}),
     "instrument_resolve": frozenset({"connection:read", "market:read"}),
     "instrument_quote": frozenset({"connection:read", "market:read"}),
+    "instrument_history": frozenset({"connection:read", "market:history"}),
 }
 
 

@@ -175,9 +175,12 @@ implementation gate and client/consent/revocation acceptance. The
 services and an additive migration. The [connection slice](../design/v4/CONNECTION.md)
 adds opt-in consent, connection review/revocation and a separately scoped protected
 connection-check tool. Research and management tools remain to implement; this is
-not the v4 release gate. Initial Hermes connection testing is maintainer-confirmed;
-[public instrument resolution/quote tools](../design/v4/MARKET_TOOLS.md) are the
-next scoped research slice, with explicit renewed consent and no private access.
+not the v4 release gate. Hermes connection and
+[public instrument resolution/quote tools](../design/v4/MARKET_TOOLS.md) have
+maintainer acceptance after #374. The next
+[daily closing-price history tool](../design/v4/HISTORY_TOOLS.md) requires separate
+explicit `market:history` consent. Technical and protected-source tools remain work;
+no private access or financial mutations follow from public-market permissions.
 
 Build an OTUI MCP as the preferred external-agent interface, including agents such
 as Hermes. Select useful workflows and provide stable tool names, bounded inputs,

@@ -1,8 +1,10 @@
 # Public instrument research through MCP
 
 After merged #372, the maintainer confirmed Hermes authentication and the
-connection check at `http://localhost:8019`. This next slice adds two public-data
-tools. Their Hermes/provider acceptance remains separate from that initial test.
+connection check at `http://localhost:8019`. After merged #374, the maintainer's
+2026-12-05 Hermes report also confirms listing resolution and exact-ID Apple/BTC
+quotes, including explicit partial adapter metadata. The index/coverage findings
+below remain open; this report does not establish a database repair.
 
 ## Available tools and authority
 
@@ -108,8 +110,9 @@ to repair their retained functionality or providers as part of v4.
 
 Responses are current observations, not durable research captures, advice or
 repeatable historical evidence. No private source is indexed or changed by them.
-Bounded history, existing technical evidence and private research remain later
-curated tools; the full v4 Journal/Portfolio management finish line is unchanged.
+The next [bounded daily history tool](HISTORY_TOOLS.md) has its own explicit
+`market:history` permission. Technical observations and private research remain
+later curated tools; the full v4 Journal/Portfolio finish line is unchanged.
 
 ## Validation and release boundary
 
