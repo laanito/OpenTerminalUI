@@ -11,12 +11,14 @@ complete v4 research or management interface.
 Hermes authentication and this tool at `http://localhost:8019` on 2026-12-04.
 Connection-only grants still permit no private research or financial authority.
 
-The next [public market tools](MARKET_TOOLS.md) add catalogue resolution and quotes,
+The [public market tools](MARKET_TOOLS.md) add catalogue resolution and quotes,
 requiring an explicitly enabled `market:read` client ceiling plus fresh owner
 consent. Existing grants are never expanded automatically. That document contains
 upgrade steps and the exact supported-data boundary. The earlier internal
 `research:read` storage contract does not authorize either public market tools or
-private research. Legacy Notes keys and browser REST authentication remain separate.
+private research. [Daily history](HISTORY_TOOLS.md) adds a separate opt-in
+`market:history` scope; quote grants gain no new authority. Legacy Notes keys and
+browser REST authentication remain separate.
 
 ## Host setup (explicit opt-in)
 

@@ -34,3 +34,12 @@ test("unknown permissions cannot be approved but can be denied", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Deny connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "deny", ["connection:read"]));
 });
+
+test("history permission is independently optional and does not imply quotes", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "market:read", "market:history"] });
+  page(); const history = await screen.findByRole("checkbox", { name: /Allow public price history/ });
+  expect(history).not.toBeChecked(); fireEvent.click(history);
+  expect(screen.getByRole("checkbox", { name: /Allow public market research/ })).not.toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "market:history"]));
+});

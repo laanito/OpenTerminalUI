@@ -1,5 +1,14 @@
 # Current project state and backlog
 
+Current v4 slice (2026-12-05): #374 merged; Hermes resolution/quote workflow is
+maintainer-accepted. Daily close history is the next scoped PR, with separate
+market:history consent, bounded exact-ID/current-source evidence and no private
+or write authority. See `docs/design/v4/HISTORY_TOOLS.md` for setup/test prompt.
+Local backend/HTTP/frontend/browser/build checks pass; PR CI and installed-history
+acceptance pending. No DB repair, deploy or host configuration performed. Catalogue
+index consistency and SAP.DE coverage below remain unconfirmed. Earlier progress
+snapshots below are historical.
+
 - [ ] **v4 host acceptance — catalogue lookup repair/coverage.** #373 merged;
       Hermes tool auth/discovery works. Resolver fix removes redundant ID reloads
       and passes 46 focused cases plus host read-only search checks. Separately,

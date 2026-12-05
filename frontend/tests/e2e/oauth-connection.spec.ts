@@ -7,7 +7,7 @@ for (const width of [1440, 390]) {
   test(`@smoke OAuth consent, bounded connection cards and revocation at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 1000 });
     const marketEnabled = width === 1440;
-    const scopes = marketEnabled ? ["connection:read", "market:read"] : ["connection:read"];
+    const scopes = marketEnabled ? ["connection:read", "market:read", "market:history"] : ["connection:read", "market:history"];
     const writes: any[] = []; let revoked = false, failed = false;
     await page.routeWebSocket("**/*", socket => socket.close());
     await page.route("**/api/**", async route => {
@@ -31,7 +31,10 @@ for (const width of [1440, 390]) {
       const checkbox = approval.getByRole("checkbox", { name: /Allow public market research/ });
       await expect(checkbox).not.toBeChecked(); await checkbox.check();
       await expect(approval.getByRole("list", { name: "Requested permissions" })).toContainText("Search the public instrument catalogue");
-    } else await expect(approval.getByRole("checkbox")).toHaveCount(0);
+    } else await expect(approval.getByRole("checkbox", { name: /Allow public market research/ })).toHaveCount(0);
+    const historyCheckbox = approval.getByRole("checkbox", { name: /Allow public price history/ });
+    await expect(historyCheckbox).not.toBeChecked(); await historyCheckbox.check();
+    await expect(approval.getByRole("list", { name: "Requested permissions" })).toContainText("Read bounded daily closing-price history");
     await approval.getByText("Connection details", { exact: true }).click();
     await expect(approval.getByText("http://127.0.0.1:49199/callback", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);

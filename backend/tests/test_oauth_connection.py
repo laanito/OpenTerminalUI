@@ -167,8 +167,8 @@ def test_runtime_is_default_off_and_requires_explicit_same_origin_urls(monkeypat
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("market_access", [False, True])
-async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(data, monkeypatch, market_access):
+@pytest.mark.parametrize("market_access,history_access", [(False, False), (True, False), (False, True), (True, True)])
+async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(data, monkeypatch, market_access, history_access):
     import asyncio
     import socket
     import time
@@ -180,7 +180,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     from mcp.client.streamable_http import streamable_http_client
     from mcp.shared.auth import OAuthClientMetadata, OAuthClientInformationFull, AuthorizationCodeResult
 
-    from backend.agent_tools.market import MarketResearch, ResolutionResult, QuoteResult
+    from backend.agent_tools.market import MarketResearch, ResolutionResult, QuoteResult, HistoryResult
     calls, started, release = [], asyncio.Event(), asyncio.Event()
     async def resolve(self, query, market="", limit=10):
         calls.append(query)
@@ -191,12 +191,25 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     async def quote(self, canonical_id):
         calls.append(canonical_id)
         return QuoteResult(status="not_found", canonical_id=canonical_id, retrieved_at=datetime.now(timezone.utc))
+    async def history(self, canonical_id, lookback_calendar_days=90):
+        calls.append((canonical_id, lookback_calendar_days))
+        if canonical_id == "in-flight":
+            started.set()
+            await release.wait()
+        return HistoryResult(status="not_found", canonical_id=canonical_id,
+            lookback_calendar_days=lookback_calendar_days, retrieved_at=datetime.now(timezone.utc),
+            issues=["synthetic-fixture-result"])
     monkeypatch.setattr(MarketResearch, "resolve", resolve)
     monkeypatch.setattr(MarketResearch, "quote", quote)
+    monkeypatch.setattr(MarketResearch, "history", history)
     requested_scope = "connection:read"
     if market_access:
-        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read"])
         requested_scope += " market:read"
+    if history_access:
+        requested_scope += " market:history"
+    if market_access or history_access:
+        # Host eligibility alone must not expand the owner's selected grant.
+        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read", "market:history"])
     sock = socket.socket(); sock.bind(("127.0.0.1", 0))
     base = f"http://127.0.0.1:{sock.getsockname()[1]}"
     settings = replace(SETTINGS, issuer=base, resource=base + "/mcp", allow_loopback_http=True)
@@ -238,7 +251,18 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
             async with httpx2.AsyncClient(auth=provider, trust_env=False, timeout=10) as http:
                 async with Client(streamable_http_client(settings.resource, http_client=http), cache=None, read_timeout_seconds=10) as client:
                     names = [t.name for t in (await client.list_tools()).tools]
-                    assert names == (["connection_status", "instrument_resolve", "instrument_quote"] if market_access else ["connection_status"])
+                    expected = ["connection_status", "instrument_resolve", "instrument_quote"] if market_access else ["connection_status"]
+                    assert names == expected + (["instrument_history"] if history_access else [])
+                    before_history = len(calls)
+                    historical = await client.call_tool("instrument_history", {"canonical_id": "fixture:Apple", "lookback_calendar_days": 30})
+                    if history_access:
+                        assert historical.structured_content["status"] == "not_found"
+                        assert calls[-1] == ("fixture:Apple", 30)
+                        invalid_history = await client.call_tool("instrument_history", {"canonical_id": "fixture:Apple", "lookback_calendar_days": 182})
+                        assert invalid_history.is_error and len(calls) == before_history + 1
+                    else:
+                        assert historical.is_error and len(calls) == before_history
+                    before_market = len(calls)
                     search = await client.call_tool("instrument_resolve", {"query": "Apple"})
                     quoted = await client.call_tool("instrument_quote", {"canonical_id": "fixture:Apple"})
                     if market_access:
@@ -248,7 +272,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         invalid = await client.call_tool("instrument_resolve", {"query": "x" * 81})
                         assert invalid.is_error and len(calls) == before
                     else:
-                        assert search.is_error and quoted.is_error and not calls
+                        assert search.is_error and quoted.is_error and len(calls) == before_market
                     result = await client.call_tool("connection_status", {})
                     assert result.structured_content["connected"] is True
                     assert result.structured_content["financial_writes"] is False
@@ -259,7 +283,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                     grant_id = result.structured_content["grant_id"]
                     assert result.structured_content["capabilities"] == names
                     if market_access:
-                        waiting = asyncio.create_task(client.call_tool("instrument_resolve", {"query": "in-flight"}))
+                        waiting = asyncio.create_task(client.call_tool("instrument_history", {"canonical_id": "in-flight"}) if history_access else client.call_tool("instrument_resolve", {"query": "in-flight"}))
                         await asyncio.wait_for(started.wait(), 10)
                         response = await person.delete(f"{base}/api/oauth/connections/{grant_id}", headers={"Authorization": "Bearer " + jwt(data), "Origin": base})
                         assert response.status_code == 204
@@ -345,7 +369,8 @@ def test_concurrent_consent_only_creates_one_grant(data, consent):
     assert len([g for g in consent.list_grants(owner_id=data.owner) if g.name == "Concurrent"]) == 1
 
 
-def test_scope_ceiling_and_optional_market_consent_never_upgrade_old_grants(data, consent):
+@pytest.mark.parametrize("scope", ["market:read", "market:history"])
+def test_scope_ceiling_and_optional_market_consent_never_upgrade_old_grants(data, consent, scope):
     from backend.models.oauth import OAuthClient
     with data.sessions() as db:
         callbacks = list(db.get(OAuthClient, data.client).redirect_uris)
@@ -353,20 +378,20 @@ def test_scope_ceiling_and_optional_market_consent_never_upgrade_old_grants(data
     old_view = consent.review(request_id=old, owner_id=data.owner, browser="browser-one")
     args = dict(request_id=old, owner_id=data.owner, browser="browser-one", csrf_token=old_view.csrf_token,
         approve=True, name="Old connection", credential_version=browser_credential_version(data.owner, ""))
-    assert "market:read" not in old_view.available_scopes
-    with pytest.raises(OAuthError): consent.decide(**args, scopes=["connection:read", "market:read"])
+    assert scope not in old_view.available_scopes
+    with pytest.raises(OAuthError): consent.decide(**args, scopes=["connection:read", scope])
     consent.decide(**args, scopes=["connection:read"])
-    data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read"])
-    assert all("market:read" not in g.scopes for g in consent.list_grants(owner_id=data.owner))
+    data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", scope])
+    assert all(scope not in g.scopes for g in consent.list_grants(owner_id=data.owner))
     fresh = pending(data, consent, scope="connection:read")
     view = consent.review(request_id=fresh, owner_id=data.owner, browser="browser-one")
-    assert "market:read" in view.available_scopes and view.scopes == ("connection:read",)
+    assert scope in view.available_scopes and view.scopes == ("connection:read",)
     with pytest.raises(OAuthError):
         consent.decide(request_id=fresh, owner_id=data.owner, browser="browser-one", csrf_token=view.csrf_token,
-            approve=True, name="No base scope", credential_version=browser_credential_version(data.owner, ""), scopes=["market:read"])
+            approve=True, name="No base scope", credential_version=browser_credential_version(data.owner, ""), scopes=[scope])
     consent.decide(request_id=fresh, owner_id=data.owner, browser="browser-one", csrf_token=view.csrf_token,
-        approve=True, name="Market", credential_version=browser_credential_version(data.owner, ""), scopes=["connection:read", "market:read"])
-    assert any("market:read" in g.scopes for g in consent.list_grants(owner_id=data.owner))
+        approve=True, name="Market", credential_version=browser_credential_version(data.owner, ""), scopes=["connection:read", scope])
+    assert any(scope in g.scopes for g in consent.list_grants(owner_id=data.owner))
     with data.sessions() as db: assert db.get(OAuthClient, data.client).redirect_uris == callbacks
     with pytest.raises(OAuthError): data.store.set_client_scopes(client_id="missing", scopes=["connection:read"])
     with pytest.raises(OAuthError): data.store.set_client_scopes(client_id=data.client, scopes=["portfolio:write"])

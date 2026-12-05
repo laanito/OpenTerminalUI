@@ -12,6 +12,8 @@ from backend.models.user import User
 from backend.auth.jwt import browser_credential_version
 from backend.services.oauth.store import OAuthError, OAuthStore, _CHALLENGE, digest
 
+OPTIONAL_SCOPES = frozenset({"market:read", "market:history"})
+
 
 @dataclass(frozen=True)
 class ConsentReview:
@@ -75,7 +77,7 @@ class ConsentStore(OAuthStore):
             saved, client = self._pending(db, request_id, owner_id, browser, claim=True)
             saved.csrf_digest = digest(csrf)
             return ConsentReview(client.name, saved.redirect_uri, tuple(saved.scopes), saved.expires_at, csrf,
-                tuple(sorted(set(saved.scopes) | (set(client.scopes) & {"market:read"}))))
+                tuple(sorted(set(saved.scopes) | (set(client.scopes) & OPTIONAL_SCOPES))))
 
     def decide(self, *, request_id: str, owner_id: str, browser: str, csrf_token: str, approve: bool, name: str, credential_version: str, scopes: list[str] | None = None) -> str:
         with self.sessions.begin() as db:
@@ -93,7 +95,7 @@ class ConsentStore(OAuthStore):
             params = {"state": saved.state, "iss": self.settings.issuer}
             if approve:
                 granted = saved.scopes if scopes is None else self._scopes(scopes)
-                allowed = set(saved.scopes) | (set(client.scopes) & {"market:read"})
+                allowed = set(saved.scopes) | (set(client.scopes) & OPTIONAL_SCOPES)
                 if not set(granted) <= allowed or (scopes is not None and "connection:read" not in granted):
                     raise OAuthError("invalid_scope")
                 grant_id = self._create_grant(db, owner_id=owner_id, client_id=client.id,
