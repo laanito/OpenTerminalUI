@@ -1,5 +1,14 @@
 # Current project state and backlog
 
+- [ ] **v4 host acceptance — catalogue lookup repair/coverage.** #373 merged;
+      Hermes tool auth/discovery works. Resolver fix removes redundant ID reloads
+      and passes 46 focused cases plus host read-only search checks. Separately,
+      host catalogue primary-key index misses existing IDs confirmed by sequential
+      scan in the same read-only snapshot. No repair executed; review targeted
+      host reindex guidance in `docs/design/v4/MARKET_TOOLS.md` and retest exact-ID
+      quotes afterward. SAP.DE is absent; EU population remains a separate host
+      coverage task. No production DB/data/client configuration or deploy change.
+
 Current v4 slice: #372 is merged; maintainer confirms initial Hermes OAuth and
 connection check. Public catalogue resolution and exact-ID quotes are the next
 scoped PR; see `docs/design/v4/MARKET_TOOLS.md`. Explicit market:read consent,

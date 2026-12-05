@@ -50,6 +50,41 @@ async def test_resolve_keeps_candidates_and_market_ranks_without_filtering(conte
 
 
 @pytest.mark.asyncio
+async def test_resolution_keeps_search_snapshot_when_catalogue_changes(context, monkeypatch):
+    from backend.agent_tools import market
+    original_search = market.search_instruments
+
+    def search_then_remove(db, *args, **kwargs):
+        matches = original_search(db, *args, **kwargs)
+        # Model a source refresh removing a matched listing before any ID reload.
+        db.query(InstrumentMaster).filter(InstrumentMaster.canonical_id == "EU:AAPL").delete()
+        db.commit()
+        return matches
+
+    monkeypatch.setattr(market, "search_instruments", search_then_remove)
+    result = await context.service.resolve("Apple", "EU", 1)
+    assert result.status == "matches" and result.has_more
+    assert result.candidates[0].canonical_id == "EU:AAPL"
+    assert result.candidates[0].provider_symbol == "APC.DE"
+    assert result.candidates[0].catalogue_currency == "EUR"
+    assert not context.state.calls
+    # A later quote still validates the current catalogue; no guessed fallback.
+    assert (await context.service.quote("EU:AAPL")).status == "not_found"
+
+
+@pytest.mark.asyncio
+async def test_catalogue_failure_logs_only_exception_class(context, monkeypatch, caplog):
+    def broken(*args, **kwargs):
+        raise RuntimeError("PRIVATE_DATABASE_DETAIL")
+
+    monkeypatch.setattr("backend.agent_tools.market.search_instruments", broken)
+    result = await context.service.resolve("Apple")
+    assert result.status == "unavailable" and result.issues == ["catalogue_unavailable"]
+    assert "MCP catalogue resolution failed (RuntimeError)" in caplog.text
+    assert "PRIVATE_DATABASE_DETAIL" not in caplog.text + result.model_dump_json()
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("canonical,symbol,unit", [("US:AAPL", "AAPL", "USD"), ("CRYPTO:BTC", "BTC-USD", "USD"), ("EU:SAP", "SAP.DE", "EUR")])
 async def test_quote_preserves_exact_identity_native_unit_and_reported_time(context, canonical, symbol, unit):
     context.state.payload = {"symbol": symbol, "regularMarketPrice": 150.25, "currency": unit, "regularMarketTime": 1760000000}
