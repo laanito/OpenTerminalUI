@@ -208,13 +208,14 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
         return TechnicalResult(status="not_found", canonical_id=canonical_id,
             lookback_calendar_days=lookback_calendar_days, retrieved_at=datetime.now(timezone.utc),
             issues=["synthetic-fixture-result"])
-    async def note_search(self, owner_id, query, limit=6):
+    async def note_search(self, owner_id, query, limit=6, min_score=0.6):
         assert owner_id == data.owner  # Grant owner, never a tool argument.
+        assert min_score in (0.6, 0.8)
         calls.append(("notes", owner_id, query, limit))
         if query == "in-flight":
             started.set()
             await release.wait()
-        return NoteSearchResult(status="no_matches", query=query, index_status="ready",
+        return NoteSearchResult(status="no_matches", query=query, min_score=min_score, index_status="ready",
             checked_at=datetime.now(timezone.utc), issues=["synthetic-fixture-result"])
     monkeypatch.setattr(MarketResearch, "resolve", resolve)
     monkeypatch.setattr(MarketResearch, "quote", quote)
@@ -280,9 +281,14 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                     notes_result = await client.call_tool("research_search", {"query": "synthetic question", "limit": 4})
                     if note_access:
                         assert notes_result.structured_content["generated_answer"] is False
+                        assert notes_result.structured_content["min_score"] == 0.6
+                        adjusted = await client.call_tool("research_search", {"query": "synthetic question", "limit": 4, "min_score": 0.8})
+                        assert adjusted.structured_content["min_score"] == 0.8
                         assert calls[-1] == ("notes", data.owner, "synthetic question", 4)
                         invalid_notes = await client.call_tool("research_search", {"query": "x"*1001})
-                        assert invalid_notes.is_error and len(calls) == before_notes + 1
+                        assert invalid_notes.is_error and len(calls) == before_notes + 2
+                        invalid_score = await client.call_tool("research_search", {"query": "synthetic question", "min_score": True})
+                        assert invalid_score.is_error and len(calls) == before_notes + 2
                     else:
                         assert notes_result.is_error and len(calls) == before_notes
                     before_technical = len(calls)

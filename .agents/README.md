@@ -1,5 +1,20 @@
 # External-agent project context
 
+Current fix after merged #377: installed Hermes confirms owner/scope/index checks,
+but unrelated queries still passed the old MCP 0.2 cosine floor. Do not mark the
+relevance gate accepted or reproduce private corpus excerpts/IDs in public PRs.
+New scoped PR exposes finite min_score0..1, provisional default0.6, before recency.
+Results echo cutoff, best raw eligible-candidate score, selection_reason and
+relevance_verification=not_performed. Ready/no_matches now withholds weak excerpts
+and has_more; incomplete index remains partial, failures not_evaluated. This is
+numeric selection, not verified relevance or proof of absent research. Explicit
+caller tuning supports model/corpus calibration; no generation/reranker/reindex,
+permission change, env variable or migration. Browser Brain ranking unchanged.
+92 focused backend/SDK HTTP cases pass (including moderate-score abstention and
+cutoff bounds/forwarding). See NOTE_RESEARCH.md for policy and updated Hermes prompt.
+CI and installed-corpus relevance retest remain pending. No private corpus/model/
+host configuration/DB/deploy action performed; only synthetic fixtures used.
+
 PR #377 follow-up: PostgreSQL CI exposed a legacy schema gap: brain_chunks was
 created by app startup/create_all but not Alembic. Additive frozen migration
 0027_brain_chunks now creates the portable table/indexes when missing and preserves

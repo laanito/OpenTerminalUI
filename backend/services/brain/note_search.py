@@ -20,6 +20,8 @@ from backend.services.brain.vector_store import _cosine_topk
 from backend.services.embeddings import get_embedding_service
 
 ResearchQuery = Annotated[str, Field(min_length=1, max_length=1000)]
+MinimumScore = Annotated[float, Field(ge=0, le=1, strict=True, allow_inf_nan=False)]
+DEFAULT_MIN_SCORE = 0.6
 NOTE_SEARCH_CONTEXTS = ("general", "security", "watchlist", "news")
 MAX_NOTES = 1000
 MAX_CHUNKS = 5000
@@ -67,6 +69,10 @@ class NoteSearchResult(BaseModel):
     fresh_chunks: int = 0
     embedding_compatibility: Literal["dimension_only_model_identity_unverified"] = "dimension_only_model_identity_unverified"
     generated_answer: Literal[False] = False
+    min_score: float = Field(default=DEFAULT_MIN_SCORE, ge=0, le=1, allow_inf_nan=False)
+    best_candidate_score: float | None = Field(default=None, allow_inf_nan=False)
+    selection_reason: Literal["not_evaluated", "no_eligible_source_text", "no_candidates_above_min_score", "candidates_above_min_score"] = "not_evaluated"
+    relevance_verification: Literal["not_performed"] = "not_performed"
     citations: list[NoteCitation] = Field(default_factory=list, max_length=10)
     has_more: bool = False
     issues: list[str] = Field(default_factory=list, max_length=5)
@@ -149,15 +155,17 @@ class NoteSearch:
                 issue = "index_incomplete"
             return _Corpus(fresh, len(notes), len(expected), issue)
 
-    async def search(self, owner_id: str, query: str, limit: int = 6) -> NoteSearchResult:
+    async def search(self, owner_id: str, query: str, limit: int = 6, min_score: float = DEFAULT_MIN_SCORE) -> NoteSearchResult:
         if not isinstance(query, str) or not 1 <= len(query.strip()) <= 1000 or type(limit) is not int or not 1 <= limit <= 10:
             raise ValueError("Use a nonblank query up to 1000 characters and limit from 1 to 10")
         query = query.strip()
+        if type(min_score) not in (int, float) or not 0 <= min_score <= 1 or not math.isfinite(min_score):
+            raise ValueError("Use a finite minimum similarity from 0 to 1")
         try:
             query.encode("utf-8")
         except UnicodeError:
             raise ValueError("Use valid query text") from None
-        result = NoteSearchResult(status="unavailable", query=query, checked_at=datetime.now(timezone.utc))
+        result = NoteSearchResult(status="unavailable", query=query, min_score=min_score, checked_at=datetime.now(timezone.utc))
         try:
             async with asyncio.timeout(SEARCH_TIMEOUT_SECONDS):
                 corpus = await run_in_threadpool(self._load, owner_id)
@@ -191,6 +199,7 @@ class NoteSearch:
             index_status = "stale" if corpus.issue == "index_stale" else "missing"
         return result.model_copy(update={"status": "unavailable" if corpus.expected else "no_matches",
             "index_status": index_status,
+            "selection_reason": "not_evaluated" if corpus.expected else "no_eligible_source_text",
             "eligible_notes": corpus.notes, "expected_chunks": corpus.expected,
             "issues": [corpus.issue or "index_missing"] if corpus.expected else []})
 
@@ -204,7 +213,10 @@ class NoteSearch:
             return result.model_copy(update={"index_status": "incomplete", "eligible_notes": corpus.notes,
                 "expected_chunks": corpus.expected, "issues": ["embedding_dimension_mismatch"]})
         candidates = _cosine_topk(vector, eligible, max(limit * 4, 20))
-        candidates = [m for m in candidates if m.score >= 0.2]
+        best_score = max((m.score for m in candidates), default=None)
+        # Absolute selection precedes recency. A temporal bonus must not rescue
+        # weak candidates; scores are model-dependent similarities, not confidence.
+        candidates = [m for m in candidates if m.score >= result.min_score]
         ranked = _temporal_rerank(candidates, k=limit + 1)
         citations = [NoteCitation.model_validate(c) for c in _citations(ranked[:limit])]
         status = "matches" if citations else "no_matches"
@@ -214,4 +226,6 @@ class NoteSearch:
             "checked_at": datetime.now(timezone.utc), "index_status": "incomplete" if incomplete else "ready",
             "eligible_notes": corpus.notes, "expected_chunks": corpus.expected, "fresh_chunks": len(eligible),
             "citations": citations, "has_more": len(ranked) > limit,
+            "best_candidate_score": best_score,
+            "selection_reason": "candidates_above_min_score" if citations else "no_candidates_above_min_score",
             "issues": ["index_incomplete"] if incomplete else []})
