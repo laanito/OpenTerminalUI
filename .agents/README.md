@@ -1,5 +1,25 @@
 # External-agent project context
 
+Current slice (2026-12-06): #375 merged and history is maintainer/Hermes accepted
+for tested listings. The two catalogue-index not_found IDs remain; no repair is
+confirmed. Repeated UNIBTC closes are a later provider-quality review item, not
+proof of valid liquidity or a reason to synthesize data. Next scoped PR exposes
+instrument_technical with separate market:technical consent, explicitly including
+bounded source history. Uses the existing standalone snapshot service unchanged:
+three deterministic SMA20 gap/20-interval return/non-annualized volatility measures,
+formulas/dates/IDs and strict adjusted-source inputs, no LLM or broader TA.
+History/technical share collection but preserve distinct warmup availability;
+history's published fields/meaning stay unchanged. Same exact-ID, 2–181 dates,
+daily interval, outer15s budget; unknown feeds/defects stay unavailable. Existing
+quote/history grants gain no authority. No env/schema/dependency change. See
+docs/design/v4/TECHNICAL_TOOLS.md for setup and ready-to-paste acceptance prompt.
+93 service/evidence and 61 OAuth/store cases pass, including six SDK HTTP scope
+profiles, revocation and ceiling isolation. Frontend/browser/build checks are
+recorded in the PR. PR CI and installed technical/provider acceptance remain
+pending. No production DB/host client/deploy/provider action performed. Next:
+protected research then full Journal/Portfolio mutation workflows; wider exposed-
+service gates remain open. Earlier snapshots below are historical.
+
 Current slice (2026-12-05): #374 merged and maintainer accepts Hermes resolution
 and exact-ID Apple/BTC quotes, with correct partial adapter time/provider metadata.
 No confirmation of catalogue index repair or SAP.DE coverage; keep those findings

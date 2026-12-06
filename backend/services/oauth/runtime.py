@@ -14,7 +14,7 @@ class ConnectionCheck(BaseModel):
     connected: Literal[True] = True
     client_id: str
     grant_id: str
-    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history"]]
+    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical"]]
     private_research: Literal[False] = False
     financial_writes: Literal[False] = False
 
@@ -48,7 +48,7 @@ def configured_settings():
 
 def build_runtime(sessions, settings):
     from backend.agent_tools.permissions import ScopedMCPServer, TOOL_SCOPES
-    from backend.agent_tools.market import MarketResearch, QueryText, CatalogueID, MarketContext, QuoteResult, ResolutionResult, HistoryResult
+    from backend.agent_tools.market import MarketResearch, QueryText, CatalogueID, MarketContext, QuoteResult, ResolutionResult, HistoryResult, TechnicalResult
     from mcp.server.mcpserver.exceptions import ToolError
     from pydantic import Field
     from typing import Annotated
@@ -107,6 +107,11 @@ def build_runtime(sessions, settings):
     async def instrument_history(canonical_id: CatalogueID, lookback_calendar_days: Annotated[int, Field(ge=2, le=181, strict=True)] = 90) -> HistoryResult:
         """Read bounded daily provider/adjusted closes for one exact catalogue ID. Current-source history, not point-in-time evidence or OHLCV. No filling gaps, private reads, model call or saved capture. Requires market:history."""
         return await research.history(canonical_id, lookback_calendar_days)
+
+    @mcp.tool(annotations=read_only)
+    async def instrument_technical(canonical_id: CatalogueID, lookback_calendar_days: Annotated[int, Field(ge=2, le=181, strict=True)] = 90) -> TechnicalResult:
+        """Read existing deterministic daily SMA20 gap, 20-observation return and non-annualized volatility for an exact catalogue ID, with formulas, dates, source inputs and IDs. No LLM, trading signal, full TA or private sources. Requires market:technical."""
+        return await research.technical(canonical_id, lookback_calendar_days)
 
     http_app = mcp.streamable_http_app(json_response=True, stateless_http=True, max_request_body_size=16384,
         transport_security=TransportSecuritySettings(allowed_hosts=[urlsplit(settings.issuer).netloc], allowed_origins=[settings.issuer]))

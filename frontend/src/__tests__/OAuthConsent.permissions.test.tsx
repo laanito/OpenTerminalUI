@@ -43,3 +43,13 @@ test("history permission is independently optional and does not imply quotes", a
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "market:history"]));
 });
+
+test("technical permission independently describes source history and no AI synthesis", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "market:history", "market:technical"] });
+  page(); const technical = await screen.findByRole("checkbox", { name: /Allow technical observations/ });
+  expect(technical).not.toBeChecked(); fireEvent.click(technical);
+  expect(screen.getByRole("checkbox", { name: /Allow public price history/ })).not.toBeChecked();
+  expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("No AI synthesis or trading actions");
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "market:technical"]));
+});

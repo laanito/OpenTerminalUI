@@ -1,5 +1,21 @@
 # Current project state and backlog
 
+Current v4 slice (2026-12-06): #375 merged; Hermes accepts bounded daily history
+for tested listings. Next scoped PR adds instrument_technical, the existing three
+descriptive measures with formulas/IDs and source inputs, behind new explicit
+market:technical consent. No LLM/private research, full TA, indexing/capture or
+financial authority. See `docs/design/v4/TECHNICAL_TOOLS.md` for setup/test prompt.
+93 service/evidence and 61 OAuth/store cases pass; PR CI and installed technical
+acceptance remain pending. No production DB/deployment/client config action.
+Catalogue index/SAP.DE findings remain open. Earlier snapshots are historical.
+
+- [ ] **v5 — verify sparse/repeated crypto history quality.** The 2026-12-06
+      Hermes history report includes repeated UNIBTC closes. Review configured
+      provider provenance, liquidity/activity and native observation dates before
+      making a stronger data-quality claim. Current row/schema acceptance does
+      not establish these properties. No interpolation or runtime provider repair
+      is added to v4; observations retain current-source verification limits.
+
 Current v4 slice (2026-12-05): #374 merged; Hermes resolution/quote workflow is
 maintainer-accepted. Daily close history is the next scoped PR, with separate
 market:history consent, bounded exact-ID/current-source evidence and no private

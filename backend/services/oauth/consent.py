@@ -12,7 +12,7 @@ from backend.models.user import User
 from backend.auth.jwt import browser_credential_version
 from backend.services.oauth.store import OAuthError, OAuthStore, _CHALLENGE, digest
 
-OPTIONAL_SCOPES = frozenset({"market:read", "market:history"})
+OPTIONAL_SCOPES = frozenset({"market:read", "market:history", "market:technical"})
 
 
 @dataclass(frozen=True)

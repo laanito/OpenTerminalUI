@@ -20,7 +20,7 @@ from backend.instruments.models import InstrumentMaster
 from backend.instruments.search import search_instruments
 from backend.core.unified_fetcher import extract_quote_price
 from backend.services.technical_inputs import TechnicalInstrumentInput
-from backend.services.technical_snapshots import TechnicalSnapshotRequest, collect_technical_snapshot
+from backend.services.technical_snapshots import TechnicalSnapshot, TechnicalSnapshotRequest, collect_technical_snapshot
 
 QueryText = Annotated[str, Field(min_length=1, max_length=80)]
 CatalogueID = Annotated[str, Field(min_length=1, max_length=192)]
@@ -69,7 +69,7 @@ class QuoteResult(BaseModel):
     issues: list[str] = Field(default_factory=list, max_length=5)
 
 
-class HistoryResult(BaseModel):
+class WindowResult(BaseModel):
     status: Literal["available", "partial", "not_found", "unsupported", "unavailable"]
     canonical_id: str = Field(max_length=192)
     instrument: InstrumentReference | None = None
@@ -77,8 +77,15 @@ class HistoryResult(BaseModel):
     interval: Literal["1d"] = "1d"
     history_semantics: Literal["current_source_history_not_point_in_time"] = "current_source_history_not_point_in_time"
     retrieved_at: datetime
-    history: TechnicalInstrumentInput | None = None
     issues: list[str] = Field(default_factory=list, max_length=5)
+
+
+class HistoryResult(WindowResult):
+    history: TechnicalInstrumentInput | None = None
+
+
+class TechnicalResult(WindowResult):
+    snapshot: TechnicalSnapshot | None = None
 
 
 def validate_catalogue_id(canonical_id):
@@ -214,11 +221,11 @@ class MarketResearch:
         result.status = "partial" if result.issues else "available"
         return result
 
-    async def history(self, canonical_id: str, lookback_calendar_days: int = 90) -> HistoryResult:
+    async def _snapshot(self, canonical_id: str, lookback_calendar_days: int) -> TechnicalResult:
         validate_catalogue_id(canonical_id)
         if type(lookback_calendar_days) is not int or not 2 <= lookback_calendar_days <= 181:
             raise ValueError("Use a calendar-day lookback from 2 to 181")
-        result = HistoryResult(status="unavailable", canonical_id=canonical_id,
+        result = TechnicalResult(status="unavailable", canonical_id=canonical_id,
             lookback_calendar_days=lookback_calendar_days, retrieved_at=utc_now())
         try:
             result.instrument = await run_in_threadpool(self._instrument, canonical_id)
@@ -247,7 +254,7 @@ class MarketResearch:
             return result.model_copy(update={"retrieved_at": utc_now(), "issues": ["provider_timeout"]})
         except Exception:
             return result.model_copy(update={"retrieved_at": utc_now(), "issues": ["provider_unavailable"]})
-        result.retrieved_at, result.history = snapshot.retrieved_at, snapshot.inputs
+        result.retrieved_at, result.snapshot = snapshot.retrieved_at, snapshot
         if snapshot.inputs.status != "available":
             result.issues = [snapshot.inputs.reason or "history_unavailable"]
             return result
@@ -256,4 +263,21 @@ class MarketResearch:
         if item.catalogue_currency and snapshot.inputs.quote_unit != item.catalogue_currency:
             result.issues.append("price_unit_differs_from_catalogue")
         result.status = "partial" if result.issues else "available"
+        return result
+
+    async def history(self, canonical_id: str, lookback_calendar_days: int = 90) -> HistoryResult:
+        result = await self._snapshot(canonical_id, lookback_calendar_days)
+        # History availability depends on validated inputs, not indicator warmup.
+        return HistoryResult(**result.model_dump(exclude={"snapshot"}),
+            history=result.snapshot.inputs if result.snapshot else None)
+
+    async def technical(self, canonical_id: str, lookback_calendar_days: int = 90) -> TechnicalResult:
+        result = await self._snapshot(canonical_id, lookback_calendar_days)
+        if result.snapshot and result.snapshot.inputs.status == "available":
+            if result.snapshot.status == "unavailable":
+                result.status = "unavailable"
+                result.issues.append("technical_observations_unavailable")
+            elif result.snapshot.status == "partial":
+                result.status = "partial"
+                result.issues.append("technical_observations_incomplete")
         return result

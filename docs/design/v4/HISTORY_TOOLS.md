@@ -6,6 +6,13 @@ Bitcoin correctly remained partial without established adapter provider/market t
 SAP.DE coverage and the separately diagnosed catalogue index issue remain open;
 that successful test does not establish a database repair.
 
+After merged #375, the maintainer's 2026-12-06 Hermes report accepts history for
+the tested Apple/BTC and related listings. Equity observations end at the last
+reported market date and crypto retains its own daily window. The same two
+catalogue IDs still return not_found, consistent with the earlier index finding;
+its repair remains unconfirmed. Repeated UNIBTC values are a later source-quality
+review item, not something this tool validates or fills.
+
 ## Contract
 
 `instrument_history(canonical_id, lookback_calendar_days=90)` reads one exact
@@ -114,7 +121,8 @@ permission, hidden-tool rejection, schema bounds, refresh and in-flight revocati
 Consent cases cover independent opt-in and client-ceiling isolation; desktop/mobile
 Chrome journeys exercise the new checkbox and readable permission review.
 
-Installed Hermes/provider history acceptance and PR CI remain separate gates.
-Technical observations and protected research are later tools; full Journal and
+Initial installed Hermes/history acceptance is maintainer-confirmed for the tested
+listings. The next [technical observations tool](TECHNICAL_TOOLS.md) has its own
+consent and acceptance gate. Protected research remains later work; full Journal and
 Portfolio lifecycle/mutation work remains required for v4. Broader exposed-service
 foundation gates remain open as recorded in CONNECTION.md.

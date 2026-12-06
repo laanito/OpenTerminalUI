@@ -8,10 +8,12 @@ const scopeDescriptions: Record<string, string> = {
   "connection:read": "Check this agent’s connection and approved capabilities.",
   "market:read": "Search the public instrument catalogue and retrieve quotes from configured market-data providers.",
   "market:history": "Read bounded daily closing-price history from configured market-data providers.",
+  "market:technical": "Read existing technical observations and their bounded daily source history. No AI synthesis or trading actions.",
 };
 const optionalPermissions = [
   { scope: "market:read", label: "Allow public market research: search listings and read quotes." },
   { scope: "market:history", label: "Allow public price history: read bounded daily closing prices." },
+  { scope: "market:technical", label: "Allow technical observations: read existing measures and their daily source history." },
 ];
 
 export function OAuthConsentPage() {
