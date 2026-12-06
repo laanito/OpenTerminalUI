@@ -12,9 +12,13 @@ The initial Hermes connection has maintainer acceptance after #372. The
 new explicit scope and has maintainer Hermes acceptance after #374. The
 [daily history slice](HISTORY_TOOLS.md) reuses the bounded adjusted-close contract
 behind separate opt-in consent and has maintainer Hermes acceptance after #375.
-The next [technical observations slice](TECHNICAL_TOOLS.md) exposes the existing
-three deterministic measures and source inputs with its own scope. OHLCV/intraday,
-expanded analysis and private-source tools below remain work.
+The [technical observations slice](TECHNICAL_TOOLS.md) exposes the existing three
+measures and source inputs with its own scope and has Hermes acceptance after #376.
+The next [private Note retrieval slice](NOTE_RESEARCH.md) shares ranking, citation
+and chunk helpers, checks live source identity and requires `research:notes`.
+It excludes financial/promoted-Brain contexts and all other source families.
+OHLCV/intraday, expanded analysis, broader private-source reads and explicit Brain
+synthesis below remain work.
 
 ## Proposed workflow groups
 

@@ -115,7 +115,10 @@ cover older grants, technical-only and combined consent, hidden-tool rejection,
 strict request bounds, refresh and in-flight revocation. Desktop/mobile Chrome and
 frontend cases exercise explicit independent consent and readable scope review.
 
-Installed Hermes/provider technical acceptance and PR CI remain open. Protected
-research and full Journal/Portfolio management remain future v4 work; broader
+After merged #376, the maintainer's 2026-12-06 Hermes report accepts Apple/BTC
+technical results and insufficient-warmup behaviour for the short Apple window.
+The next [private Note search](NOTE_RESEARCH.md) exposes only eligible owner-scoped
+excerpts without synthesis. Broader private research and full Journal/Portfolio
+management remain future v4 work; broader
 foundation gates remain open. Provider repair/expanded analysis retain their
 separate roadmap scope.

@@ -20,7 +20,10 @@ private research. [Daily history](HISTORY_TOOLS.md) adds a separate opt-in
 `market:history` scope; [technical observations](TECHNICAL_TOOLS.md) use separate
 `market:technical` consent, explicitly including source history. Older grants gain
 no new authority. Legacy Notes keys and
-browser REST authentication remain separate.
+browser REST authentication remain separate. The first
+[private Note search](NOTE_RESEARCH.md) requires distinct `research:notes` consent;
+its true `private_research` connection flag refers only to the documented Note
+contexts, not Journal/Portfolio access or synthesis.
 
 ## Host setup (explicit opt-in)
 

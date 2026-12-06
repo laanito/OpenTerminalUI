@@ -9,11 +9,13 @@ const scopeDescriptions: Record<string, string> = {
   "market:read": "Search the public instrument catalogue and retrieve quotes from configured market-data providers.",
   "market:history": "Read bounded daily closing-price history from configured market-data providers.",
   "market:technical": "Read existing technical observations and their bounded daily source history. No AI synthesis or trading actions.",
+  "research:notes": "Search your general, security, watchlist and news notes using configured query embeddings. Excludes financial and promoted-Brain contexts. No answer generation.",
 };
 const optionalPermissions = [
   { scope: "market:read", label: "Allow public market research: search listings and read quotes." },
   { scope: "market:history", label: "Allow public price history: read bounded daily closing prices." },
   { scope: "market:technical", label: "Allow technical observations: read existing measures and their daily source history." },
+  { scope: "research:notes", label: "Allow private note research: search supported notes using embeddings." },
 ];
 
 export function OAuthConsentPage() {
@@ -57,7 +59,7 @@ export function OAuthConsentPage() {
         <p className="break-words text-sm">Signed in as {user?.email}</p>
         <ul aria-label="Requested permissions" className="list-disc space-y-2 pl-5 text-sm">{selectedScopes.map(scope => <li key={scope}>{Object.prototype.hasOwnProperty.call(scopeDescriptions, scope) ? scopeDescriptions[scope] : `Unrecognized permission: ${scope}`}</li>)}</ul>
         {optionalPermissions.filter(permission => review.available_scopes?.includes(permission.scope)).map(permission => <label key={permission.scope} className="flex items-start gap-3 text-sm"><input className="mt-1" type="checkbox" checked={selectedScopes.includes(permission.scope)} disabled={busy} onChange={event => setSelectedScopes(event.target.checked ? [...new Set([...selectedScopes, permission.scope])] : selectedScopes.filter(scope => scope !== permission.scope))} /><span>{permission.label}</span></label>)}
-        <p className="text-sm">This connection cannot read private notes, Journal entries or portfolios, and cannot make changes to your records.</p>
+        <p className="text-sm">{selectedScopes.includes("research:notes") ? "This connection can search the note contexts listed above. It cannot read Journal entries, portfolio records, financial contextual notes or promoted Brain notes, and cannot change your records." : "This connection cannot read private notes, Journal entries or portfolios, and cannot make changes to your records."}</p>
         {!understood && <p role="alert" className="text-sm">This browser cannot describe all requested permissions. Approval is unavailable; deny or update the terminal first.</p>}
         <details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer text-sm">Connection details</summary><dl className="mt-3 space-y-2 break-all text-sm"><dt>Registered callback</dt><dd>{review.redirect_uri}</dd><dt>Requested scope</dt><dd>{review.scopes.join(", ")}</dd><dt>Request expires</dt><dd>{new Date(review.expires_at * 1000).toLocaleString()}</dd></dl></details>
         <label className="block space-y-1"><span className="text-sm">Connection name</span><input className={AUTH_INPUT_CLASS} value={name} onChange={event => setName(event.target.value)} maxLength={128} disabled={busy} /></label>

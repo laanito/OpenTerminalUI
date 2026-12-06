@@ -7,7 +7,7 @@ for (const width of [1440, 390]) {
   test(`@smoke OAuth consent, bounded connection cards and revocation at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 1000 });
     const marketEnabled = width === 1440;
-    const scopes = marketEnabled ? ["connection:read", "market:read", "market:history", "market:technical"] : ["connection:read", "market:history", "market:technical"];
+    const scopes = marketEnabled ? ["connection:read", "market:read", "market:history", "market:technical", "research:notes"] : ["connection:read", "market:history", "market:technical", "research:notes"];
     const writes: any[] = []; let revoked = false, failed = false;
     await page.routeWebSocket("**/*", socket => socket.close());
     await page.route("**/api/**", async route => {
@@ -38,6 +38,10 @@ for (const width of [1440, 390]) {
     const technicalCheckbox = approval.getByRole("checkbox", { name: /Allow technical observations/ });
     await expect(technicalCheckbox).not.toBeChecked(); await technicalCheckbox.check();
     await expect(approval.getByRole("list", { name: "Requested permissions" })).toContainText("No AI synthesis or trading actions");
+    const noteCheckbox = approval.getByRole("checkbox", { name: /Allow private note research/ });
+    await expect(noteCheckbox).not.toBeChecked(); await noteCheckbox.check();
+    await expect(approval).toContainText("cannot read Journal entries");
+    await expect(approval.getByRole("list", { name: "Requested permissions" })).toContainText("No answer generation");
     await approval.getByText("Connection details", { exact: true }).click();
     await expect(approval.getByText("http://127.0.0.1:49199/callback", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
