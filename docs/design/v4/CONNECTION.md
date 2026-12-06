@@ -17,7 +17,9 @@ consent. Existing grants are never expanded automatically. That document contain
 upgrade steps and the exact supported-data boundary. The earlier internal
 `research:read` storage contract does not authorize either public market tools or
 private research. [Daily history](HISTORY_TOOLS.md) adds a separate opt-in
-`market:history` scope; quote grants gain no new authority. Legacy Notes keys and
+`market:history` scope; [technical observations](TECHNICAL_TOOLS.md) use separate
+`market:technical` consent, explicitly including source history. Older grants gain
+no new authority. Legacy Notes keys and
 browser REST authentication remain separate.
 
 ## Host setup (explicit opt-in)

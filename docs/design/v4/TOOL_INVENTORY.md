@@ -9,10 +9,12 @@ see [access and operations](ACCESS_AND_OPERATIONS.md) and the proposed
 
 The initial Hermes connection has maintainer acceptance after #372. The
 [public market slice](MARKET_TOOLS.md) implements resolution/quote reads behind a
-new explicit scope and has maintainer Hermes acceptance after #374. The next
+new explicit scope and has maintainer Hermes acceptance after #374. The
 [daily history slice](HISTORY_TOOLS.md) reuses the bounded adjusted-close contract
-behind separate opt-in consent; OHLCV/intraday, technical and private-source tools
-below remain work.
+behind separate opt-in consent and has maintainer Hermes acceptance after #375.
+The next [technical observations slice](TECHNICAL_TOOLS.md) exposes the existing
+three deterministic measures and source inputs with its own scope. OHLCV/intraday,
+expanded analysis and private-source tools below remain work.
 
 ## Proposed workflow groups
 

@@ -6431,11 +6431,12 @@
                   "enum": [
                     "connection:read",
                     "market:read",
-                    "market:history"
+                    "market:history",
+                    "market:technical"
                   ],
                   "type": "string"
                 },
-                "maxItems": 3,
+                "maxItems": 4,
                 "type": "array"
               },
               {

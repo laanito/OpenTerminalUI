@@ -20,6 +20,7 @@ contract.
 | v4 remote MCP scope, workflow inventory and access proposal | [`design/v4/SCOPE.md`](design/v4/SCOPE.md), [`design/v4/TOOL_INVENTORY.md`](design/v4/TOOL_INVENTORY.md), [`design/v4/ACCESS_AND_OPERATIONS.md`](design/v4/ACCESS_AND_OPERATIONS.md), [`design/v4/OAUTH_FOUNDATION.md`](design/v4/OAUTH_FOUNDATION.md), [`design/v4/COMPATIBILITY.md`](design/v4/COMPATIBILITY.md) |
 | v4 public instrument research tools and scope upgrade | [`design/v4/MARKET_TOOLS.md`](design/v4/MARKET_TOOLS.md) |
 | v4 bounded daily history tool and Hermes acceptance | [`design/v4/HISTORY_TOOLS.md`](design/v4/HISTORY_TOOLS.md) |
+| v4 existing technical observations and consent | [`design/v4/TECHNICAL_TOOLS.md`](design/v4/TECHNICAL_TOOLS.md) |
 | v4 OAuth/MCP connection setup, consent and client acceptance | [`design/v4/CONNECTION.md`](design/v4/CONNECTION.md) |
 | v4 OAuth storage, migration and remaining connection work | [`design/v4/STORAGE.md`](design/v4/STORAGE.md) |
 | Product roadmap and releases | [`wiki/Roadmap.md`](wiki/Roadmap.md), [`wiki/Releasing.md`](wiki/Releasing.md) |

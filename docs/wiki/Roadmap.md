@@ -177,9 +177,11 @@ adds opt-in consent, connection review/revocation and a separately scoped protec
 connection-check tool. Research and management tools remain to implement; this is
 not the v4 release gate. Hermes connection and
 [public instrument resolution/quote tools](../design/v4/MARKET_TOOLS.md) have
-maintainer acceptance after #374. The next
+maintainer acceptance after #374. The
 [daily closing-price history tool](../design/v4/HISTORY_TOOLS.md) requires separate
-explicit `market:history` consent. Technical and protected-source tools remain work;
+explicit `market:history` consent and has Hermes acceptance after #375. The next
+[technical observations tool](../design/v4/TECHNICAL_TOOLS.md) exposes the existing
+three measures with explicit `market:technical` consent. Protected-source tools remain work;
 no private access or financial mutations follow from public-market permissions.
 
 Build an OTUI MCP as the preferred external-agent interface, including agents such
