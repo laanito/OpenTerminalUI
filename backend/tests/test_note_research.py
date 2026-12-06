@@ -192,3 +192,51 @@ async def test_vector_budget_prevents_large_corpus_materialization(corpus, monke
     result = await corpus.service.search("alice", "query")
     assert result.status == "unavailable" and result.issues == ["corpus_limit_exceeded"]
     assert not corpus.state.queries
+
+
+def similarity_vector(score):
+    import math
+    return [score, math.sqrt(1-score*score)]
+
+
+@pytest.mark.asyncio
+async def test_moderate_nearest_neighbors_do_not_force_a_positive_result(corpus):
+    corpus.add("candidate-a", vector=similarity_vector(.5))
+    corpus.add("candidate-b", vector=similarity_vector(.4))
+    result = await corpus.service.search("alice", "synthetic query")
+    assert result.status == "no_matches" and result.index_status == "ready"
+    assert not result.citations and not result.has_more
+    assert result.selection_reason == "no_candidates_above_min_score"
+    assert result.best_candidate_score == pytest.approx(.5)
+    assert result.min_score == .6 and result.relevance_verification == "not_performed"
+    assert not result.issues
+    broader = await corpus.service.search("alice", "synthetic query", min_score=.3)
+    assert broader.status == "matches" and len(broader.citations) == 2
+    assert broader.min_score == .3 and broader.relevance_verification == "not_performed"
+
+
+@pytest.mark.asyncio
+async def test_recency_cannot_promote_below_threshold_candidates_or_inflate_has_more(corpus):
+    corpus.add("older-accepted", vector=similarity_vector(.61), effective=datetime(2020,1,1))
+    corpus.add("recent-rejected", vector=similarity_vector(.59), effective=datetime.now(timezone.utc))
+    result = await corpus.service.search("alice", "synthetic query", limit=1)
+    assert [citation.ref_id for citation in result.citations] == ["older-accepted"]
+    assert not result.has_more and result.selection_reason == "candidates_above_min_score"
+
+
+@pytest.mark.asyncio
+async def test_relevance_rejection_does_not_hide_index_incompleteness(corpus):
+    corpus.add("weak", vector=similarity_vector(.4))
+    corpus.add("unindexed", indexed=False)
+    result = await corpus.service.search("alice", "synthetic query")
+    assert result.status == "partial" and result.index_status == "incomplete"
+    assert result.selection_reason == "no_candidates_above_min_score" and not result.citations
+    assert result.issues == ["index_incomplete"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("minimum", [-.01, 1.01, True, "0.6", float("nan"), float("inf"), 10**1000])
+async def test_minimum_score_is_validated_before_embedding(corpus, minimum):
+    corpus.add("fresh")
+    with pytest.raises(ValueError): await corpus.service.search("alice", "query", min_score=minimum)
+    assert not corpus.state.queries
