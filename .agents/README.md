@@ -1,5 +1,17 @@
 # External-agent project context
 
+PR #377 follow-up: PostgreSQL CI exposed a legacy schema gap: brain_chunks was
+created by app startup/create_all but not Alembic. Additive frozen migration
+0027_brain_chunks now creates the portable table/indexes when missing and preserves
+existing rows/JSON/native pgvector columns; downgrade preserves data. The migrated
+PostgreSQL table checklist now requires brain_chunks. Two migration regressions
+and 23 Note retrieval cases pass. A separate disposable PostgreSQL 16 instance
+reproduced absence at 0026, then passed migrated owned retrieval/freshness using
+savepoint sessions and runtime-table/native-vector preservation probes at 0027.
+No production DB/app/deployment action; CI safety guards remain unchanged. Actual
+GitHub rerun remains pending. Deploy normal Alembic head for this PR; no env/deps
+change. The read tool still performs no schema/index writes or reindexing.
+
 Current slice (2026-12-06): #376 merged and maintainer/Hermes accepts technical
 Apple/BTC and short-window warmup. Next PR adds research_search with new explicit
 research:notes scope; old public/internal research:read grants gain no authority.
@@ -14,8 +26,9 @@ dimension/capacity/provider errors are distinct from no matches. Legacy index ha
 no embedding-model ID; dimension-only compatibility is explicitly unverified.
 Limits: query1000, result1–10 excerpts (280 chars+ellipsis), 1000 notes/5000 chunks/
 2M source chars, vector<=4096, async20s budget. See docs/design/v4/NOTE_RESEARCH.md
-for full bounds, setup and private Hermes acceptance prompt. No env/schema/deps
-change. Local synthetic backend/HTTP/frontend/browser/build checks pass; guarded
+for full bounds, setup and private Hermes acceptance prompt. No env/dependency
+change; additive migration 0027 covers migration-only installs. Local synthetic
+backend/HTTP/frontend/browser/build checks pass; guarded
 PostgreSQL CI contract added, actual lane result and installed private-embedding
 acceptance pending. No production corpus/provider/deploy/client/DB repair action.
 Next: broader owner/domain research and explicit generation, then full ingestion/

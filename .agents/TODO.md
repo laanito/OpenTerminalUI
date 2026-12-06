@@ -1,5 +1,12 @@
 # Current project state and backlog
 
+PR #377 CI follow-up: additive migration 0027_brain_chunks fixes the legacy missing
+Alembic table, preserving runtime-created index rows and optional native vectors.
+PostgreSQL's migration-only checklist now requires it. Two migration regressions
+plus 23 Note retrieval cases pass; disposable PostgreSQL 16 probes verify the old
+failure, fresh migrated retrieval/freshness and legacy-data/native-vector retention.
+No production DB/deploy action; existing CI guards unchanged. GitHub rerun pending.
+
 Current v4 slice (2026-12-06): #376 merged and technical tool is maintainer/Hermes
 accepted. Next PR adds bounded research_search over owner-scoped eligible Notes
 with fresh research:notes consent. No financial/promoted-Brain contexts, other

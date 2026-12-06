@@ -30,6 +30,7 @@ def test_postgres_lane_uses_migrated_disposable_database() -> None:
         "notes",
         "api_keys",
         "brain_memos",
+        "brain_chunks",
         "news_text_snapshots",
         "news_sentiment_assessments",
         "comparison_captures",

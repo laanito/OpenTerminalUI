@@ -127,8 +127,15 @@ hermes mcp login otui
 Choose **Allow private note research** on fresh browser consent. It is offered only
 when the host permits this scope; it defaults off for a connection-only request.
 Client configuration, a ceiling change or refresh never expands an existing grant.
-No `.env` change, migration or dependency installation is required. Ensure the
-existing Notes index and configured embeddings work; missing/stale data calls for
+No `.env` change or dependency installation is required. Deploy the usual Alembic
+upgrade through **`0027_brain_chunks`**: it creates the portable Brain index when
+absent, without relying on application startup's `create_all()`. Existing tables,
+private chunks, JSON embeddings and optional native pgvector columns are preserved;
+missing portable indexes are added. It does not initialize pgvector, reindex
+sources or change financial records. Downgrade preserves index data. This fixes a
+legacy schema gap exposed by the migration-only PostgreSQL lane; the MCP read path
+itself still runs no DDL. Ensure the existing Notes index and configured embeddings
+work; missing/stale data calls for
 an explicit host/browser indexing action, not an unattended MCP write.
 
 Suggested acceptance prompt (results contain private research; keep them private):
@@ -154,7 +161,13 @@ failures, bounds, timeout and cancellation. The existing Brain suites guard the
 shared-helper extraction. Actual SDK HTTP OAuth profiles cover old grants,
 private-only and combined consent, owner binding, limits, refresh and revocation.
 A new owner/freshness contract is included in the already guarded disposable
-PostgreSQL CI module; no local production database is used for testing. Frontend
+PostgreSQL CI module, and its migration-only table check now requires brain_chunks.
+Migration regressions cover fresh creation, repeat upgrade and existing-table/data
+preservation. A separate disposable PostgreSQL 16 probe reproduced the missing
+table at 0026, then verified migration-only owned retrieval/freshness at 0027 and
+preservation of existing chunks, timestamps, JSON and native-vector values. The
+normal CI-only pytest guards remain unchanged; no production database was used.
+Frontend
 and desktop/mobile Chrome checks exercise explicit private-source consent.
 
 PR CI, actual PostgreSQL lane results and installed Hermes/private-embedding
