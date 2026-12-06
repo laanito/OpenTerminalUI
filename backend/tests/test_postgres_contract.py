@@ -24,6 +24,7 @@ def test_postgres_lane_uses_migrated_disposable_database() -> None:
     inspector = inspect(engine)
     for table in (
         "users",
+        "journal_entries",
         "portfolios",
         "portfolio_holdings",
         "portfolio_transactions",
@@ -287,5 +288,38 @@ async def test_private_note_search_is_owner_scoped_and_fresh_without_index_ddl()
             with sessions.begin() as db: db.get(NoteORM, own_note).body = "Changed synthetic research"
             stale = await service.search(owner, "synthetic query")
             assert stale.status == "unavailable" and stale.index_status == "stale"
+        finally:
+            transaction.rollback()
+
+
+@pytest.mark.asyncio
+async def test_journal_agent_reads_preserve_owner_fractional_units_and_unknown_currency() -> None:
+    from datetime import date, datetime
+    from uuid import uuid4
+    from sqlalchemy.orm import sessionmaker
+    from backend.models.journal import JournalEntry
+    from backend.agent_tools.journal import JournalReads, JournalFilters
+
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        sessions = sessionmaker(bind=connection, join_transaction_mode="create_savepoint")
+        owner, other = str(uuid4()), str(uuid4())
+        try:
+            with sessions() as db:
+                own = JournalEntry(user_id=owner, symbol="SYNTH", direction="LONG", entry_date=datetime(2026,1,2,23,59),
+                    entry_price=100, quantity=.125, fees=.015, notes="Synthetic owned narrative", tags=["review"])
+                foreign = JournalEntry(user_id=other, symbol="SECRET", direction="SHORT", entry_date=datetime(2026,1,2),
+                    entry_price=100, quantity=1, fees=0, notes="SECRET_OTHER", tags=[])
+                db.add_all([own, foreign]); db.flush()
+                own_id, foreign_id = own.id, foreign.id
+                db.commit()
+            service = JournalReads(sessions)
+            result = await service.list(owner, JournalFilters(end_date=date(2026,1,2), tags=["review"]))
+            assert result.status == "available" and [entry.id for entry in result.entries] == [own_id]
+            assert "SECRET" not in result.model_dump_json() and "notes" not in result.entries[0].model_dump()
+            detail = await service.get(owner, own_id)
+            assert detail.entry.quantity == .125 and detail.entry.fees == .015
+            assert detail.entry.monetary_currency is None and detail.entry.notes == "Synthetic owned narrative"
+            assert (await service.get(owner, foreign_id)).status == "not_found"
         finally:
             transaction.rollback()

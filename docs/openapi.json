@@ -6433,11 +6433,12 @@
                     "market:read",
                     "market:history",
                     "market:technical",
-                    "research:notes"
+                    "research:notes",
+                    "journal:read"
                   ],
                   "type": "string"
                 },
-                "maxItems": 5,
+                "maxItems": 6,
                 "type": "array"
               },
               {

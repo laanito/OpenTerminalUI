@@ -14,7 +14,7 @@ class ConnectionCheck(BaseModel):
     connected: Literal[True] = True
     client_id: str
     grant_id: str
-    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search"]]
+    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get"]]
     private_research: bool = False
     financial_writes: Literal[False] = False
 
@@ -49,6 +49,7 @@ def configured_settings():
 def build_runtime(sessions, settings):
     from backend.agent_tools.permissions import ScopedMCPServer, TOOL_SCOPES, principal_for
     from backend.services.brain.note_search import NoteSearch, NoteSearchResult, ResearchQuery, MinimumScore, DEFAULT_MIN_SCORE
+    from backend.agent_tools.journal import JournalReads, JournalFilters, JournalListResult, JournalGetResult, EntryID
     from backend.agent_tools.market import MarketResearch, QueryText, CatalogueID, MarketContext, QuoteResult, ResolutionResult, HistoryResult, TechnicalResult
     from mcp.server.mcpserver.exceptions import ToolError
     from pydantic import Field
@@ -86,11 +87,12 @@ def build_runtime(sessions, settings):
         if principal is None:
             raise ValueError("Connection is no longer authorized")
         return ConnectionCheck(client_id=principal.client_id, grant_id=principal.grant_id,
-            private_research="research:notes" in principal.scopes,
+            private_research=bool({"research:notes", "journal:read"} & principal.scopes),
             capabilities=[name for name, needed in TOOL_SCOPES.items() if needed <= principal.scopes])
 
     research = MarketResearch(sessions)
     note_research = NoteSearch(sessions)
+    journal_reads = JournalReads(sessions)
     read_only = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
 
     @mcp.tool(annotations=read_only)
@@ -126,6 +128,25 @@ def build_runtime(sessions, settings):
             return await note_research.search(principal.owner_id, query, limit, min_score=min_score)
         except ValueError:
             raise ToolError("Use a nonblank query up to 1000 characters, a limit from 1 to 10 and a finite min_score from 0 to 1.") from None
+
+    journal_read_only = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
+
+    @mcp.tool(annotations=journal_read_only)
+    async def journal_list(filters: JournalFilters | None = None, limit: Annotated[int, Field(ge=1, le=50, strict=True)] = 20, before_id: EntryID | None = None) -> JournalListResult:
+        """List this owner's recorded Journal summaries, newest entry-date/ID first. Limit 1..50; continue with next_before_id and unchanged filters. Recorded calendar-date filters are inclusive; timestamps and monetary denomination are unverified. A partial tag-scan page can be empty with a continuation. No narratives, model, portfolio access or writes. Requires journal:read."""
+        principal = await principal_for(store, TOOL_SCOPES["journal_list"])
+        if principal is None: raise ToolError("Connection is no longer authorized")
+        try:
+            return await journal_reads.list(principal.owner_id, filters, limit, before_id)
+        except ValueError:
+            raise ToolError("Use valid Journal filters, a limit from 1 to 50 and a positive before_id.") from None
+
+    @mcp.tool(annotations=journal_read_only)
+    async def journal_get(entry_id: EntryID) -> JournalGetResult:
+        """Read one owned Journal entry and its bounded narrative. Foreign/missing IDs are indistinguishable. Amounts/PnL are stored values, not verified currency totals; quantity is asset units. Text truncation is explicit. No model, source indexing, portfolio access or writes. Requires journal:read."""
+        principal = await principal_for(store, TOOL_SCOPES["journal_get"])
+        if principal is None: raise ToolError("Connection is no longer authorized")
+        return await journal_reads.get(principal.owner_id, entry_id)
 
     http_app = mcp.streamable_http_app(json_response=True, stateless_http=True, max_request_body_size=16384,
         transport_security=TransportSecuritySettings(allowed_hosts=[urlsplit(settings.issuer).netloc], allowed_origins=[settings.issuer]))

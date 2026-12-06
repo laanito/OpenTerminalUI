@@ -14,9 +14,13 @@ new explicit scope and has maintainer Hermes acceptance after #374. The
 behind separate opt-in consent and has maintainer Hermes acceptance after #375.
 The [technical observations slice](TECHNICAL_TOOLS.md) exposes the existing three
 measures and source inputs with its own scope and has Hermes acceptance after #376.
-The next [private Note retrieval slice](NOTE_RESEARCH.md) shares ranking, citation
+The [private Note retrieval slice](NOTE_RESEARCH.md) shares ranking, citation
 and chunk helpers, checks live source identity and requires `research:notes`.
 It excludes financial/promoted-Brain contexts and all other source families.
+After #378, the maintainer accepts its tested covered/unrelated query behavior,
+with semantic relevance still unverified. The next [Journal reads](JOURNAL_READS.md)
+add bounded owner list/detail under distinct journal:read consent, sharing REST's
+owner/filter rules and exposing currency/time limits without writes or synthesis.
 OHLCV/intraday, expanded analysis, broader private-source reads and explicit Brain
 synthesis below remain work.
 
@@ -32,7 +36,7 @@ mean a generic `action + arbitrary JSON` tool or HTTP endpoint passthrough.
 | `research_search`; explicit `brain_ask` | `backend/services/brain/brain_service.py`, vector store/indexer; `backend/api/routes/brain.py` | Factor reusable owner-scoped retrieval/reranking/citations out of synthesis. Semantic retrieval may need embeddings; it must not automatically request answer generation. Expose unavailable/stale index distinctly from no matches. |
 | List/read Brain Log and saved comparison evidence | `backend/api/routes/brain_memos.py`, `comparison_captures.py` | Preserve owner/source identity and original versus current evidence; read does not regenerate, promote or refresh. New generation is explicit. |
 | `notes_upsert_external` | `backend/api/routes/external_notes.py` | Reuse stable owner/source/external-ID identity and effective dates. Preserve old HTTP/API-key contracts. Return persistence and indexing outcomes separately. |
-| `journal_list`, `journal_get` | `backend/api/routes/journal.py` | Bound pagination/results and all current filters; list/detail must share the authenticated owner. |
+| `journal_list`, `journal_get` | `backend/services/journal_reads.py`, `backend/agent_tools/journal.py`; existing REST router | Bounded read slice implemented with separate consent; installed acceptance pending. See JOURNAL_READS.md for filters, paging and denomination/time semantics. |
 | `journal_create`, `journal_update`, `journal_close`, `journal_reopen`, `journal_delete` | Same router; update supports paired exit date/price and `clear_exit` | Shared business service, durable mutation receipts, revision conflicts and audit. Close/reopen are explicit lifecycle operations over the same Journal record, not Portfolio trades. Preserve numeric/date validation and outcome calculation. |
 | `journal_import` | Same router, `/import-csv` | Existing handler reads the upload and commits once after row flushes. Add input/row bounds, complete validation, stable batch/row identity, repeat-safe result lookup and explicit failure semantics. Do not equate transaction rollback with retry idempotency. |
 | Journal stats/calendar/equity curve/gaps | Same router, `/stats`, `/calendar`, `/equity-curve`, `/gaps` | Preserve current statistical meaning and bounded ranges. Current gap review is deterministic missing/stale-field inspection, not an LLM call. Any future/other model-backed review remains explicitly separate. |

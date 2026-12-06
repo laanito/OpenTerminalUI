@@ -22,6 +22,7 @@ contract.
 | v4 bounded daily history tool and Hermes acceptance | [`design/v4/HISTORY_TOOLS.md`](design/v4/HISTORY_TOOLS.md) |
 | v4 existing technical observations and consent | [`design/v4/TECHNICAL_TOOLS.md`](design/v4/TECHNICAL_TOOLS.md) |
 | v4 owner-scoped private Note search and index states | [`design/v4/NOTE_RESEARCH.md`](design/v4/NOTE_RESEARCH.md) |
+| v4 Journal read tools, paging and separate consent | [`design/v4/JOURNAL_READS.md`](design/v4/JOURNAL_READS.md) |
 | v4 OAuth/MCP connection setup, consent and client acceptance | [`design/v4/CONNECTION.md`](design/v4/CONNECTION.md) |
 | v4 OAuth storage, migration and remaining connection work | [`design/v4/STORAGE.md`](design/v4/STORAGE.md) |
 | Product roadmap and releases | [`wiki/Roadmap.md`](wiki/Roadmap.md), [`wiki/Releasing.md`](wiki/Releasing.md) |

@@ -22,8 +22,10 @@ private research. [Daily history](HISTORY_TOOLS.md) adds a separate opt-in
 no new authority. Legacy Notes keys and
 browser REST authentication remain separate. The first
 [private Note search](NOTE_RESEARCH.md) requires distinct `research:notes` consent;
-its true `private_research` connection flag refers only to the documented Note
-contexts, not Journal/Portfolio access or synthesis.
+its `private_research` connection flag reports approved private reads, not blanket
+authority. [Journal reads](JOURNAL_READS.md) require independent `journal:read`
+consent. Consult the live capability list; neither scope grants Portfolio access,
+synthesis or financial writes, and Journal consent does not expand Note search.
 
 ## Host setup (explicit opt-in)
 

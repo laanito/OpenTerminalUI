@@ -5,6 +5,12 @@ technical measures, dates, source identities and short-window warmup behaved as
 intended. Catalogue index maintenance, missing SAP.DE coverage and later crypto
 source-quality review remain separate open findings.
 
+After merged #378, the maintainer accepts the tested covered/unrelated Note queries:
+the covered query retains citations and the unrelated query returns ready/no_matches
+at the default cutoff. This validates those cases without establishing general
+semantic accuracy. The next [Journal read slice](JOURNAL_READS.md) has independent
+domain permission and does not expand this tool's source/context allowlist.
+
 ## First private retrieval contract
 
 `research_search(query, limit=6, min_score=0.6)` returns indexed excerpts from the grant owner's
@@ -146,8 +152,11 @@ saved capture, indexing outcome or persistence receipt is implied by retrieval.
 
 The new permission is **`connection:read` + `research:notes`**. The earlier internal
 `research:read` storage scope and all public-market grants do not authorize this
-tool. `connection_status.private_research=true` means this narrow approved Note
-scope, not arbitrary private-source access. Financial writes remain false.
+tool. `connection_status.private_research=true` reports an approved private-read
+capability (eligible Notes and/or separately approved Journal reads); inspect the
+capability list for the actual tools. It does not imply arbitrary private-source
+access, and Journal permission never expands research_search. Financial writes
+remain false.
 
 After deploying the merged image, preserve whichever public scopes are wanted and
 explicitly enable Note retrieval on the registered client:

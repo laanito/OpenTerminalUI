@@ -184,7 +184,11 @@ explicit `market:history` consent and has Hermes acceptance after #375. The next
 three measures with explicit `market:technical` consent and has Hermes acceptance
 after #376. The next [private Note search](../design/v4/NOTE_RESEARCH.md) is limited
 to eligible owner-scoped Note contexts with explicit `research:notes` consent.
-Broader source/domain reads and explicit Brain synthesis remain work;
+The tested covered/unrelated Note queries have maintainer acceptance after #378;
+broader semantic accuracy remains unverified. The next
+[Journal read slice](../design/v4/JOURNAL_READS.md) adds owner-scoped list/detail
+with independent journal:read consent. Broader source/domain research and explicit
+Brain synthesis remain work;
 no private access or financial mutations follow from public-market permissions.
 
 Build an OTUI MCP as the preferred external-agent interface, including agents such

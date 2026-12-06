@@ -1,5 +1,27 @@
 # External-agent project context
 
+Current slice after merged #378: maintainer accepts the tested covered/unrelated
+Note searches with correct abstention/diagnostics; broader semantic relevance stays
+unverified. Next PR adds journal_list/journal_get under independent journal:read
+consent. Grant owner is authoritative in list/detail/cursor queries; old Notes/
+public grants cannot discover/call these. Private flag reports approved Notes or
+Journal reads, not blanket authority. research_search stays Note-only even when
+Journal is granted. No writes/models/indexing/provider/portfolio data access.
+Shared REST owner/filter/serialization rules extracted without changing REST list
+or response semantics. MCP pages1–50, newest date/ID keyset; bounded tag scans can
+yield an empty partial continuation. Lists do not fetch narratives; detail SQL
+clips to20k chars with length/truncation flags. Values/PnL are recorded, quantity
+asset units, currency not persisted/null; legacy timestamp timezone unverified.
+See docs/design/v4/JOURNAL_READS.md for setup/contracts/private Hermes prompt.
+20 service/REST +67 OAuth/store cases pass, including10 SDK permission profiles;
+7 frontend and2 desktop/mobile Chrome checks/build pass. Separate disposable PG16
+migration-only probe verifies owner/date/tag/decimal/cursor/text-bound behavior;
+new guarded CI contract added. CI and installed Journal acceptance pending. No new
+env/migration/deps or production corpus/client/deploy/DB action. Full Journal
+lifecycle/receipts/revisions/currency/write contracts and full Portfolio management
+remain v4 work; earlier source/provider/foundation findings stay open. Earlier
+snapshots below are historical.
+
 Current fix after merged #377: installed Hermes confirms owner/scope/index checks,
 but unrelated queries still passed the old MCP 0.2 cosine floor. Do not mark the
 relevance gate accepted or reproduce private corpus excerpts/IDs in public PRs.
