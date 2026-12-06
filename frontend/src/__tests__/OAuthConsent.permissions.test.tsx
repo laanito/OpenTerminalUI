@@ -53,3 +53,14 @@ test("technical permission independently describes source history and no AI synt
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "market:technical"]));
 });
+
+test("private note search needs explicit consent and describes excluded domains", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "research:notes"] });
+  page(); const box = await screen.findByRole("checkbox", { name: /Allow private note research/ });
+  expect(box).not.toBeChecked(); expect(screen.getByText(/cannot read private notes/)).toBeVisible();
+  fireEvent.click(box);
+  expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("configured query embeddings");
+  expect(screen.getByText(/cannot read Journal entries/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "research:notes"]));
+});

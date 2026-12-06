@@ -6432,11 +6432,12 @@
                     "connection:read",
                     "market:read",
                     "market:history",
-                    "market:technical"
+                    "market:technical",
+                    "research:notes"
                   ],
                   "type": "string"
                 },
-                "maxItems": 4,
+                "maxItems": 5,
                 "type": "array"
               },
               {

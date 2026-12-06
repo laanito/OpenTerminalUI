@@ -1,5 +1,16 @@
 # Current project state and backlog
 
+Current v4 slice (2026-12-06): #376 merged and technical tool is maintainer/Hermes
+accepted. Next PR adds bounded research_search over owner-scoped eligible Notes
+with fresh research:notes consent. No financial/promoted-Brain contexts, other
+private domains, synthesis or auto-index/DDL. Shared ranking/citations/chunk helpers
+and live source freshness; model identity cannot be verified beyond dimensions in
+the legacy index. See `docs/design/v4/NOTE_RESEARCH.md` for bounds/setup/test prompt.
+Local synthetic checks pass; PR/PostgreSQL CI and installed private-embedding
+acceptance pending. No production corpus/provider/deploy/client/DB action. Broader
+domain research, explicit Brain generation and full Journal/Portfolio writes
+remain required v4 work. Earlier snapshots below are historical.
+
 Current v4 slice (2026-12-06): #375 merged; Hermes accepts bounded daily history
 for tested listings. Next scoped PR adds instrument_technical, the existing three
 descriptive measures with formulas/IDs and source inputs, behind new explicit

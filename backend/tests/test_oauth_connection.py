@@ -167,8 +167,8 @@ def test_runtime_is_default_off_and_requires_explicit_same_origin_urls(monkeypat
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("market_access,history_access,technical_access", [(False, False, False), (True, False, False), (False, True, False), (True, True, False), (False, False, True), (True, True, True)])
-async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(data, monkeypatch, market_access, history_access, technical_access):
+@pytest.mark.parametrize("market_access,history_access,technical_access,note_access", [(False, False, False, False), (True, False, False, False), (False, True, False, False), (True, True, False, False), (False, False, True, False), (True, True, True, False), (False, False, False, True), (True, True, True, True)])
+async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(data, monkeypatch, market_access, history_access, technical_access, note_access):
     import asyncio
     import socket
     import time
@@ -181,6 +181,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     from mcp.shared.auth import OAuthClientMetadata, OAuthClientInformationFull, AuthorizationCodeResult
 
     from backend.agent_tools.market import MarketResearch, ResolutionResult, QuoteResult, HistoryResult, TechnicalResult
+    from backend.services.brain.note_search import NoteSearch, NoteSearchResult
     calls, started, release = [], asyncio.Event(), asyncio.Event()
     async def resolve(self, query, market="", limit=10):
         calls.append(query)
@@ -207,10 +208,19 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
         return TechnicalResult(status="not_found", canonical_id=canonical_id,
             lookback_calendar_days=lookback_calendar_days, retrieved_at=datetime.now(timezone.utc),
             issues=["synthetic-fixture-result"])
+    async def note_search(self, owner_id, query, limit=6):
+        assert owner_id == data.owner  # Grant owner, never a tool argument.
+        calls.append(("notes", owner_id, query, limit))
+        if query == "in-flight":
+            started.set()
+            await release.wait()
+        return NoteSearchResult(status="no_matches", query=query, index_status="ready",
+            checked_at=datetime.now(timezone.utc), issues=["synthetic-fixture-result"])
     monkeypatch.setattr(MarketResearch, "resolve", resolve)
     monkeypatch.setattr(MarketResearch, "quote", quote)
     monkeypatch.setattr(MarketResearch, "history", history)
     monkeypatch.setattr(MarketResearch, "technical", technical)
+    monkeypatch.setattr(NoteSearch, "search", note_search)
     requested_scope = "connection:read"
     if market_access:
         requested_scope += " market:read"
@@ -218,9 +228,11 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
         requested_scope += " market:history"
     if technical_access:
         requested_scope += " market:technical"
-    if market_access or history_access or technical_access:
+    if note_access:
+        requested_scope += " research:notes"
+    if market_access or history_access or technical_access or note_access:
         # Host eligibility alone must not expand the owner's selected grant.
-        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read", "market:history", "market:technical"])
+        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read", "market:history", "market:technical", "research:notes"])
     sock = socket.socket(); sock.bind(("127.0.0.1", 0))
     base = f"http://127.0.0.1:{sock.getsockname()[1]}"
     settings = replace(SETTINGS, issuer=base, resource=base + "/mcp", allow_loopback_http=True)
@@ -263,7 +275,16 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                 async with Client(streamable_http_client(settings.resource, http_client=http), cache=None, read_timeout_seconds=10) as client:
                     names = [t.name for t in (await client.list_tools()).tools]
                     expected = ["connection_status", "instrument_resolve", "instrument_quote"] if market_access else ["connection_status"]
-                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else [])
+                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else [])
+                    before_notes = len(calls)
+                    notes_result = await client.call_tool("research_search", {"query": "synthetic question", "limit": 4})
+                    if note_access:
+                        assert notes_result.structured_content["generated_answer"] is False
+                        assert calls[-1] == ("notes", data.owner, "synthetic question", 4)
+                        invalid_notes = await client.call_tool("research_search", {"query": "x"*1001})
+                        assert invalid_notes.is_error and len(calls) == before_notes + 1
+                    else:
+                        assert notes_result.is_error and len(calls) == before_notes
                     before_technical = len(calls)
                     technical_result = await client.call_tool("instrument_technical", {"canonical_id": "fixture:Apple", "lookback_calendar_days": 90})
                     if technical_access:
@@ -296,14 +317,17 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                     result = await client.call_tool("connection_status", {})
                     assert result.structured_content["connected"] is True
                     assert result.structured_content["financial_writes"] is False
+                    assert result.structured_content["private_research"] is note_access
                     first = storage.tokens.refresh_token
                     provider.context.token_expiry_time = time.time() - 1
                     result = await client.call_tool("connection_status", {})
                     assert not result.is_error and storage.tokens.refresh_token != first
                     grant_id = result.structured_content["grant_id"]
                     assert result.structured_content["capabilities"] == names
-                    if market_access or technical_access:
-                        if technical_access:
+                    if market_access or technical_access or note_access:
+                        if note_access:
+                            pending_call = client.call_tool("research_search", {"query": "in-flight"})
+                        elif technical_access:
                             pending_call = client.call_tool("instrument_technical", {"canonical_id": "in-flight"})
                         elif history_access:
                             pending_call = client.call_tool("instrument_history", {"canonical_id": "in-flight"})
@@ -395,7 +419,7 @@ def test_concurrent_consent_only_creates_one_grant(data, consent):
     assert len([g for g in consent.list_grants(owner_id=data.owner) if g.name == "Concurrent"]) == 1
 
 
-@pytest.mark.parametrize("scope", ["market:read", "market:history", "market:technical"])
+@pytest.mark.parametrize("scope", ["market:read", "market:history", "market:technical", "research:notes"])
 def test_scope_ceiling_and_optional_market_consent_never_upgrade_old_grants(data, consent, scope):
     from backend.models.oauth import OAuthClient
     with data.sessions() as db:

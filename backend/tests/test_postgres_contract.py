@@ -245,3 +245,46 @@ def test_mutual_fund_ownership_and_assignment_on_postgres(monkeypatch) -> None:
                 assert db.get(Holding, other_id).user_id == bob.id
         finally:
             transaction.rollback()
+
+
+@pytest.mark.asyncio
+async def test_private_note_search_is_owner_scoped_and_fresh_without_index_ddl() -> None:
+    from datetime import datetime
+    from types import SimpleNamespace
+    from uuid import uuid4
+    from sqlalchemy.orm import sessionmaker
+    from backend.models import User
+    from backend.models.notes import NoteORM
+    from backend.services.brain.indexer import note_chunks
+    from backend.services.brain.vector_store import VectorStore
+    from backend.services.brain.note_search import NoteSearch
+
+    # This module's existing explicit CI/loopback/disposable-database guard applies.
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        sessions = sessionmaker(bind=connection, join_transaction_mode="create_savepoint")
+        owner, other = str(uuid4()), str(uuid4())
+        own_note = str(uuid4())
+        try:
+            with sessions() as db:
+                db.add_all([User(id=value, email=f"{value}@example.test", hashed_password="") for value in (owner, other)])
+                db.flush()
+                for user, context, note_id, body in [(owner, "general", own_note, "Owned synthetic research"),
+                        (other, "general", str(uuid4()), "SECRET_OTHER"), (owner, "holding", str(uuid4()), "SECRET_FINANCIAL")]:
+                    row = NoteORM(id=note_id, user_id=user, context=context, body=body, title="Synthetic",
+                        created_at=datetime(2026, 1, 1), updated_at=datetime(2026, 1, 1))
+                    db.add(row); db.flush(); db.refresh(row)
+                    chunks = note_chunks(row)
+                    for chunk in chunks: chunk["vector"] = [1., 0.]
+                    VectorStore(use_pgvector=False).upsert(db, user, chunks)
+            async def embed(query): return [1., 0.]
+            service = NoteSearch(sessions, lambda: SimpleNamespace(embed_query=embed))
+            result = await service.search(owner, "synthetic query")
+            assert result.status == "matches" and result.index_status == "ready"
+            assert [c.ref_id for c in result.citations] == [own_note]
+            assert "SECRET" not in result.model_dump_json()
+            with sessions.begin() as db: db.get(NoteORM, own_note).body = "Changed synthetic research"
+            stale = await service.search(owner, "synthetic query")
+            assert stale.status == "unavailable" and stale.index_status == "stale"
+        finally:
+            transaction.rollback()

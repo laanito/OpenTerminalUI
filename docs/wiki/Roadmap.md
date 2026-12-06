@@ -181,7 +181,10 @@ maintainer acceptance after #374. The
 [daily closing-price history tool](../design/v4/HISTORY_TOOLS.md) requires separate
 explicit `market:history` consent and has Hermes acceptance after #375. The next
 [technical observations tool](../design/v4/TECHNICAL_TOOLS.md) exposes the existing
-three measures with explicit `market:technical` consent. Protected-source tools remain work;
+three measures with explicit `market:technical` consent and has Hermes acceptance
+after #376. The next [private Note search](../design/v4/NOTE_RESEARCH.md) is limited
+to eligible owner-scoped Note contexts with explicit `research:notes` consent.
+Broader source/domain reads and explicit Brain synthesis remain work;
 no private access or financial mutations follow from public-market permissions.
 
 Build an OTUI MCP as the preferred external-agent interface, including agents such

@@ -220,6 +220,45 @@ _NOTE_CONTEXT_ROUTES = {
 }
 
 
+def note_chunks(row: NoteORM) -> list[dict]:
+    """Build the same current Note identities for indexing and read-only checks."""
+    body = (row.body or "").strip()
+    if not body:
+        return []
+    label = _NOTE_CONTEXT_LABELS.get(row.context, "Note")
+    sym = (row.symbol or "").strip()
+    heading = " ".join(p for p in [label, "·", sym, (row.title or "").strip()] if p).strip(" ·")
+    text = f"{label}{f' on {sym}' if sym else ''}: "
+    if row.title:
+        text += f"{row.title.strip()} — "
+    text += body
+    if row.tags:
+        text += " Tags: " + ", ".join(str(t) for t in row.tags) + "."
+    route = _NOTE_CONTEXT_ROUTES.get(row.context)
+    if row.context in ("security", "general") and sym:
+        route = f"/equity/security/{sym}"
+    recorded_at = getattr(row, "created_at", None)
+    updated_at = getattr(row, "updated_at", None)
+    effective_at = getattr(row, "effective_at", None) or updated_at or recorded_at
+    return _build_chunks(
+        source="note",
+        source_ref_id=row.id,
+        symbol=sym or None,
+        title=heading or "Note",
+        text=text,
+        meta_json={
+            "context": row.context,
+            "symbol": sym or None,
+            "route": route,
+            **_temporal_meta(
+                effective_at=effective_at,
+                recorded_at=recorded_at,
+                updated_at=updated_at,
+            ),
+        },
+    )
+
+
 def _collect_chunks(
     db: Session, user_id: str, source_refs: dict[str, set[str]] | None = None
 ) -> list[dict]:
@@ -235,43 +274,7 @@ def _collect_chunks(
     if source_refs is not None:
         note_query = note_query.filter(NoteORM.id.in_(source_refs.get("note", set())))
     for row in note_query.all() if wants("note") else []:
-        body = (row.body or "").strip()
-        if not body:
-            continue
-        label = _NOTE_CONTEXT_LABELS.get(row.context, "Note")
-        sym = (row.symbol or "").strip()
-        heading = " ".join(p for p in [label, "·", sym, (row.title or "").strip()] if p).strip(" ·")
-        text = f"{label}{f' on {sym}' if sym else ''}: "
-        if row.title:
-            text += f"{row.title.strip()} — "
-        text += body
-        if row.tags:
-            text += " Tags: " + ", ".join(str(t) for t in row.tags) + "."
-        route = _NOTE_CONTEXT_ROUTES.get(row.context)
-        if row.context in ("security", "general") and sym:
-            route = f"/equity/security/{sym}"
-        recorded_at = getattr(row, "created_at", None)
-        updated_at = getattr(row, "updated_at", None)
-        effective_at = getattr(row, "effective_at", None) or updated_at or recorded_at
-        chunks.extend(
-            _build_chunks(
-                source="note",
-                source_ref_id=row.id,
-                symbol=sym or None,
-                title=heading or "Note",
-                text=text,
-                meta_json={
-                    "context": row.context,
-                    "symbol": sym or None,
-                    "route": route,
-                    **_temporal_meta(
-                        effective_at=effective_at,
-                        recorded_at=recorded_at,
-                        updated_at=updated_at,
-                    ),
-                },
-            )
-        )
+        chunks.extend(note_chunks(row))
 
     # 1. Journal entries — always embed (structured context is meaningful even without notes).
     journal_query = db.query(JournalEntry).filter(JournalEntry.user_id == user_id)

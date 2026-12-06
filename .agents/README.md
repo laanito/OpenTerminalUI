@@ -1,5 +1,27 @@
 # External-agent project context
 
+Current slice (2026-12-06): #376 merged and maintainer/Hermes accepts technical
+Apple/BTC and short-window warmup. Next PR adds research_search with new explicit
+research:notes scope; old public/internal research:read grants gain no authority.
+Owner is derived from live grant, not tool arguments. Only general/security/
+watchlist/news Note contexts; financial, promoted brain_memo and unknown contexts
+plus all other source families are excluded before ranking and counts. Queries
+use configured embeddings only, never synthesis/source embedding, auto-index or
+pgvector DDL. SQL sessions close across embedding IO; sources are rechecked after.
+Shared pure Brain ranking/citations and Note chunk helper extraction preserves
+existing behavior. Freshness verifies current hash/text/meta; stale/missing/index
+dimension/capacity/provider errors are distinct from no matches. Legacy index has
+no embedding-model ID; dimension-only compatibility is explicitly unverified.
+Limits: query1000, result1–10 excerpts (280 chars+ellipsis), 1000 notes/5000 chunks/
+2M source chars, vector<=4096, async20s budget. See docs/design/v4/NOTE_RESEARCH.md
+for full bounds, setup and private Hermes acceptance prompt. No env/schema/deps
+change. Local synthetic backend/HTTP/frontend/browser/build checks pass; guarded
+PostgreSQL CI contract added, actual lane result and installed private-embedding
+acceptance pending. No production corpus/provider/deploy/client/DB repair action.
+Next: broader owner/domain research and explicit generation, then full ingestion/
+Journal/Portfolio workflows with receipts. Prior host findings/foundation gates
+remain open. Earlier snapshots below are historical.
+
 Current slice (2026-12-06): #375 merged and history is maintainer/Hermes accepted
 for tested listings. The two catalogue-index not_found IDs remain; no repair is
 confirmed. Repeated UNIBTC closes are a later provider-quality review item, not
