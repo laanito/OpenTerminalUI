@@ -25,7 +25,7 @@ from backend.models.oauth import OAuthAccessToken, OAuthAuditEvent, OAuthClient,
 from backend.models.user import User
 from backend.services.oauth.settings import OAuthSettings, canonical_url
 
-SUPPORTED_SCOPES = frozenset({"research:read", "connection:read", "market:read", "market:history", "market:technical", "research:notes"})
+SUPPORTED_SCOPES = frozenset({"research:read", "connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read"})
 _VERIFIER = re.compile(r"[A-Za-z0-9._~-]{43,128}\Z")
 _CHALLENGE = re.compile(r"[A-Za-z0-9_-]{43}\Z")
 

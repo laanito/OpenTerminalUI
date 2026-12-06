@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from backend.api.deps import get_db
 from backend.auth.deps import get_current_user
 from backend.models import JournalEntry, User
+from backend.services.journal_reads import owned_entries, matches_tags, serialize_entry as _serialize_entry
 
 router = APIRouter(prefix="/api/journal", tags=["journal"])
 
@@ -46,31 +47,6 @@ def _compute_pnl(direction: str, entry_price: float, exit_price: float | None, q
     basis = entry_price * quantity
     pnl_pct = (pnl / basis * 100.0) if basis else None
     return pnl, pnl_pct
-
-
-def _serialize_entry(row: JournalEntry) -> dict[str, Any]:
-    return {
-        "id": row.id,
-        "user_id": row.user_id,
-        "symbol": row.symbol,
-        "direction": row.direction,
-        "entry_date": row.entry_date.isoformat() if row.entry_date else None,
-        "entry_price": row.entry_price,
-        "exit_date": row.exit_date.isoformat() if row.exit_date else None,
-        "exit_price": row.exit_price,
-        "quantity": row.quantity,
-        "pnl": row.pnl,
-        "pnl_pct": row.pnl_pct,
-        "fees": row.fees,
-        "strategy": row.strategy,
-        "setup": row.setup,
-        "emotion": row.emotion,
-        "notes": row.notes,
-        "tags": list(row.tags or []),
-        "rating": row.rating,
-        "created_at": row.created_at.isoformat() if row.created_at else None,
-        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
-    }
 
 
 def _closed_outcome(row: JournalEntry) -> int:
@@ -269,21 +245,12 @@ def list_journal_entries(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, list[dict[str, Any]]]:
-    query = db.query(JournalEntry).filter(JournalEntry.user_id == str(current_user.id))
-    if symbol:
-        query = query.filter(JournalEntry.symbol.ilike(f"%{symbol.strip().upper()}%"))
-    if strategy:
-        query = query.filter(JournalEntry.strategy.ilike(strategy.strip()))
-    if emotion:
-        query = query.filter(JournalEntry.emotion.ilike(emotion.strip()))
-    if start:
-        query = query.filter(JournalEntry.entry_date >= start)
-    if end:
-        query = query.filter(JournalEntry.entry_date <= end)
+    query = owned_entries(db, str(current_user.id), symbol=symbol, strategy=strategy,
+        emotion=emotion, start=start, end=end)
     rows = query.order_by(JournalEntry.entry_date.desc(), JournalEntry.id.desc()).all()
     tag_filters = _normalize_tags(tags.split(",")) if tags else []
     if tag_filters:
-        rows = [row for row in rows if all(tag in (row.tags or []) for tag in tag_filters)]
+        rows = [row for row in rows if matches_tags(row, tag_filters)]
     return {"entries": [_serialize_entry(row) for row in rows]}
 
 
@@ -514,7 +481,7 @@ def get_journal_entry(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
-    row = db.query(JournalEntry).filter(JournalEntry.id == entry_id, JournalEntry.user_id == str(current_user.id)).first()
+    row = owned_entries(db, str(current_user.id)).filter(JournalEntry.id == entry_id).first()
     if row is None:
         raise HTTPException(status_code=404, detail="Journal entry not found")
     return {"entry": _serialize_entry(row)}

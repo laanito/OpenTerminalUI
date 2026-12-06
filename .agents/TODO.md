@@ -1,14 +1,22 @@
 # Current project state and backlog
 
-- [ ] **v4 private retrieval relevance acceptance.** #377's installed-agent
-      feedback accepts auth/scope/live-index mechanics but exposes unrelated
-      candidates above the original permissive cosine floor. Follow-up PR makes
-      min_score explicit (provisional0.6), reports selection diagnostics and
-      withholds candidates below it before recency. 92 focused cases pass; CI and
-      Hermes covered/uncovered-topic retest remain pending. Threshold-only results
-      are not semantically verified and do not prove absence. Keep any labelled
-      corpus calibration private; do not publish note snippets/IDs or tune the
-      broader Brain silently. No new permission, provider/model, env or migration.
+Current v4 slice: #378 merged; tested covered/unrelated Note retrieval is maintainer
+accepted, broader semantic relevance unverified. Next scoped PR adds bounded owner
+Journal list/detail with distinct journal:read consent; no mutations, generation,
+indexing, portfolio reads or implicit search-source expansion. Recorded monetary
+currency and legacy timestamp timezone remain unverified. See JOURNAL_READS.md for
+setup/paging/truncation and Hermes prompt. Local service/REST/auth/browser/build
+checks and a separate migrated disposable PG16 probe pass; CI and installed Journal
+acceptance pending. No production action, env variable, migration or dependency.
+Full Journal/Portfolio lifecycle/receipt/correction finish line remains open.
+
+- [x] **v4 private retrieval tested-case acceptance.** #378 is merged and the
+      maintainer/Hermes accepts the covered/unrelated query retest, including
+      cutoff/selection diagnostics and honest abstention. Broader semantic
+      relevance remains unverified; numeric selection does not prove absence.
+      Keep labelled corpus calibration private; do not publish note snippets/IDs
+      or silently retune the browser Brain. Earlier progress snapshots below are
+      historical; current Journal work and its pending gates are described above.
 
 PR #377 CI follow-up: additive migration 0027_brain_chunks fixes the legacy missing
 Alembic table, preserving runtime-created index rows and optional native vectors.

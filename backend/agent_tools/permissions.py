@@ -11,6 +11,8 @@ TOOL_SCOPES = {
     "instrument_history": frozenset({"connection:read", "market:history"}),
     "instrument_technical": frozenset({"connection:read", "market:technical"}),
     "research_search": frozenset({"connection:read", "research:notes"}),
+    "journal_list": frozenset({"connection:read", "journal:read"}),
+    "journal_get": frozenset({"connection:read", "journal:read"}),
 }
 
 

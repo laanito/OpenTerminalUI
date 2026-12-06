@@ -64,3 +64,14 @@ test("private note search needs explicit consent and describes excluded domains"
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "research:notes"]));
 });
+
+test("Journal read consent is independent from private Notes and includes narratives", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "research:notes", "journal:read"] });
+  page(); const box = await screen.findByRole("checkbox", { name: /Allow Journal reading/ });
+  expect(box).not.toBeChecked(); fireEvent.click(box);
+  expect(screen.getByRole("checkbox", { name: /Allow private note research/ })).not.toBeChecked();
+  expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("recorded trade details and narratives");
+  expect(screen.getByText(/Private Notes search is not enabled/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "journal:read"]));
+});

@@ -15,7 +15,7 @@ def main():
     parser.add_argument("--client-id", required=True)
     parser.add_argument("--name")
     parser.add_argument("--redirect-uri", action="append")
-    parser.add_argument("--scope", action="append", choices=["connection:read", "market:read", "market:history", "market:technical", "research:notes"])
+    parser.add_argument("--scope", action="append", choices=["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read"])
     parser.add_argument("--update-scopes", action="store_true", help="Change only an existing client permission ceiling; grants remain unchanged")
     args = parser.parse_args()
     try:
