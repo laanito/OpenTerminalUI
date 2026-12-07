@@ -1,5 +1,28 @@
 # Current project state and backlog
 
+Current v4 slice (2026-12-07): #380 merged. Note ingestion is implemented with
+explicit notes:write consent, real shared Note revision clocks and targeted
+post-commit embeddings. See docs/design/v4/NOTE_INGESTION.md. Stable HTTP identity,
+CAS/replay/recovery and delete/recreate clocks; no financial/promoted-Brain contexts,
+Note deletion, Journal/Portfolio writes or implicit private search permission.
+Browser/API/promotion share clocks; read content/revision captured consistently.
+Migration0029 is additive metadata backfill only. Initial owner-wide admission:
+30 new ops/minute,10k retained receipts; recoveries still work. Retain clocks and
+receipts until owner deletion; audit first event per operation/kind bounds growth.
+No durable indexing job/auto retry; timeout may leave unverified completion.
+Local synthetic backend/SDK/frontend/Chrome checks and migrated disposable PG16
+probe pass. PR CI and installed Hermes acceptance pending; no production action.
+
+- [x] **Notes domain integration.** All application Note writers advance durable
+      clocks. MCP requires expected revisions; legacy HTTP clients remain compatible.
+      Explicit write consent, bounded recovery and separate targeted indexing exist.
+- [ ] **Installed Notes write acceptance.** Reconnect with explicit notes:write;
+      use the documented one-synthetic-Note test, never existing private research.
+      Confirm retry/conflict/revision and persistence/indexing states.
+- [ ] **Wider operational controls.** Initial per-owner mutation bounds/retention
+      are implemented; service-wide admission, operator lifecycle/capacity management,
+      client disable administration and remote acceptance remain release gates.
+
 Current v4 slice (2026-12-07): #379 merged; Journal read/list/paging accepted by
 maintainer/Hermes. Current work is internal durable receipt/audit storage, not a
 public write tool. See docs/design/v4/MUTATION_RECEIPTS.md. Atomic domain/receipt/

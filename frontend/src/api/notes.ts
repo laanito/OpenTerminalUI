@@ -10,6 +10,7 @@ export type NoteContext =
   | "brain_memo";
 
 export interface Note {
+  revision?: number;
   id: string;
   symbol: string | null;
   context: NoteContext;
@@ -33,6 +34,7 @@ export interface NoteCreate {
 }
 
 export interface NoteUpdate {
+  expected_revision?: number;
   body?: string;
   title?: string;
   tags?: string[];

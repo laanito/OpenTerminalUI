@@ -57,10 +57,10 @@ test("technical permission independently describes source history and no AI synt
 test("private note search needs explicit consent and describes excluded domains", async () => {
   api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "research:notes"] });
   page(); const box = await screen.findByRole("checkbox", { name: /Allow private note research/ });
-  expect(box).not.toBeChecked(); expect(screen.getByText(/cannot read private notes/)).toBeVisible();
+  expect(box).not.toBeChecked(); expect(screen.getByText(/Private Notes search is not enabled/)).toBeVisible();
   fireEvent.click(box);
   expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("configured query embeddings");
-  expect(screen.getByText(/cannot read Journal entries/)).toBeVisible();
+  expect(screen.getByText(/Journal reading is not enabled/)).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "research:notes"]));
 });
@@ -74,4 +74,16 @@ test("Journal read consent is independent from private Notes and includes narrat
   expect(screen.getByText(/Private Notes search is not enabled/)).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "journal:read"]));
+});
+
+
+test("Note ingestion is an independent write permission with clear exclusions", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "research:notes", "notes:write"] });
+  page(); const box = await screen.findByRole("checkbox", { name: /Allow Note ingestion/ });
+  expect(box).not.toBeChecked(); fireEvent.click(box);
+  expect(screen.getByRole("checkbox", { name: /Allow private note research/ })).not.toBeChecked();
+  expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("No deletion");
+  expect(screen.getByText(/This connection can create or replace/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "notes:write"]));
 });

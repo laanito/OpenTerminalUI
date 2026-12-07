@@ -14,9 +14,10 @@ class ConnectionCheck(BaseModel):
     connected: Literal[True] = True
     client_id: str
     grant_id: str
-    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get"]]
+    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "notes_external_status", "notes_upsert_external", "notes_operation_get"]]
     private_research: bool = False
     financial_writes: Literal[False] = False
+    note_writes: bool = False
 
 
 @dataclass
@@ -49,6 +50,8 @@ def configured_settings():
 def build_runtime(sessions, settings):
     from backend.agent_tools.permissions import ScopedMCPServer, TOOL_SCOPES, principal_for
     from backend.services.brain.note_search import NoteSearch, NoteSearchResult, ResearchQuery, MinimumScore, DEFAULT_MIN_SCORE
+    from backend.agent_tools.notes import ExternalNoteTools, ExternalIdentity, NoteIngest, NoteWriteResult, ExternalNoteState, NoteOperationResult, OperationID
+    from backend.services.agent_mutations import MutationError
     from backend.agent_tools.journal import JournalReads, JournalFilters, JournalListResult, JournalGetResult, EntryID
     from backend.agent_tools.market import MarketResearch, QueryText, CatalogueID, MarketContext, QuoteResult, ResolutionResult, HistoryResult, TechnicalResult
     from mcp.server.mcpserver.exceptions import ToolError
@@ -87,12 +90,14 @@ def build_runtime(sessions, settings):
         if principal is None:
             raise ValueError("Connection is no longer authorized")
         return ConnectionCheck(client_id=principal.client_id, grant_id=principal.grant_id,
+            note_writes="notes:write" in principal.scopes,
             private_research=bool({"research:notes", "journal:read"} & principal.scopes),
             capabilities=[name for name, needed in TOOL_SCOPES.items() if needed <= principal.scopes])
 
     research = MarketResearch(sessions)
     note_research = NoteSearch(sessions)
     journal_reads = JournalReads(sessions)
+    note_writes = ExternalNoteTools(store)
     read_only = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
 
     @mcp.tool(annotations=read_only)
@@ -147,6 +152,41 @@ def build_runtime(sessions, settings):
         principal = await principal_for(store, TOOL_SCOPES["journal_get"])
         if principal is None: raise ToolError("Connection is no longer authorized")
         return await journal_reads.get(principal.owner_id, entry_id)
+
+    note_write_annotations = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=True)
+
+    @mcp.tool(annotations=journal_read_only)
+    async def notes_external_status(identity: ExternalIdentity) -> ExternalNoteState:
+        """Inspect revision/existence for this owner's stable external Note identity; no body or search. Deleted identities retain their revision. Requires notes:write, not implicit private search permission."""
+        token = get_access_token()
+        try:
+            return await run_in_threadpool(note_writes.state, token.token if token else "", identity)
+        except MutationError as exc:
+            raise ToolError(exc.code) from None
+        except Exception:
+            raise ToolError("Note status unavailable") from None
+
+    @mcp.tool(annotations=note_write_annotations)
+    async def notes_upsert_external(operation_id: OperationID, note: NoteIngest, index: bool = True) -> NoteWriteResult:
+        """Create/replace one owned external Note in general/security/watchlist/news. Inspect status first; expected_revision=0 only for a never-created identity. Use a new operation_id for an intentional edit; retain exact operation/input to reconcile a lost response. Optional targeted query embeddings run AFTER persistence (20s cooperative deadline); indexing failure never undoes a committed receipt. No Journal/financial/promoted-Brain notes, deletion, portfolio or answer generation. Requires explicit notes:write."""
+        token = get_access_token()
+        try:
+            return await note_writes.upsert(token.token if token else "", operation_id, note, index)
+        except MutationError as exc:
+            raise ToolError(exc.code + ". Inspect notes_operation_get with the SAME operation_id before retrying uncertain outcomes.") from None
+        except Exception:
+            raise ToolError("Note outcome unavailable. Reconcile with notes_operation_get using the SAME operation_id.") from None
+
+    @mcp.tool(annotations=journal_read_only)
+    async def notes_operation_get(operation_id: OperationID) -> NoteOperationResult:
+        """Recover an original Note persistence receipt after response loss; inspect current indexing separately. Does not repeat a write or request embeddings. Current authority/target context still apply; not_found is not proof an in-flight write will never commit. Requires notes:write."""
+        token = get_access_token()
+        try:
+            return await note_writes.lookup(token.token if token else "", operation_id)
+        except MutationError as exc:
+            raise ToolError(exc.code) from None
+        except Exception:
+            raise ToolError("Note operation lookup unavailable") from None
 
     http_app = mcp.streamable_http_app(json_response=True, stateless_http=True, max_request_body_size=16384,
         transport_security=TransportSecuritySettings(allowed_hosts=[urlsplit(settings.issuer).netloc], allowed_origins=[settings.issuer]))

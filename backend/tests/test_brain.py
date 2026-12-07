@@ -237,7 +237,8 @@ def test_vector_store_only_reembeds_changed_chunks_and_prunes_stale_ones():
         test_engine.dispose()
 
 
-def test_vector_store_filters_numpy_search_by_user_and_source():
+@pytest.mark.parametrize("native_gap", [False, True])
+def test_vector_store_filters_numpy_search_by_user_and_source(native_gap):
     from sqlalchemy import create_engine
     from sqlalchemy.orm import sessionmaker
 
@@ -272,6 +273,11 @@ def test_vector_store_filters_numpy_search_by_user_and_source():
                 ],
             )
 
+        if native_gap:
+            from sqlalchemy import text
+            db.execute(text("ALTER TABLE brain_chunks ADD COLUMN embedding TEXT"))
+            db.commit()
+            store.use_pgvector = True
         matches = store.search(db, "user-1", [1.0, 0.0], sources=["journal"])
 
         assert [match.chunk.ref_id for match in matches] == ["journal-1"]

@@ -188,9 +188,10 @@ The tested covered/unrelated Note queries have maintainer acceptance after #378;
 broader semantic accuracy remains unverified. The
 [Journal read slice](../design/v4/JOURNAL_READS.md) has maintainer/Hermes acceptance
 after #379 for owner-scoped list/detail/paging with independent journal:read consent.
-The next [mutation receipt foundation](../design/v4/MUTATION_RECEIPTS.md) implements
-internal atomic receipts/audit and retry recovery. It enables no public writes;
-real Note revisions, shared writers, indexing outcomes and write consent come next.
+The [mutation receipt foundation](../design/v4/MUTATION_RECEIPTS.md) is merged as
+#380. The next [Notes ingestion slice](../design/v4/NOTE_INGESTION.md) wires real
+shared revision clocks, durable retries/recovery, separate targeted indexing and
+explicit notes:write consent. Installed Hermes and PR CI acceptance remain due.
 Broader source/domain research and explicit
 Brain synthesis remain work;
 no private access or financial mutations follow from public-market permissions.

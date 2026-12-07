@@ -91,6 +91,8 @@ Use **Notes** for dated private research. Set an effective date when information
 applies at a different time from capture. Add symbol/tags as appropriate, save,
 and use Edit to revise it. Retained source dates let the Brain distinguish newer
 information from older claims; a recent timestamp alone does not establish truth.
+If another writer changes a Note while its editor is open, saving reports a
+conflict and keeps your draft. Review the current Note before applying that draft.
 
 **Brain** lets you ask questions over selected private source types and inspect
 citations. Optional technical symbols add a separately identified current
@@ -178,6 +180,11 @@ bookmarks do not imply new broker authority or supported production workflows.
 configuration guidance. The v4 **Agents** tab lists and revokes owned OAuth
 connections when explicitly enabled by the host; see [connection setup](../design/v4/CONNECTION.md).
 The initial connection check grants no private research or financial authority.
+An independently approved **Note ingestion** permission lets an agent create or
+replace external general/security/watchlist/news Notes. It does not allow deletion
+or Journal/portfolio changes. Agents use revision checks and durable receipts for
+safe retries; persistence and indexing are separate outcomes. See
+[MCP Note ingestion](../design/v4/NOTE_INGESTION.md) for setup and a synthetic test.
 Terminal API keys are separate from model/provider keys;
 see [API reference](../API_REFERENCE.md) for actual route/scope support. API browsing
 is available at the backend's `/docs`. Account password changes require the current

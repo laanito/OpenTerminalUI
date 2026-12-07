@@ -5,11 +5,11 @@ list/detail and cursor paging. Journal monetary currency remains unrecorded and
 legacy timestamps remain wall time with unverified timezone. No private test
 records or corpus excerpts belong in public acceptance documentation.
 
-This slice implements storage and transaction rules, **not an enabled write
-tool**. `notes_upsert_external` is the first reserved operation; `notes:write` is
-accepted only by trusted internal storage services. Public OAuth discovery,
-authorization, consent and MCP tool registration do not enable it. Existing
-connections, API keys, REST writes and Notes indexing keep their current contracts.
+The original #380 slice implemented only internal transaction rules. The follow-on
+[Note ingestion workflow](NOTE_INGESTION.md) now wires real Note clocks, all
+application writers, separate indexing outcomes and explicit `notes:write` consent
+into this foundation. Existing grants do not gain that authority. No Journal or
+financial write operation is enabled.
 
 ## Execution and recovery
 
@@ -30,8 +30,8 @@ normalization, not a claim that arbitrary equivalent JSON values hash identicall
 | Situation | Outcome |
 | --- | --- |
 | New owner/operation ID | Domain change, original-outcome receipt and applied audit event commit together. |
-| Matching ID, target and request hash | Return original committed outcome; do not execute the domain write again. Record replay event. |
-| ID reused with another target or request | Commit conflict audit, then return a fixed conflict error. |
+| Matching ID, target and request hash | Return original committed outcome; do not execute the domain write again. Retain the first replay event. |
+| ID reused with another target or request | Commit the first conflict event, then return a fixed conflict error. |
 | Domain expected revision is stale | Domain raises revision conflict; no receipt or change commits. |
 | Exception before commit | Transaction rolls back. Unexpected database/transport failures are reported conservatively as `outcome_unknown`. |
 | Lost response or service restart | Internal lookup by owner/operation ID returns the stored original outcome after current authorization. An unknown ID returns no receipt. |
@@ -63,11 +63,11 @@ async callbacks and blocks Session commits inside callbacks, so reusing a handle
 that commits prematurely fails. This guard is not a sandbox against trusted code
 deliberately using raw driver commits or other connections.
 
-**Real Note revisions and all Note writer paths are not wired into this foundation.**
-The tests use a synthetic revisioned domain, not an assertion that current REST
-writes already participate in compare-and-swap. No Journal or financial write
-operation is supported by this executor yet; each needs its own typed contract,
-authority policy and transaction integration before exposure.
+The [Note workflow](NOTE_INGESTION.md) implements real revision clocks and writer
+serialization. Legacy HTTP writes may omit expected revisions but advance the same
+clock; browser edits and MCP support compare-and-swap. No Journal or financial
+write operation is supported by this executor yet; each needs its own typed
+contract, authority policy and transaction integration before exposure.
 
 ## Persistence and remaining gates
 
@@ -80,12 +80,13 @@ erase retry evidence. Receipts store request hashes and outcome metadata, not re
 bodies, source text or credentials; audit events store actor/operation/kind/time only.
 Access to these tables must still be treated as private operational metadata.
 
-Before enabling Notes ingestion: share revision enforcement across every Note
-writer, preserve effective-date/external-ID identity, define absent/deleted-target
-rules, separate committed persistence from post-commit indexing status, expose
-bounded typed receipt recovery, and add explicit OAuth consent. Receipt/audit
-retention, admission/rate limits and capacity policy remain release gates; there is
-no automatic cleanup or indexing outbox in this slice. Journal lifecycle/import,
+The initial Note policy retains receipts until owner deletion, caps new receipts
+at 10,000 per owner and admits 30 new operations per rolling minute per owner.
+Recovery/replay remain available at those limits. Audit retains the first event
+of each kind per owner/operation, bounding new growth to four records per receipt;
+it is not a log of every repeated poll or actor. Existing evidence is preserved.
+There is no automatic cleanup or indexing outbox. Broader operator lifecycle and
+remote-service admission controls remain release work. Journal lifecycle/import,
 full Portfolio management and remote-client acceptance remain required for v4.
 
 Verification uses synthetic SQLite transaction/race tests, additive migration

@@ -29,6 +29,7 @@ def test_postgres_lane_uses_migrated_disposable_database() -> None:
         "portfolio_holdings",
         "portfolio_transactions",
         "notes",
+        "note_revisions",
         "api_keys",
         "brain_memos",
         "brain_chunks",

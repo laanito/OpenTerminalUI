@@ -168,7 +168,7 @@ def test_runtime_is_default_off_and_requires_explicit_same_origin_urls(monkeypat
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("permissions", [
-    (), ("market:read",), ("market:history",), ("market:read", "market:history"),
+    ("notes:write",), (), ("market:read",), ("market:history",), ("market:read", "market:history"),
     ("market:technical",), ("market:read", "market:history", "market:technical"),
     ("research:notes",), ("market:read", "market:history", "market:technical", "research:notes"),
     ("journal:read",), ("market:read", "market:history", "market:technical", "research:notes", "journal:read"),
@@ -176,6 +176,11 @@ def test_runtime_is_default_off_and_requires_explicit_same_origin_urls(monkeypat
 async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(data, monkeypatch, permissions):
     market_access, history_access, technical_access, note_access, journal_access = [
         scope in permissions for scope in ("market:read", "market:history", "market:technical", "research:notes", "journal:read")]
+    write_access = "notes:write" in permissions
+    if write_access and data.engine.dialect.name == "sqlite":
+        from backend.models import NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent
+        from backend.shared.db import Base
+        Base.metadata.create_all(data.engine, tables=[m.__table__ for m in (NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent)])
     import asyncio
     import socket
     import time
@@ -245,7 +250,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     requested_scope = " ".join(["connection:read", *permissions])
     if permissions:
         # Host eligibility alone must not expand the owner's selected grant.
-        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read"])
+        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write"])
     sock = socket.socket(); sock.bind(("127.0.0.1", 0))
     base = f"http://127.0.0.1:{sock.getsockname()[1]}"
     settings = replace(SETTINGS, issuer=base, resource=base + "/mcp", allow_loopback_http=True)
@@ -288,7 +293,25 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                 async with Client(streamable_http_client(settings.resource, http_client=http), cache=None, read_timeout_seconds=10) as client:
                     names = [t.name for t in (await client.list_tools()).tools]
                     expected = ["connection_status", "instrument_resolve", "instrument_quote"] if market_access else ["connection_status"]
-                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else []) + (["journal_list", "journal_get"] if journal_access else [])
+                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else []) + (["journal_list", "journal_get"] if journal_access else []) + (["notes_external_status", "notes_upsert_external", "notes_operation_get"] if write_access else [])
+                    identity = {"source": "youtube", "external_id": "synthetic-sdk-item"}
+                    state = await client.call_tool("notes_external_status", {"identity": identity})
+                    if write_access:
+                        assert state.structured_content["revision"] == 0
+                        arguments = {"operation_id": "sdk-synthetic-create", "note": {**identity, "body": "Synthetic SDK evidence", "expected_revision": 0}, "index": False}
+                        saved = await client.call_tool("notes_upsert_external", arguments)
+                        assert not saved.is_error, saved
+                        assert saved.structured_content["receipt"]["resource_revision"] == 1
+                        replay = await client.call_tool("notes_upsert_external", arguments)
+                        assert replay.structured_content["receipt"]["replayed"] is True
+                        recovered = await client.call_tool("notes_operation_get", {"operation_id": "sdk-synthetic-create"})
+                        assert recovered.structured_content["status"] == "found"
+                        forbidden = await client.call_tool("notes_upsert_external", {**arguments, "note": {**arguments["note"], "context": "holding"}})
+                        assert forbidden.is_error
+                    else:
+                        assert state.is_error
+                        assert (await client.call_tool("notes_upsert_external", {})).is_error
+                        assert (await client.call_tool("notes_operation_get", {"operation_id": "unknown"})).is_error
                     before_journal = len(calls)
                     journal_page = await client.call_tool("journal_list", {"limit": 10})
                     journal_entry = await client.call_tool("journal_get", {"entry_id": 1})
@@ -347,6 +370,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                     result = await client.call_tool("connection_status", {})
                     assert result.structured_content["connected"] is True
                     assert result.structured_content["financial_writes"] is False
+                    assert result.structured_content["note_writes"] is write_access
                     assert result.structured_content["private_research"] is (note_access or journal_access)
                     first = storage.tokens.refresh_token
                     provider.context.token_expiry_time = time.time() - 1
@@ -451,7 +475,7 @@ def test_concurrent_consent_only_creates_one_grant(data, consent):
     assert len([g for g in consent.list_grants(owner_id=data.owner) if g.name == "Concurrent"]) == 1
 
 
-@pytest.mark.parametrize("scope", ["market:read", "market:history", "market:technical", "research:notes", "journal:read"])
+@pytest.mark.parametrize("scope", ["market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write"])
 def test_scope_ceiling_and_optional_market_consent_never_upgrade_old_grants(data, consent, scope):
     from backend.models.oauth import OAuthClient
     with data.sessions() as db:
@@ -498,12 +522,13 @@ def test_host_cli_updates_only_the_client_ceiling(data, monkeypatch, capsys):
     assert next(g for g in data.store.list_grants(owner_id=data.owner) if g.id == old).scopes == ("connection:read",)
 
 
-def test_internal_mutation_scope_is_not_publicly_authorizable(data):
-    data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "notes:write"])
+def test_note_write_scope_requires_host_ceiling_and_separate_owner_consent(data, consent):
     with browser(data) as client:
         response = client.get("/oauth/authorize", params=query(data, scope="connection:read notes:write"), follow_redirects=False)
         assert response.status_code == 400 and "location" not in response.headers
-        metadata = client.get("/.well-known/oauth-authorization-server").json()
-        assert "notes:write" not in metadata["scopes_supported"]
-    with data.sessions() as db:
-        assert db.scalar(select(func.count()).select_from(OAuthConsentRequest)) == 0
+        assert "notes:write" in client.get("/.well-known/oauth-authorization-server").json()["scopes_supported"]
+    data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "notes:write"])
+    with browser(data) as client:
+        response = client.get("/oauth/authorize", params=query(data, scope="connection:read notes:write"), follow_redirects=False)
+        assert response.status_code == 303
+    assert all("notes:write" not in g.scopes for g in data.store.list_grants(owner_id=data.owner))

@@ -7,7 +7,7 @@ for (const width of [1440, 390]) {
   test(`@smoke OAuth consent, bounded connection cards and revocation at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 1000 });
     const marketEnabled = width === 1440;
-    const scopes = marketEnabled ? ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read"] : ["connection:read", "market:history", "market:technical", "research:notes", "journal:read"];
+    const scopes = marketEnabled ? ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write"] : ["connection:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write"];
     const writes: any[] = []; let revoked = false, failed = false;
     await page.routeWebSocket("**/*", socket => socket.close());
     await page.route("**/api/**", async route => {
@@ -26,7 +26,7 @@ for (const width of [1440, 390]) {
     await page.goto(`/oauth/consent?request=${id}`);
     const approval = page.getByRole("region", { name: "Agent connection approval" });
     await expect(approval.getByRole("heading", { name: title })).toBeVisible();
-    await expect(approval).toContainText("cannot read private notes");
+    await expect(approval).toContainText("Private Notes search is not enabled");
     if (marketEnabled) {
       const checkbox = approval.getByRole("checkbox", { name: /Allow public market research/ });
       await expect(checkbox).not.toBeChecked(); await checkbox.check();
@@ -40,12 +40,15 @@ for (const width of [1440, 390]) {
     await expect(approval.getByRole("list", { name: "Requested permissions" })).toContainText("No AI synthesis or trading actions");
     const noteCheckbox = approval.getByRole("checkbox", { name: /Allow private note research/ });
     await expect(noteCheckbox).not.toBeChecked(); await noteCheckbox.check();
-    await expect(approval).toContainText("cannot read Journal entries");
+    await expect(approval).toContainText("Journal reading is not enabled");
     await expect(approval.getByRole("list", { name: "Requested permissions" })).toContainText("No answer generation");
     const journalCheckbox = approval.getByRole("checkbox", { name: /Allow Journal reading/ });
     await expect(journalCheckbox).not.toBeChecked(); await journalCheckbox.check();
-    await expect(approval).toContainText("can read your Journal entries and search the listed Note contexts");
-    await expect(approval).toContainText("cannot read portfolio records");
+    await expect(approval).toContainText("Journal reading is enabled");
+    await expect(approval).toContainText("cannot access portfolios");
+    const writeCheckbox = approval.getByRole("checkbox", { name: /Allow Note ingestion/ });
+    await expect(writeCheckbox).not.toBeChecked(); await writeCheckbox.check();
+    await expect(approval).toContainText("can create or replace the supported external Notes");
     await approval.getByText("Connection details", { exact: true }).click();
     await expect(approval.getByText("http://127.0.0.1:49199/callback", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
