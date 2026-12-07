@@ -1,5 +1,28 @@
 # External-agent project context
 
+Current slice (2026-12-07): #379 is merged and maintainer/Hermes accepts Journal
+list/detail and keyset paging. Currency remains unrecorded; legacy timestamp
+timezone unverified. Do not copy private trades/corpus excerpts into repo docs.
+Next internal foundation: AgentMutationStore and additive frozen migration0028
+persist owner/operation receipts and metadata audit atomically with a trusted
+synchronous domain write. Same normalized request replays the original outcome;
+changed request/target conflicts; current OAuth and target authority apply to
+execution/replay/lookup. Owner/client/grant locking serializes retries across
+grants. Commit uncertainty stays outcome_unknown; lookup reconciles original
+outcomes after restart/response loss. Hashes only, no request body/token storage.
+notes_upsert_external/notes:write are reserved internally, not enabled by public
+OAuth metadata/authorization/consent/CLI/MCP. No real Notes revision or writer
+integration yet: next slice must enforce domain revisions across writers and
+separate indexing status before tool exposure. See MUTATION_RECEIPTS.md in v4
+design docs for callback/transaction limits, deletion/retention and remaining gates.
+Local synthetic receipt/migration/OAuth tests and real SDK regressions pass;
+separate migration-only disposable PG16 probe verifies cross-grant concurrency,
+conflict audit, rollback, revisions, lookup and revocation. Same receipt suite added
+to guarded PG CI; its result remains pending. No production DB/client/provider/
+deployment action. Full Journal lifecycle and Portfolio management remain required,
+as do earlier admission/rate/cleanup/remote-provider gates. Older snapshots below
+describe earlier boundaries, not today's complete state.
+
 Current slice after merged #378: maintainer accepts the tested covered/unrelated
 Note searches with correct abstention/diagnostics; broader semantic relevance stays
 unverified. Next PR adds journal_list/journal_get under independent journal:read

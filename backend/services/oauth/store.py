@@ -3,7 +3,8 @@
 Callers establish browser/admin authority before client registration or consent.
 Each public operation owns a fresh database transaction. Never call it inside an
 existing financial transaction. No provider/LLM/network work occurs under locks.
-Only connection/research read scopes exist; financial scopes come later.
+Published scopes remain read-only. notes:write is reserved for internal mutation
+foundation tests/services; public OAuth metadata, consent and MCP do not enable it.
 """
 from __future__ import annotations
 
@@ -25,7 +26,7 @@ from backend.models.oauth import OAuthAccessToken, OAuthAuditEvent, OAuthClient,
 from backend.models.user import User
 from backend.services.oauth.settings import OAuthSettings, canonical_url
 
-SUPPORTED_SCOPES = frozenset({"research:read", "connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read"})
+SUPPORTED_SCOPES = frozenset({"research:read", "connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write"})
 _VERIFIER = re.compile(r"[A-Za-z0-9._~-]{43,128}\Z")
 _CHALLENGE = re.compile(r"[A-Za-z0-9_-]{43}\Z")
 
@@ -282,36 +283,40 @@ class OAuthStore:
         return pair
 
     def verify_access(self, token: str, *, resource: str, required_scopes: frozenset[str] = frozenset(), portfolio_id: str | None = None) -> Principal | None:
+        with self.sessions.begin() as db:
+            return self.verify_access_in_session(db, token, resource=resource, required_scopes=required_scopes, portfolio_id=portfolio_id)
+
+    def verify_access_in_session(self, db: Session, token: str, *, resource: str, required_scopes: frozenset[str] = frozenset(), portfolio_id: str | None = None) -> Principal | None:
+        """Trusted caller-managed transaction; performs no commit or grant locking."""
         try:
             hashed = digest(token)
         except OAuthError:
             return None
         now = self._now()
-        with self.sessions.begin() as db:
-            saved = db.get(OAuthAccessToken, hashed)
-            if saved is None or saved.expires_at <= now:
+        saved = db.get(OAuthAccessToken, hashed)
+        if saved is None or saved.expires_at <= now:
+            return None
+        family = db.get(OAuthTokenFamily, saved.family_id)
+        if family is None or family.revoked_at is not None or family.expires_at <= now:
+            return None
+        stored_grant = db.get(OAuthGrant, family.grant_id)
+        if stored_grant is None:
+            return None
+        try:
+            grant = self._grant(db, family.grant_id, stored_grant.client_id, resource, now, lock=False)
+        except OAuthError:
+            return None
+        if not required_scopes <= set(grant.scopes):
+            return None
+        if portfolio_id is not None:
+            if grant.portfolio_ids is not None and portfolio_id not in grant.portfolio_ids:
                 return None
-            family = db.get(OAuthTokenFamily, saved.family_id)
-            if family is None or family.revoked_at is not None or family.expires_at <= now:
+            if not db.scalar(select(PortfolioORM.id).where(PortfolioORM.id == portfolio_id, PortfolioORM.user_id == grant.user_id)):
                 return None
-            stored_grant = db.get(OAuthGrant, family.grant_id)
-            if stored_grant is None:
-                return None
-            try:
-                grant = self._grant(db, family.grant_id, stored_grant.client_id, resource, now, lock=False)
-            except OAuthError:
-                return None
-            if not required_scopes <= set(grant.scopes):
-                return None
-            if portfolio_id is not None:
-                if grant.portfolio_ids is not None and portfolio_id not in grant.portfolio_ids:
-                    return None
-                if not db.scalar(select(PortfolioORM.id).where(PortfolioORM.id == portfolio_id, PortfolioORM.user_id == grant.user_id)):
-                    return None
-            if saved.expires_at <= self._now() or family.expires_at <= self._now():
-                return None
-            return Principal(grant.user_id, grant.client_id, grant.id, frozenset(grant.scopes),
-                             tuple(grant.portfolio_ids) if grant.portfolio_ids is not None else None, saved.expires_at)
+        if saved.expires_at <= self._now() or family.expires_at <= self._now():
+            return None
+        return Principal(grant.user_id, grant.client_id, grant.id, frozenset(grant.scopes),
+                         tuple(grant.portfolio_ids) if grant.portfolio_ids is not None else None, saved.expires_at)
 
     def list_grants(self, *, owner_id: str, limit: int = 50, offset: int = 0) -> list[GrantView]:
         if type(limit) is not int or type(offset) is not int or not 1 <= limit <= 100 or not 0 <= offset <= 10000:

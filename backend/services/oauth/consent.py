@@ -29,6 +29,8 @@ class ConsentStore(OAuthStore):
     def begin_authorization(self, *, client_id: str, redirect_uri: str, resource: str,
                             scope: str, state: str, challenge: str, browser: str) -> str:
         scopes = self._scopes(scope.split())
+        if "notes:write" in scopes:  # Reserved internal foundation; never browser consent.
+            raise OAuthError("invalid_scope")
         if resource != self.settings.resource or not _CHALLENGE.fullmatch(challenge):
             raise OAuthError("invalid_request")
         if not state or len(state) > 512 or not state.isascii() or any(ord(c) < 32 or ord(c) == 127 for c in state):
