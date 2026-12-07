@@ -1,5 +1,32 @@
 # External-agent project context
 
+Current slice (2026-12-07): #381 merged; maintainer/Hermes accepts live Notes create,
+targeted index, exact replay and receipt lookup (not broader live edit/conflict).
+Small models are an intentional interoperability target: do not rely on a larger
+model to conceal interface/schema/error issues. Hermes bridge's malformed calls
+string was fixed by sending an actual array/object envelope; see NOTE_INGESTION.md.
+Do not copy the real note, IDs, grant or transcript into public docs/tests.
+Next Journal prerequisite PR: shared journal_writes schemas/create/update/delete/
+PnL across REST/CSV; no commits, providers, indexing or Portfolio effects inside
+service. Additive frozen0030 adds resource UUID, revision baseline1 and optional
+case-sensitive monetary_currency. Legacy units remain null; metadata backfill
+preserves values/text/dates/indexes and does not reconstruct past edits. ORM
+version checks reject stale writers; browser edit/delete/tag changes send captured
+revision+resource guards (old clients may omit them). New incarnation UUID protects
+SQLite integer-ID reuse. Form records unit explicitly; symbol hint never fills it;
+GBP/GBp preserved, no FX conversion; cards show recorded/unknown unit, mixed/unknown
+money aggregates stay unlabelled. REST raw analytics still need unit-aware contracts
+before MCP exposure; broad accounting repair remains later scope. Aware write times
+normalize to naive UTC, legacy wall times remain unverified. Brain metadata tracks
+new identity/revision/unit while baseline legacy migration preserves existing hashes.
+No auto Journal indexing or public Journal write scope/tool yet. Next must add named
+receipts, bounded lifecycle/import tools, time/unit/deletion/indexing contracts and
+fresh consent. Full Journal/Portfolio finish line unchanged. Synthetic REST/service/
+read/migration/Brain/OAuth/frontend/Chrome checks and separate migrated disposable
+PG16 legacy/concurrency probe pass; PR CI remains pending. No new env/dependency or
+production DB/deploy/provider/client changes. See docs/design/v4/JOURNAL_DOMAIN.md.
+Older entries below are historical implementation snapshots.
+
 Current slice (2026-12-07): #380 merged; no installed-client test was needed for
 its internal foundation. Next PR enables narrow Note ingestion with notes:write
 host ceiling + fresh owner consent: notes_external_status, notes_upsert_external,

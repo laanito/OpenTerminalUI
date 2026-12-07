@@ -21,6 +21,7 @@ type Props = {
 };
 
 type FormState = {
+  monetaryCurrency: string;
   symbol: string;
   direction: "LONG" | "SHORT";
   entryDate: string;
@@ -56,6 +57,7 @@ function toLocalDateTimeValue(value: string | null | undefined): string {
 
 function buildInitialState(entry?: JournalEntry | null): FormState {
   return {
+    monetaryCurrency: entry?.monetary_currency ?? "",
     symbol: entry?.symbol ?? "",
     direction: entry?.direction ?? "LONG",
     entryDate: toLocalDateTimeValue(entry?.entry_date),
@@ -118,7 +120,8 @@ export function JournalEntryForm({
   const [submitError, setSubmitError] = useState<string | null>(null);
   useEffect(() => { if (open) setSubmitError(null); }, [open]);
 
-  const currency = state.symbol.trim() ? nativeCurrencyForSymbol(state.symbol) : null;
+  const symbolCurrency = state.symbol.trim() ? nativeCurrencyForSymbol(state.symbol) : null;
+  const currency = state.monetaryCurrency.trim() || symbolCurrency;
   const moneyUnit = currency || "quote currency";
   const unitQuantity = state.sizeMode === "cash" ? Number(state.tradeAmount) / Number(state.entryPrice) : Number(state.quantity);
   const validQuantity = Number.isFinite(unitQuantity) && unitQuantity > 0;
@@ -136,6 +139,7 @@ export function JournalEntryForm({
     const price = Number(state.entryPrice), fee = Number(state.fees || 0);
     let issue: string | null = null;
     if (!state.symbol.trim()) issue = "Enter a symbol.";
+    else if (state.monetaryCurrency.trim() && !/^[A-Za-z][A-Za-z0-9]{0,15}$/.test(state.monetaryCurrency.trim())) issue = "Enter a currency/quote unit such as USD, EUR or GBp.";
     else if (!Number.isFinite(price) || price <= 0) issue = "Entry price must be greater than zero.";
     else if (!validQuantity) issue = state.sizeMode === "cash" ? "Trade amount must be greater than zero and produce a valid quantity." : "Quantity must be greater than zero.";
     else if (!Number.isFinite(fee) || fee < 0) issue = "Fees must be zero or a positive cash amount.";
@@ -146,6 +150,9 @@ export function JournalEntryForm({
     if (issue) { setSubmitError(issue); return; }
     try {
       await onSubmit({
+        monetary_currency: state.monetaryCurrency.trim() || null,
+        ...(entry?.revision === undefined ? {} : { expected_revision: entry.revision }),
+        ...(entry?.resource_id ? { expected_resource_id: entry.resource_id } : {}),
         symbol: state.symbol.trim().toUpperCase(),
         direction: state.direction,
         entry_date: new Date(state.entryDate).toISOString(),
@@ -218,7 +225,11 @@ export function JournalEntryForm({
           </fieldset>
         </div>
 
-        <p className="text-xs text-terminal-muted">{currency ? `Currency: ${currency} (from symbol). Prices, trade amount and fees must use this currency.` : "Use the symbol’s quote currency for prices, trade amount and fees."}</p>
+        <label className="block min-w-0 space-y-1">
+          <span className="text-xs text-terminal-muted">Recorded currency / quote unit</span>
+          <TerminalInput value={state.monetaryCurrency} maxLength={16} onChange={event => setState(current => ({ ...current, monetaryCurrency: event.target.value }))} placeholder="USD, EUR, GBp · blank means unrecorded" />
+        </label>
+        <p className="text-xs text-terminal-muted">{state.monetaryCurrency.trim() ? `Recorded unit: ${state.monetaryCurrency.trim()}. Prices, trade amount and fees use this unit.` : symbolCurrency ? `Currency: ${symbolCurrency} (from symbol). This is a hint; the unit stays unrecorded until entered above.` : "Enter the original trade's currency/quote unit, or leave it unrecorded."} Changing the unit does not convert values. GBP and GBp differ.</p>
         <div className="grid gap-4 md:grid-cols-2">
           <label className="block min-w-0 space-y-1">
             <div className="text-xs text-terminal-muted">Entry Date</div>

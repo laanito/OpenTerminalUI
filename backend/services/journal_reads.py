@@ -29,6 +29,9 @@ def matches_tags(row, tags):
 def serialize_entry(row: JournalEntry) -> dict[str, Any]:
     return {
         "id": row.id,
+        "resource_id": row.resource_id,
+        "revision": row.revision,
+        "monetary_currency": row.monetary_currency,
         "user_id": row.user_id,
         "symbol": row.symbol,
         "direction": row.direction,

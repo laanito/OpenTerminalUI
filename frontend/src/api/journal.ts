@@ -30,8 +30,8 @@ export async function updateJournalEntry(id: string | number, payload: JournalEn
   return data.entry;
 }
 
-export async function deleteJournalEntry(id: string | number): Promise<void> {
-  await api.delete(`/journal/${encodeURIComponent(id)}`);
+export async function deleteJournalEntry(id: string | number, expected?: { expected_revision?: number; expected_resource_id?: string }): Promise<void> {
+  await api.delete(`/journal/${encodeURIComponent(id)}`, { params: expected });
 }
 
 export async function fetchJournalStats(): Promise<JournalStats> {

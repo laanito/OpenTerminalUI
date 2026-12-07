@@ -14,13 +14,13 @@ import {
   updateJournalEntry,
   type JournalEntryPayload,
 } from "../api/client";
-import { JournalEntryForm } from "../components/journal/JournalEntryForm";
+import { JournalEntryForm, journalSaveError } from "../components/journal/JournalEntryForm";
 import { TerminalButton } from "../components/terminal/TerminalButton";
 import { TerminalInput } from "../components/terminal/TerminalInput";
 import { TerminalPanel } from "../components/terminal/TerminalPanel";
 import { TerminalTabs } from "../components/terminal/TerminalTabs";
 import type { JournalEntry } from "../types";
-import { formatMoneyIn, nativeCurrencyForSymbol, type CurrencyCode } from "../lib/currency";
+import { formatMoneyIn, asCurrencyCode } from "../lib/currency";
 
 const tabs = [
   { id: "journal", label: "Journal" },
@@ -35,9 +35,16 @@ const emotionMeta: Record<string, string> = {
   neutral: "😐",
 };
 
-function formatMoney(value: number | null | undefined, currency: CurrencyCode): string {
+function formatMoney(value: number | null | undefined, unit: string | null): string {
   if (value == null) return "OPEN";
-  return formatMoneyIn(value, currency);
+  const currency = asCurrencyCode(unit);
+  if (currency && currency === unit) return formatMoneyIn(value, currency);
+  return `${new Intl.NumberFormat(undefined, { maximumFractionDigits: 8 }).format(value)} ${unit || "unit unrecorded"}`;
+}
+
+function revisionGuard(entry: JournalEntry) {
+  return { ...(entry.revision === undefined ? {} : { expected_revision: entry.revision }),
+    ...(entry.resource_id ? { expected_resource_id: entry.resource_id } : {}) };
 }
 
 function formatPct(value: number | null | undefined): string {
@@ -120,14 +127,15 @@ export function TradeJournalPage() {
     queryFn: () => fetchJournalCalendar(),
   });
 
+  const [tagError, setTagError] = useState<string | null>(null);
   const entries = entriesQuery.data ?? [];
   const stats = statsQuery.data;
-  const journalCurrency = useMemo<CurrencyCode | null>(() => {
-    const currencies = new Set(entries.map((entry) => nativeCurrencyForSymbol(entry.symbol)));
-    return currencies.size <= 1 ? (currencies.values().next().value ?? "USD") : null;
+  const journalCurrency = useMemo<string | null>(() => {
+    const currencies = new Set(entries.map((entry) => entry.monetary_currency || null));
+    return currencies.size === 1 ? (currencies.values().next().value ?? null) : null;
   }, [entries]);
   const formatAggregateMoney = (value: number | null | undefined): string =>
-    journalCurrency ? formatMoney(value, journalCurrency) : "Mixed currencies";
+    journalCurrency ? formatMoney(value, journalCurrency) : "Mixed or unrecorded units";
   const strategies = useMemo(
     () => Array.from(new Set(entries.map((entry) => entry.strategy).filter(Boolean) as string[])).sort((a, b) => a.localeCompare(b)),
     [entries],
@@ -196,7 +204,7 @@ export function TradeJournalPage() {
     },
   });
   const deleteMutation = useMutation({
-    mutationFn: (id: number) => deleteJournalEntry(id),
+    mutationFn: (entry: JournalEntry) => deleteJournalEntry(entry.id, revisionGuard(entry)),
     onSuccess: refreshJournal,
   });
 
@@ -224,30 +232,32 @@ export function TradeJournalPage() {
     if (!entry || !tag) return;
     await updateMutation.mutateAsync({
       id: entry.id,
-      payload: { tags: Array.from(new Set([...(entry.tags || []), tag])) },
+      payload: { ...revisionGuard(entry), tags: Array.from(new Set([...(entry.tags || []), tag])) },
     });
     setNewTag("");
+  }
+
+  async function applyTagEdits(affected: JournalEntry[], tagsFor: (entry: JournalEntry) => string[]) {
+    setTagError(null);
+    const results = await Promise.allSettled(affected.map(entry => updateJournalEntry(entry.id, { ...revisionGuard(entry), tags: tagsFor(entry) })));
+    const failure = results.find((result): result is PromiseRejectedResult => result.status === "rejected");
+    if (failure) setTagError(`${journalSaveError(failure.reason)} Some entries may have changed; review the refreshed list before retrying.`);
+    await refreshJournal();
+    return !failure;
   }
 
   async function handleRenameTag(tag: string) {
     const next = (tagRenameDraft[tag] || "").trim();
     if (!next || next === tag) return;
     const affected = entries.filter((entry) => entry.tags.includes(tag));
-    await Promise.all(
-      affected.map((entry) =>
-        updateJournalEntry(entry.id, {
-          tags: entry.tags.map((value) => (value === tag ? next : value)).filter((value, index, array) => array.indexOf(value) === index),
-        }),
-      ),
-    );
-    await refreshJournal();
+    const complete = await applyTagEdits(affected, entry => entry.tags.map(value => value === tag ? next : value).filter((value, index, array) => array.indexOf(value) === index));
+    if (!complete) return;
     setTagRenameDraft((current) => ({ ...current, [tag]: "" }));
   }
 
   async function handleDeleteTag(tag: string) {
     const affected = entries.filter((entry) => entry.tags.includes(tag));
-    await Promise.all(affected.map((entry) => updateJournalEntry(entry.id, { tags: entry.tags.filter((value) => value !== tag) })));
-    await refreshJournal();
+    await applyTagEdits(affected, entry => entry.tags.filter(value => value !== tag));
   }
 
   return (
@@ -256,6 +266,8 @@ export function TradeJournalPage() {
         <h1 className="text-lg font-semibold text-terminal-text">Trade Journal</h1>
         <TerminalButton type="button" variant="accent" leftIcon={<Plus className="h-4 w-4" />} onClick={() => setIsCreateOpen(true)} data-testid="add-trade-button">Add Trade</TerminalButton>
       </header>
+      {tagError && <p role="alert" className="text-sm text-terminal-neg">{tagError}</p>}
+      {(deleteMutation.error || (updateMutation.error && !editingEntry)) && <p role="alert" className="text-sm text-terminal-neg">{journalSaveError(deleteMutation.error || updateMutation.error)} Refresh the entries before retrying.</p>}
       <TerminalPanel
         title="Entries and review"
         subtitle="Execution review, PnL diagnostics, and behavioral pattern tracking."
@@ -321,7 +333,7 @@ export function TradeJournalPage() {
 
                       <div className="space-y-2 text-sm text-terminal-muted">
                         <div>
-                          {formatMoney(entry.entry_price, nativeCurrencyForSymbol(entry.symbol))} <span className="text-terminal-text">→</span> {entry.exit_price != null ? formatMoney(entry.exit_price, nativeCurrencyForSymbol(entry.symbol)) : "Open"}
+                          {formatMoney(entry.entry_price, entry.monetary_currency || null)} <span className="text-terminal-text">→</span> {entry.exit_price != null ? formatMoney(entry.exit_price, entry.monetary_currency || null) : "Open"}
                         </div>
                         <div>Qty {entry.quantity}</div>
                         <div>
@@ -332,7 +344,7 @@ export function TradeJournalPage() {
 
                       <div className="space-y-1 md:text-right">
                         <div className={`text-2xl font-semibold ${positive ? "text-terminal-pos" : "text-terminal-neg"}`} data-testid="journal-pnl">
-                          {entry.pnl != null ? `${entry.pnl >= 0 ? "+" : ""}${formatMoney(entry.pnl, nativeCurrencyForSymbol(entry.symbol))}` : "OPEN"}
+                          {entry.pnl != null ? `${entry.pnl >= 0 ? "+" : ""}${formatMoney(entry.pnl, entry.monetary_currency || null)}` : "OPEN"}
                         </div>
                         <div className={positive ? "text-terminal-pos" : "text-terminal-neg"}>{formatPct(entry.pnl_pct)}</div>
                         <div className="text-xs text-terminal-muted">{truncate(entry.notes, 68) || "No notes"}</div>
@@ -346,7 +358,7 @@ export function TradeJournalPage() {
                       <div id={`journal-detail-${entry.id}`} className="mt-3 space-y-3 border-t border-terminal-border pt-3 text-sm text-terminal-muted [overflow-wrap:anywhere]">
                         <div className="space-y-2">
                           <div>Setup: <span className="text-terminal-text">{entry.setup || "--"}</span></div>
-                          <div>Fees: <span className="text-terminal-text">{formatMoney(entry.fees, nativeCurrencyForSymbol(entry.symbol))}</span></div>
+                          <div>Fees: <span className="text-terminal-text">{formatMoney(entry.fees, entry.monetary_currency || null)}</span></div>
                           <div>Exit: <span className="text-terminal-text">{formatDate(entry.exit_date)}</span></div>
                           <div className="whitespace-pre-wrap leading-relaxed text-terminal-text">{entry.notes || "No journal notes recorded."}</div>
                         </div>
@@ -370,7 +382,7 @@ export function TradeJournalPage() {
                             leftIcon={<Trash2 className="h-3.5 w-3.5" />}
                             onClick={(event) => {
                               event.stopPropagation();
-                              void deleteMutation.mutateAsync(entry.id);
+                              deleteMutation.mutate(entry);
                             }}
                           >
                             Delete
@@ -452,7 +464,7 @@ export function TradeJournalPage() {
           <div className="space-y-4">
             {!journalCurrency ? (
               <div className="rounded-sm border border-terminal-warn/50 bg-terminal-warn/10 px-3 py-2 text-xs text-terminal-warn">
-                Monetary totals combine trades in different native currencies. They remain unlabelled until journal analytics can normalize them through FX rates.
+                Monetary totals are unavailable for mixed or unrecorded units. No FX conversion is applied.
               </div>
             ) : null}
             {statsQuery.isError ? <p role="alert" className="text-sm text-terminal-neg">Journal statistics unavailable. <TerminalButton onClick={() => void statsQuery.refetch()}>Retry statistics</TerminalButton></p> : null}
@@ -506,7 +518,7 @@ export function TradeJournalPage() {
               </div>
               <div className="min-w-0 space-y-4">
               <TerminalPanel title="Calendar Heatmap" bodyClassName="space-y-3" className="self-start bg-terminal-bg/30">
-                <p className="text-xs text-terminal-muted">Last 84 calendar days · newest dates below. Values use each trade’s native currency.</p>
+                <p className="text-xs text-terminal-muted">Last 84 calendar days · newest dates below. Amounts use recorded trade units; no FX conversion is applied.</p>
                 {calendarQuery.isError ? <p role="alert" className="text-sm text-terminal-neg">Calendar unavailable.</p> : calendarQuery.isPending ? <p role="status" className="text-sm text-terminal-muted">Loading calendar…</p> : <div ref={calendarRef} role="region" aria-label="Daily journal results" tabIndex={0} className="grid max-h-80 grid-cols-7 gap-1 overflow-y-auto focus-visible:outline">
                   {calendarHeatmap.map((day) => {
                     const intensity = Math.min(1, Math.abs(day.pnl) / 1000);

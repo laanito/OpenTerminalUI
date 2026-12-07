@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 from datetime import datetime
+from uuid import uuid4
 
-from sqlalchemy import DateTime, Float, Integer, JSON, String, Text, func
+from sqlalchemy import BigInteger, DateTime, Float, Integer, JSON, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.shared.db import Base
@@ -12,6 +13,11 @@ class JournalEntry(Base):
     __tablename__ = "journal_entries"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    resource_id: Mapped[str | None] = mapped_column(String(36), default=lambda: str(uuid4()), nullable=True, unique=True, index=True)
+    revision: Mapped[int] = mapped_column(BigInteger, default=1, server_default="1")
+    monetary_currency: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    __mapper_args__ = {"version_id_col": revision}
+
     user_id: Mapped[str] = mapped_column(String(36), index=True)
     symbol: Mapped[str] = mapped_column(String(20), index=True)
     direction: Mapped[str] = mapped_column(String(10))

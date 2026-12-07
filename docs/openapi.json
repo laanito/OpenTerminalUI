@@ -10341,6 +10341,18 @@
             "title": "Fees",
             "type": "number"
           },
+          "monetary_currency": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monetary Currency"
+          },
           "notes": {
             "anyOf": [
               {
@@ -10496,6 +10508,31 @@
             ],
             "title": "Exit Price"
           },
+          "expected_resource_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Resource Id"
+          },
+          "expected_revision": {
+            "anyOf": [
+              {
+                "maximum": 9.223372036854776e+18,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision"
+          },
           "fees": {
             "anyOf": [
               {
@@ -10507,6 +10544,18 @@
               }
             ],
             "title": "Fees"
+          },
+          "monetary_currency": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monetary Currency"
           },
           "notes": {
             "anyOf": [
@@ -35198,6 +35247,41 @@
             "schema": {
               "title": "Entry Id",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_revision",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9223372036854775807,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Revision"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_resource_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Resource Id"
             }
           }
         ],

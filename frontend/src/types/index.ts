@@ -1260,6 +1260,9 @@ export type UserScreenV3 = {
 };
 
 export type JournalEntry = {
+  resource_id?: string | null;
+  revision?: number;
+  monetary_currency?: string | null;
   id: number;
   user_id: string;
   symbol: string;

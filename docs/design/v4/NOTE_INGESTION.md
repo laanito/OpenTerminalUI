@@ -140,6 +140,25 @@ Reconnect with explicit write consent before testing. Synthetic acceptance promp
 > full Brain reindex or synthesize an answer. Leave the labelled synthetic Note for
 > manual cleanup; there is no MCP deletion permission. Do not publish private text.
 
+After merged #381, the maintainer accepts installed Hermes creation, targeted
+indexing, exact same-operation replay and receipt lookup. The live test kept the
+original identity, revision and commit time. Broader live edit/conflict coverage
+is not claimed; those paths have synthetic regression coverage.
+
+Small models are intentional interoperability targets. The installed test exposed
+a Hermes bridge formatting issue: `tool_call 'calls' is not valid JSON` means a
+malformed JSON-encoded `calls` string was rejected by the bridge. Use its advertised
+array/object envelope, without double-encoding. For example, a read-only lookup:
+
+```json
+{"calls":[{"name":"mcp__otui__notes_operation_get","arguments":{"operation_id":"synthetic-operation-1"}}]}
+```
+
+The nested Note schema worked once the wrapper was corrected; no OTUI schema
+change or larger model was required. A reconstructed valid payload is not the raw
+failed call. Diagnose the actual wrapper without exposing credentials/private
+logs, and reconcile uncertain writes under their original operation IDs.
+
 Local verification uses synthetic domain/cross-writer/concurrency/indexing tests,
 real OAuth/MCP SDK profiles, migration checks, desktop/mobile Chrome consent and
-isolated disposable PostgreSQL. Installed Hermes and PR CI acceptance remain due.
+isolated disposable PostgreSQL. This acceptance does not complete the v4 release.

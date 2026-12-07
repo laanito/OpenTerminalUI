@@ -125,3 +125,14 @@ async def test_empty_and_bounds_are_explicit(journal):
     with pytest.raises(ValueError): await journal.service.list("alice", before_id=True)
     with pytest.raises(ValidationError): JournalFilters(start_date=date(2026,2,1), end_date=date(2026,1,1))
     with pytest.raises(ValidationError): JournalFilters(user_id="bob")
+
+
+@pytest.mark.asyncio
+async def test_recorded_currency_and_revision_are_exposed_without_unit_inference(journal):
+    c=journal
+    own=c.add(monetary_currency="GBp")
+    result=await c.service.get("alice",own)
+    assert result.entry.monetary_currency=="GBp" and result.entry.revision==1
+    assert result.entry.resource_id and result.monetary_denomination=="per_entry_recorded_unit_not_verified"
+    unknown=c.add()
+    assert (await c.service.get("alice",unknown)).monetary_denomination=="not_recorded_in_journal"

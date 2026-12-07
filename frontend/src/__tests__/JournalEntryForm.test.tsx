@@ -22,6 +22,13 @@ describe("Journal trade size and save validation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save", exact: true }));
     await waitFor(() => expect(submit).toHaveBeenCalledWith(expect.objectContaining({ symbol: "BTC-USD", quantity: 0.005, fees: 0.125, entry_price: 20000, exit_price: null, exit_date: null })));
   });
+  it("records the explicit quote unit without changing its case or cash arithmetic", async () => {
+    const submit = setup(); input(/^Trade amount/, "100");
+    fireEvent.change(screen.getByRole("textbox", { name: "Recorded currency / quote unit", exact: true }), { target: { value: "GBp" } });
+    expect(screen.getByRole("spinbutton", { name: /^Fees/ })).toHaveAccessibleName(/^Fees \(GBp\)/);
+    fireEvent.click(screen.getByRole("button", { name: "Save", exact: true }));
+    await waitFor(() => expect(submit).toHaveBeenCalledWith(expect.objectContaining({ monetary_currency: "GBp", quantity: .005 })));
+  });
   it("preserves tiny quantities when switching entry modes and accepts sub-cent fees", async () => {
     const submit = setup();
     fireEvent.change(screen.getByRole("combobox", { name: "Trade size input" }), { target: { value: "units" } });

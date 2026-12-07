@@ -18,6 +18,7 @@ import json
 import logging
 from datetime import date, datetime
 from typing import Any
+from uuid import NAMESPACE_URL, uuid5
 
 from sqlalchemy.orm import Session
 
@@ -176,6 +177,20 @@ def _temporal_meta(
     return out
 
 
+def _journal_revision_meta(row) -> dict:
+    """Preserve unchanged legacy hashes while tracking edits/new incarnations."""
+    meta = {}
+    resource = getattr(row, "resource_id", None)
+    legacy = str(uuid5(NAMESPACE_URL, f"openterminalui:journal:{getattr(row, 'user_id', '')}:{row.id}"))
+    if resource and resource != legacy:
+        meta["resource_id"] = resource
+    if (getattr(row, "revision", None) or 1) > 1:
+        meta["revision"] = row.revision
+    if getattr(row, "monetary_currency", None):
+        meta["monetary_currency"] = row.monetary_currency
+    return meta
+
+
 def _journal_text(row: JournalEntry) -> str:
     parts: list[str] = []
     when = row.entry_date.date().isoformat() if row.entry_date else "?"
@@ -185,6 +200,8 @@ def _journal_text(row: JournalEntry) -> str:
         parts.append(
             f"Outcome: {outcome}, P&L {_fmt_num(row.pnl)} ({_fmt_num(row.pnl_pct)}%)."
         )
+    if getattr(row, "monetary_currency", None):
+        parts.append(f"Recorded monetary unit: {row.monetary_currency}; no FX conversion is applied.")
     if row.strategy:
         parts.append(f"Strategy: {row.strategy}.")
     if row.setup:
@@ -297,6 +314,7 @@ def _collect_chunks(
                 title=f"Journal · {row.direction} {row.symbol} {when}".strip(),
                 text=text,
                 meta_json={
+                    **_journal_revision_meta(row),
                     "emotion": row.emotion,
                     "strategy": row.strategy,
                     "setup": row.setup,
