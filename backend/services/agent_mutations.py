@@ -1,0 +1,216 @@
+"""Internal transaction/receipt foundation. Not a generic MCP execution surface.
+
+Only trusted synchronous domain callbacks may use the supplied Session. They must
+not commit, perform network IO, use another connection or bypass domain revisions.
+No runtime write tool or browser-consent capability is enabled by this module.
+"""
+from __future__ import annotations
+
+import hashlib
+import inspect
+import json
+import re
+from typing import Literal
+from uuid import UUID, uuid4
+
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import event, update
+
+from backend.models.agent_mutation import AgentMutationEvent, AgentMutationReceipt
+from backend.models.oauth import OAuthClient
+from backend.models.user import User
+from backend.services.oauth.store import OAuthError
+
+TOOL = "notes_upsert_external"
+REQUIRED_SCOPES = frozenset({"connection:read", "notes:write"})
+_OPERATION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}\Z")
+MAX_REQUEST_BYTES = 65536
+
+
+class MutationError(RuntimeError):
+    code = "mutation_error"
+    def __init__(self): super().__init__(self.code)
+
+
+class MutationDenied(MutationError): code = "not_authorized"
+class MutationConflict(MutationError): code = "operation_identity_conflict"
+class RevisionConflict(MutationError): code = "resource_revision_conflict"
+class MutationContractError(MutationError): code = "domain_transaction_contract"
+class MutationOutcomeUnknown(MutationError): code = "outcome_unknown"
+
+
+class MutationOutcome(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    result_code: Literal["created", "updated", "unchanged"]
+    resource_revision: int = Field(ge=1, le=9223372036854775807, strict=True)
+
+
+class MutationReceipt(MutationOutcome):
+    operation_id: str
+    tool: Literal["notes_upsert_external"] = TOOL
+    target_id: str
+    committed_at: int
+    replayed: bool
+    persistence: Literal["committed"] = "committed"
+    result_semantics: Literal["original_committed_outcome_not_current_state"] = "original_committed_outcome_not_current_state"
+
+
+def _operation_id(value):
+    if not isinstance(value, str) or not _OPERATION_ID.fullmatch(value):
+        raise ValueError("Invalid bounded operation ID")
+    return value
+
+
+def _request_hash(target_id, payload):
+    try:
+        if not isinstance(target_id, str) or str(UUID(target_id)) != target_id or not isinstance(payload, dict):
+            raise ValueError
+        stack, nodes, size = [(payload, 0)], 0, 0
+        while stack:
+            value, depth = stack.pop(); nodes += 1
+            if nodes > 4096 or depth > 16: raise ValueError
+            if isinstance(value, dict):
+                if len(value) > 4096: raise ValueError
+                if any(not isinstance(k, str) or not 1 <= len(k) <= 128 for k in value): raise ValueError
+                size += sum(len(k.encode("utf-8")) + 4 for k in value)
+                stack.extend((v, depth+1) for v in value.values())
+            elif isinstance(value, list):
+                if len(value) > 4096: raise ValueError
+                stack.extend((v, depth+1) for v in value)
+            elif isinstance(value, str):
+                if len(value) > MAX_REQUEST_BYTES: raise ValueError
+                size += len(value.encode("utf-8"))
+            elif type(value) is int and value.bit_length() > 256: raise ValueError
+            elif value is not None and type(value) not in (str, bool, int, float): raise ValueError
+            if size > MAX_REQUEST_BYTES: raise ValueError
+        encoded = json.dumps({"version": 1, "tool": TOOL, "target_id": target_id, "request": payload},
+            sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
+        if len(encoded) > MAX_REQUEST_BYTES: raise ValueError
+    except (ValueError, TypeError, UnicodeError, OverflowError, RecursionError):
+        raise ValueError("Invalid bounded canonical mutation request") from None
+    return hashlib.sha256(encoded).hexdigest(), json.loads(encoded)["request"]
+
+
+def _domain_call(db, callback, *args):
+    if not callable(callback) or inspect.iscoroutinefunction(callback): raise MutationContractError()
+    def no_commit(_): raise MutationContractError()
+    event.listen(db, "before_commit", no_commit)
+    try:
+        result = callback(db, *args)
+        if inspect.isawaitable(result):
+            if inspect.iscoroutine(result): result.close()
+            raise MutationContractError()
+        if not db.in_transaction(): raise MutationContractError()
+        return result
+    finally:
+        event.remove(db, "before_commit", no_commit)
+
+
+class AgentMutationStore:
+    def __init__(self, oauth):
+        self.oauth, self.sessions = oauth, oauth.sessions
+
+    def _preflight(self, token):
+        try:
+            principal = self.oauth.verify_access(token, resource=self.oauth.settings.resource, required_scopes=REQUIRED_SCOPES)
+        except Exception:
+            raise MutationOutcomeUnknown() from None
+        if principal is None: raise MutationDenied()
+        return principal
+
+    def _locked(self, db, token, initial):
+        # Independent transaction per operation. SQLite claims its writer before
+        # reads; PG serializes owners across grants, then client and grant changes.
+        if db.get_bind().dialect.name == "sqlite": db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+        if db.execute(update(User).where(User.id == initial.owner_id).values(hashed_password=User.hashed_password)).rowcount != 1:
+            raise MutationDenied()
+        if db.execute(update(OAuthClient).where(OAuthClient.id == initial.client_id,
+                OAuthClient.disabled_at.is_(None)).values(name=OAuthClient.name)).rowcount != 1:
+            raise MutationDenied()
+        try:
+            self.oauth._grant(db, initial.grant_id, initial.client_id, self.oauth.settings.resource, self.oauth._now())
+        except OAuthError:
+            raise MutationDenied() from None
+        db.expire_all()
+        return self._verify(db, token)
+
+    def _verify(self, db, token):
+        principal = self.oauth.verify_access_in_session(db, token, resource=self.oauth.settings.resource, required_scopes=REQUIRED_SCOPES)
+        if principal is None: raise MutationDenied()
+        return principal
+
+    @staticmethod
+    def _authorize(db, callback, principal, target_id):
+        # Fail closed if a boolean-style guard is accidentally supplied.
+        if _domain_call(db, callback, principal, target_id) is not None:
+            raise MutationContractError()
+
+    def _audit(self, db, principal, operation_id, kind):
+        db.add(AgentMutationEvent(id=str(uuid4()), user_id=principal.owner_id, operation_id=operation_id,
+            tool=TOOL, kind=kind, actor_client_id=principal.client_id, actor_grant_id=principal.grant_id, created_at=self.oauth._now()))
+
+    @staticmethod
+    def _view(row, replayed):
+        return MutationReceipt(operation_id=row.operation_id, target_id=row.target_id,
+            result_code=row.result_code, resource_revision=row.resource_revision, committed_at=row.committed_at, replayed=replayed)
+
+    def execute(self, token, *, operation_id, target_id, payload, authorize_target, apply):
+        operation_id = _operation_id(operation_id)
+        request_hash, request = _request_hash(target_id, payload)
+        initial = self._preflight(token)
+        conflict = False
+        try:
+            with self.sessions.begin() as db:
+                principal = self._locked(db, token, initial)
+                self._authorize(db, authorize_target, principal, target_id)
+                stored = db.get(AgentMutationReceipt, (principal.owner_id, operation_id))
+                if stored is not None:
+                    if stored.tool != TOOL or stored.target_id != target_id or stored.request_hash != request_hash:
+                        self._audit(db, principal, operation_id, "conflict")
+                        conflict = True
+                    else:
+                        result = self._view(stored, True)
+                        self._audit(db, principal, operation_id, "replayed")
+                else:
+                    outcome = _domain_call(db, apply, principal, target_id, request)
+                    if type(outcome) is not MutationOutcome: raise MutationContractError()
+                    try:
+                        outcome = MutationOutcome.model_validate(outcome.model_dump())
+                    except ValueError:
+                        raise MutationContractError() from None
+                    db.flush()
+                    stored = AgentMutationReceipt(user_id=principal.owner_id, operation_id=operation_id,
+                        tool=TOOL, target_id=target_id, request_hash=request_hash, result_code=outcome.result_code,
+                        resource_revision=outcome.resource_revision, actor_client_id=principal.client_id,
+                        actor_grant_id=principal.grant_id, committed_at=self.oauth._now())
+                    db.add(stored)
+                    self._audit(db, principal, operation_id, "applied")
+                    result = self._view(stored, False)
+                self._verify(db, token)
+            if conflict: raise MutationConflict()
+            return result
+        except MutationError:
+            raise
+        except Exception:
+            # Never translate a database/transport error into proof of rollback.
+            raise MutationOutcomeUnknown() from None
+
+    def lookup(self, token, *, operation_id, authorize_target):
+        operation_id = _operation_id(operation_id)
+        initial = self._preflight(token)
+        try:
+            with self.sessions.begin() as db:
+                principal = self._locked(db, token, initial)
+                stored = db.get(AgentMutationReceipt, (principal.owner_id, operation_id))
+                if stored is None or stored.tool != TOOL:
+                    self._verify(db, token)
+                    return None
+                self._authorize(db, authorize_target, principal, stored.target_id)
+                result = self._view(stored, True)
+                self._audit(db, principal, operation_id, "looked_up")
+                self._verify(db, token)
+            return result
+        except MutationError:
+            raise
+        except Exception:
+            raise MutationOutcomeUnknown() from None

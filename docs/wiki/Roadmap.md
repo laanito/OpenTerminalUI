@@ -185,9 +185,13 @@ three measures with explicit `market:technical` consent and has Hermes acceptanc
 after #376. The next [private Note search](../design/v4/NOTE_RESEARCH.md) is limited
 to eligible owner-scoped Note contexts with explicit `research:notes` consent.
 The tested covered/unrelated Note queries have maintainer acceptance after #378;
-broader semantic accuracy remains unverified. The next
-[Journal read slice](../design/v4/JOURNAL_READS.md) adds owner-scoped list/detail
-with independent journal:read consent. Broader source/domain research and explicit
+broader semantic accuracy remains unverified. The
+[Journal read slice](../design/v4/JOURNAL_READS.md) has maintainer/Hermes acceptance
+after #379 for owner-scoped list/detail/paging with independent journal:read consent.
+The next [mutation receipt foundation](../design/v4/MUTATION_RECEIPTS.md) implements
+internal atomic receipts/audit and retry recovery. It enables no public writes;
+real Note revisions, shared writers, indexing outcomes and write consent come next.
+Broader source/domain research and explicit
 Brain synthesis remain work;
 no private access or financial mutations follow from public-market permissions.
 

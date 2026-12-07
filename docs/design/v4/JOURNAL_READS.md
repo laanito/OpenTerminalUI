@@ -3,7 +3,9 @@
 After merged #378, the maintainer's Hermes report accepts the tested private Note
 retrieval cases: the covered query returns citations and the unrelated query
 abstains at the default cutoff. This validates those cases, not general semantic
-accuracy. The next slice adds direct Journal inspection under its own permission.
+accuracy. Direct Journal inspection is now implemented under its own permission.
+After #379, maintainer/Hermes accepts list/detail and a subsequent cursor page.
+This validates the tested read workflow; full lifecycle writes remain work.
 
 ## Available tools
 
@@ -142,7 +144,8 @@ CI module, and the migration-only table checklist now requires journal_entries.
 Local disposable PostgreSQL verification and actual CI results are recorded in the
 PR; no production records, provider or deployment are involved.
 
-Installed Hermes acceptance and PR CI remain pending. Full Journal lifecycle,
+Installed Hermes list/detail/paging acceptance is recorded after merged #379.
+The next [receipt foundation](MUTATION_RECEIPTS.md) remains internal. Full Journal lifecycle,
 import and analytical/research workflows still need shared mutation receipts,
 revisions, currency/denomination contracts and indexing freshness. Full Portfolio
 management, broader protected retrieval and explicit Brain synthesis remain v4

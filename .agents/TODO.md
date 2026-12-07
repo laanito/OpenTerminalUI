@@ -1,5 +1,26 @@
 # Current project state and backlog
 
+Current v4 slice (2026-12-07): #379 merged; Journal read/list/paging accepted by
+maintainer/Hermes. Current work is internal durable receipt/audit storage, not a
+public write tool. See docs/design/v4/MUTATION_RECEIPTS.md. Atomic domain/receipt/
+audit transaction, same-request replay across tokens/grants, changed-request
+conflict, live authority and bounded recovery are implemented with synthetic
+revisioned-domain tests. notes:write remains reserved/internal. Migration0028 is
+additive, no domain backfill; downgrade preserves evidence. SQLite/migration/auth/
+SDK checks and a separate migrated disposable PG16 probe pass; guarded PG CI is
+extended and pending. No production action or private corpus copied into docs.
+
+- [x] **Journal read tested-case acceptance.** #379 list/detail and live keyset
+      paging accepted. Unrecorded currency/unverified timezone remain explicit;
+      Journal read does not expand Note search, portfolio access or write authority.
+- [ ] **Enable Notes writes only after domain integration.** Shared revision/CAS
+      across all writers, stable external identity/effective dates, target ownership
+      and deleted-target policy, separate persistence/indexing outcomes, bounded
+      typed recovery and explicit consent. Receipt foundation is not completion.
+- [ ] **Mutation release controls.** Define receipt/audit retention and admission/
+      capacity limits before public exposure; implement lifecycle cleanup without
+      destroying retry evidence. No automatic cleanup/indexing outbox exists yet.
+
 Current v4 slice: #378 merged; tested covered/unrelated Note retrieval is maintainer
 accepted, broader semantic relevance unverified. Next scoped PR adds bounded owner
 Journal list/detail with distinct journal:read consent; no mutations, generation,

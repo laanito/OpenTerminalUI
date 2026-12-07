@@ -215,6 +215,7 @@ jobs:
           PYTHONPATH=. pytest
           backend/tests/test_postgres_contract.py
           backend/tests/test_oauth_store.py
+          backend/tests/test_agent_mutations.py
           backend/tests/test_oauth_connection.py
           backend/tests/test_portfolio_operations.py
           backend/tests/test_portfolio_primary.py

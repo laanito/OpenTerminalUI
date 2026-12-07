@@ -496,3 +496,14 @@ def test_host_cli_updates_only_the_client_ceiling(data, monkeypatch, capsys):
         assert client.scopes == ["connection:read", "market:read"]
         assert client.redirect_uris == callbacks
     assert next(g for g in data.store.list_grants(owner_id=data.owner) if g.id == old).scopes == ("connection:read",)
+
+
+def test_internal_mutation_scope_is_not_publicly_authorizable(data):
+    data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "notes:write"])
+    with browser(data) as client:
+        response = client.get("/oauth/authorize", params=query(data, scope="connection:read notes:write"), follow_redirects=False)
+        assert response.status_code == 400 and "location" not in response.headers
+        metadata = client.get("/.well-known/oauth-authorization-server").json()
+        assert "notes:write" not in metadata["scopes_supported"]
+    with data.sessions() as db:
+        assert db.scalar(select(func.count()).select_from(OAuthConsentRequest)) == 0
