@@ -1,5 +1,29 @@
 # Current project state and backlog
 
+Current v4 slice (2026-12-07): #381 merged; installed Notes create/index/exact replay/
+lookup accepted. Small-model testing is intentional, not a reason to require a
+larger model to mask interface issues. Hermes bridge array/object fix is documented
+without publishing real private content or IDs. Next PR prepares Journal domain:
+shared lifecycle service, explicit optional unit, resource UUID and optimistic
+revision; migration0030 preserves old trade values/unknown units. Browser/API/CSV
+share rules; guarded edits/deletes reject stale version/identity; read tools expose
+recorded units without inference or FX. No Journal MCP write capability yet.
+See docs/design/v4/JOURNAL_DOMAIN.md for remaining timestamp/index/import gates.
+Local focused checks and disposable PG16 migration/concurrency probe pass; CI pending.
+
+- [x] **Installed Notes tested-case acceptance.** Create, targeted index, same-op
+      replay and receipt recovery after #381. Live edit/conflict not claimed.
+- [x] **Journal reusable domain prerequisite.** Shared validation/PnL, optional
+      recorded unit and immutable record identity plus revision; legacy compatibility.
+- [ ] **Journal MCP lifecycle.** Explicit routine/destructive scopes and named
+      durable receipt policies; typed bounded create/edit/close/reopen/delete and
+      recovery. Preserve owner checks, expected identity/revision, original outcomes,
+      time/unit semantics and truthful indexing states. Read-review/import remain
+      required; do not mark the release complete at CRUD alone.
+- [ ] **Journal analytics denomination boundary.** REST raw legacy aggregates are
+      not FX-normalized totals. Define per-unit/unknown coverage before MCP exposure;
+      broader analytics repair remains later functionality work.
+
 Current v4 slice (2026-12-07): #380 merged. Note ingestion is implemented with
 explicit notes:write consent, real shared Note revision clocks and targeted
 post-commit embeddings. See docs/design/v4/NOTE_INGESTION.md. Stable HTTP identity,

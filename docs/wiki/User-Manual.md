@@ -103,8 +103,11 @@ promotion back into private research. Nothing is promoted automatically.
 
 **Journal** records a trade's rationale, setup, emotion and review. For a new
 entry, cash sizing converts the pre-fee trade amount to units using entry price;
-asset-unit sizing is also available. Prices, cash amount and fees use the symbol's
-quote currency. Decimal quantities and cash fees are accepted. Inspect a card to
+asset-unit sizing is also available. Use **Recorded currency / quote unit** for
+the denomination shared by prices, cash amount and fees. Symbol currency is only
+a hint; blank stays unrecorded. `GBP` and `GBp` differ. Changing the unit does not
+convert any values. Edits use revision/identity guards and keep drafts on conflict.
+Decimal quantities and cash fees are accepted. Inspect a card to
 read/edit the full entry. Journal remains separate from Portfolio transactions:
 it does not create a buy or sell in the portfolio ledger. A Journal import UI and
 execution linking remain future functionality work.

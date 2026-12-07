@@ -7,14 +7,14 @@ for (const width of [1440, 390]) {
       const path = new URL(route.request().url()).pathname, method = route.request().method();
       if (path === "/api/journal" && method === "POST") {
         posts++; const payload = route.request().postDataJSON();
-        expect(payload).toMatchObject({ symbol: "BTC-EUR", entry_price: 20000, exit_price: 21000, quantity: 0.0050125, fees: 0.125 });
+        expect(payload).toMatchObject({ symbol: "BTC-EUR", monetary_currency: "EUR", entry_price: 20000, exit_price: 21000, quantity: 0.0050125, fees: 0.125 });
         expect(payload.tradeAmount).toBeUndefined();
         if (posts === 1) return route.fulfill({ status: 422, json: { detail: [{ loc: ["body", "quantity"], msg: "Input should be a valid number", input: "DO NOT ECHO" }] } });
-        const entry = { ...payload, id: 1, pnl: 4.8875, pnl_pct: 4.875 }; entries.push(entry);
+        const entry = { ...payload, id: 1, resource_id: "11111111-1111-4111-8111-111111111111", revision: 1, pnl: 4.8875, pnl_pct: 4.875 }; entries.push(entry);
         return route.fulfill({ json: { entry, status: "created" } });
       }
       if (path === "/api/journal/1" && method === "PUT") {
-        updates++; const payload = route.request().postDataJSON(); expect(payload).toMatchObject({ quantity: 1e-8, fees: 1e-6, clear_exit: false });
+        updates++; const payload = route.request().postDataJSON(); expect(payload).toMatchObject({ quantity: 1e-8, fees: 1e-6, clear_exit: false, expected_revision: 1, expected_resource_id: "11111111-1111-4111-8111-111111111111" });
         Object.assign(entries[0], payload); return route.fulfill({ json: { entry: entries[0], status: "updated" } });
       }
       if (path === "/api/journal") return route.fulfill({ json: { entries } });
@@ -25,6 +25,7 @@ for (const width of [1440, 390]) {
     const form = page.getByRole("dialog", { name: "Add Trade", exact: true });
     await form.getByRole("textbox", { name: "Symbol", exact: true }).fill("BTC-EUR");
     await expect(form).toContainText("Currency: EUR (from symbol)");
+    await form.getByRole("textbox", { name: "Recorded currency / quote unit", exact: true }).fill("EUR");
     await expect(form.getByRole("combobox", { name: "Trade size input", exact: true })).toHaveValue("cash");
     await form.getByLabel("Entry Date", { exact: true }).fill("2026-11-22T12:00");
     await form.getByRole("spinbutton", { name: /^Entry Price/ }).fill("20000");

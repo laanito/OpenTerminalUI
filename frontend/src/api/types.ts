@@ -805,6 +805,9 @@ export type ChartComparisonResponse = {
 };
 
 export type JournalEntryPayload = {
+  monetary_currency?: string | null;
+  expected_revision?: number;
+  expected_resource_id?: string;
   symbol: string;
   direction: "LONG" | "SHORT";
   entry_date: string;

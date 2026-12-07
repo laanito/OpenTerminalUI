@@ -5,9 +5,9 @@ import io
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from pydantic import BaseModel, Field, field_validator, model_validator
 from sqlalchemy.orm import Session
 
 from backend.api.deps import get_db
@@ -15,38 +15,12 @@ from backend.auth.deps import get_current_user
 from backend.models import JournalEntry, User
 from backend.services.journal_reads import owned_entries, matches_tags, serialize_entry as _serialize_entry
 
+from backend.services.journal_writes import (JournalEntryCreate, JournalEntryUpdate, JournalError,
+    create_entry, update_entry, delete_entry, _normalize_tags)
+
 router = APIRouter(prefix="/api/journal", tags=["journal"])
 
-_ALLOWED_DIRECTIONS = {"LONG", "SHORT"}
 _DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-
-
-def _normalize_direction(value: str) -> str:
-    direction = str(value or "").strip().upper()
-    if direction not in _ALLOWED_DIRECTIONS:
-        raise HTTPException(status_code=400, detail="direction must be LONG or SHORT")
-    return direction
-
-
-def _normalize_tags(tags: list[str] | None) -> list[str]:
-    if not tags:
-        return []
-    normalized: list[str] = []
-    for raw in tags:
-        value = str(raw or "").strip()
-        if value and value not in normalized:
-            normalized.append(value)
-    return normalized
-
-
-def _compute_pnl(direction: str, entry_price: float, exit_price: float | None, quantity: float, fees: float) -> tuple[float | None, float | None]:
-    if exit_price is None:
-        return None, None
-    gross = (exit_price - entry_price) * quantity if direction == "LONG" else (entry_price - exit_price) * quantity
-    pnl = float(gross - fees)
-    basis = entry_price * quantity
-    pnl_pct = (pnl / basis * 100.0) if basis else None
-    return pnl, pnl_pct
 
 
 def _closed_outcome(row: JournalEntry) -> int:
@@ -107,131 +81,16 @@ def _journal_gap_fields(
     return gaps
 
 
-class JournalEntryBase(BaseModel):
-    symbol: str = Field(min_length=1, max_length=20)
-    direction: str
-    entry_date: datetime
-    entry_price: float = Field(gt=0, allow_inf_nan=False)
-    exit_date: datetime | None = None
-    exit_price: float | None = Field(default=None, gt=0, allow_inf_nan=False)
-    quantity: float = Field(gt=0, allow_inf_nan=False)
-    fees: float = Field(default=0, ge=0, allow_inf_nan=False)
-    strategy: str | None = Field(default=None, max_length=100)
-    setup: str | None = Field(default=None, max_length=100)
-    emotion: str | None = Field(default=None, max_length=50)
-    notes: str | None = None
-    tags: list[str] = Field(default_factory=list)
-    rating: int | None = Field(default=None, ge=1, le=5)
-
-    @field_validator("symbol")
-    @classmethod
-    def validate_symbol(cls, value: str) -> str:
-        return value.strip().upper()
-
-    @field_validator("direction")
-    @classmethod
-    def validate_direction(cls, value: str) -> str:
-        return _normalize_direction(value)
-
-    @field_validator("strategy", "setup", "emotion", "notes")
-    @classmethod
-    def strip_optional(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        stripped = value.strip()
-        return stripped or None
-
-    @field_validator("tags")
-    @classmethod
-    def validate_tags(cls, value: list[str]) -> list[str]:
-        return _normalize_tags(value)
-
-    @model_validator(mode="after")
-    def validate_dates(self) -> "JournalEntryBase":
-        if self.exit_price is not None and self.exit_date is None:
-            raise ValueError("exit_date is required when exit_price is provided")
-        if self.exit_date is not None and self.exit_price is None:
-            raise ValueError("exit_price is required when exit_date is provided")
-        if self.exit_date is not None and self.exit_date < self.entry_date:
-            raise ValueError("exit_date must be after entry_date")
-        return self
-
-
-class JournalEntryCreate(JournalEntryBase):
-    pass
-
-
-class JournalEntryUpdate(BaseModel):
-    symbol: str | None = Field(default=None, min_length=1, max_length=20)
-    direction: str | None = None
-    entry_date: datetime | None = None
-    entry_price: float | None = Field(default=None, gt=0, allow_inf_nan=False)
-    exit_date: datetime | None = None
-    exit_price: float | None = Field(default=None, gt=0, allow_inf_nan=False)
-    quantity: float | None = Field(default=None, gt=0, allow_inf_nan=False)
-    fees: float | None = Field(default=None, ge=0, allow_inf_nan=False)
-    strategy: str | None = Field(default=None, max_length=100)
-    setup: str | None = Field(default=None, max_length=100)
-    emotion: str | None = Field(default=None, max_length=50)
-    notes: str | None = None
-    tags: list[str] | None = None
-    rating: int | None = Field(default=None, ge=1, le=5)
-    clear_exit: bool = False
-
-    @field_validator("symbol")
-    @classmethod
-    def validate_symbol(cls, value: str | None) -> str | None:
-        return value.strip().upper() if value is not None else None
-
-    @field_validator("direction")
-    @classmethod
-    def validate_direction(cls, value: str | None) -> str | None:
-        return _normalize_direction(value) if value is not None else None
-
-    @field_validator("strategy", "setup", "emotion", "notes")
-    @classmethod
-    def strip_optional(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
-        stripped = value.strip()
-        return stripped or None
-
-    @field_validator("tags")
-    @classmethod
-    def validate_tags(cls, value: list[str] | None) -> list[str] | None:
-        return _normalize_tags(value) if value is not None else None
-
-
 @router.post("")
 def create_journal_entry(
     payload: JournalEntryCreate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
-    pnl, pnl_pct = _compute_pnl(payload.direction, payload.entry_price, payload.exit_price, payload.quantity, payload.fees)
-    row = JournalEntry(
-        user_id=str(current_user.id),
-        symbol=payload.symbol,
-        direction=payload.direction,
-        entry_date=payload.entry_date,
-        entry_price=float(payload.entry_price),
-        exit_date=payload.exit_date,
-        exit_price=float(payload.exit_price) if payload.exit_price is not None else None,
-        quantity=float(payload.quantity),
-        pnl=pnl,
-        pnl_pct=pnl_pct,
-        fees=float(payload.fees),
-        strategy=payload.strategy,
-        setup=payload.setup,
-        emotion=payload.emotion,
-        notes=payload.notes,
-        tags=list(payload.tags or []),
-        rating=payload.rating,
-    )
-    db.add(row)
+    row = create_entry(db, str(current_user.id), payload)
+    result = _serialize_entry(row)
     db.commit()
-    db.refresh(row)
-    return {"status": "created", "entry": _serialize_entry(row)}
+    return {"status": "created", "entry": result}
 
 
 @router.get("")
@@ -429,6 +288,7 @@ async def import_journal_csv(
         try:
             raw_tags = str(record.get("tags") or "").strip()
             payload = JournalEntryCreate(
+                monetary_currency=str(record.get("monetary_currency") or "").strip() or None,
                 symbol=str(record.get("symbol") or ""),
                 direction=str(record.get("direction") or ""),
                 entry_date=datetime.fromisoformat(str(record.get("entry_date") or "")),
@@ -447,28 +307,7 @@ async def import_journal_csv(
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"Invalid CSV row {line_no}: {exc}") from exc
 
-        pnl, pnl_pct = _compute_pnl(payload.direction, payload.entry_price, payload.exit_price, payload.quantity, payload.fees)
-        row = JournalEntry(
-            user_id=str(current_user.id),
-            symbol=payload.symbol,
-            direction=payload.direction,
-            entry_date=payload.entry_date,
-            entry_price=float(payload.entry_price),
-            exit_date=payload.exit_date,
-            exit_price=float(payload.exit_price) if payload.exit_price is not None else None,
-            quantity=float(payload.quantity),
-            pnl=pnl,
-            pnl_pct=pnl_pct,
-            fees=float(payload.fees),
-            strategy=payload.strategy,
-            setup=payload.setup,
-            emotion=payload.emotion,
-            notes=payload.notes,
-            tags=list(payload.tags or []),
-            rating=payload.rating,
-        )
-        db.add(row)
-        db.flush()
+        row = create_entry(db, str(current_user.id), payload)
         ids.append(int(row.id))
 
     db.commit()
@@ -494,53 +333,27 @@ def update_journal_entry(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
-    row = db.query(JournalEntry).filter(JournalEntry.id == entry_id, JournalEntry.user_id == str(current_user.id)).first()
-    if row is None:
-        raise HTTPException(status_code=404, detail="Journal entry not found")
-
-    data = payload.model_dump(exclude_unset=True)
-    for field in ("symbol", "direction", "entry_date", "strategy", "setup", "emotion", "notes", "rating"):
-        if field in data:
-            setattr(row, field, data[field])
-    if "entry_price" in data:
-        row.entry_price = float(data["entry_price"])
-    if "quantity" in data:
-        row.quantity = float(data["quantity"])
-    if "fees" in data:
-        row.fees = float(data["fees"])
-    if "tags" in data:
-        row.tags = list(data["tags"] or [])
-    if data.get("clear_exit"):
-        row.exit_date = None
-        row.exit_price = None
-    else:
-        if "exit_date" in data:
-            row.exit_date = data["exit_date"]
-        if "exit_price" in data:
-            row.exit_price = float(data["exit_price"]) if data["exit_price"] is not None else None
-
-    if row.exit_price is not None and row.exit_date is None:
-        raise HTTPException(status_code=400, detail="exit_date is required when exit_price is provided")
-    if row.exit_date is not None and row.exit_price is None:
-        raise HTTPException(status_code=400, detail="exit_price is required when exit_date is provided")
-    if row.exit_date is not None and row.exit_date < row.entry_date:
-        raise HTTPException(status_code=400, detail="exit_date must be after entry_date")
-
-    row.pnl, row.pnl_pct = _compute_pnl(row.direction, float(row.entry_price), row.exit_price, float(row.quantity), float(row.fees))
-    db.commit()
-    db.refresh(row)
-    return {"status": "updated", "entry": _serialize_entry(row)}
+    try:
+        row = update_entry(db, str(current_user.id), entry_id, payload)
+        db.refresh(row)
+        result = _serialize_entry(row)
+        db.commit()
+    except JournalError as exc:
+        raise HTTPException(exc.status, str(exc)) from None
+    return {"status": "updated", "entry": result}
 
 
 @router.delete("/{entry_id}")
 def delete_journal_entry(
     entry_id: int,
+    expected_revision: int | None = Query(default=None, ge=1, le=9223372036854775807),
+    expected_resource_id: UUID | None = Query(default=None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
-    row = db.query(JournalEntry).filter(JournalEntry.id == entry_id, JournalEntry.user_id == str(current_user.id)).first()
-    if row is None:
-        raise HTTPException(status_code=404, detail="Journal entry not found")
-    db.delete(row)
-    db.commit()
+    try:
+        delete_entry(db, str(current_user.id), entry_id, expected_revision=expected_revision, expected_resource_id=expected_resource_id)
+        db.commit()
+    except JournalError as exc:
+        raise HTTPException(exc.status, str(exc)) from None
     return {"status": "deleted", "id": entry_id}

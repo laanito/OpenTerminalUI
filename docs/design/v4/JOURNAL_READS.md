@@ -40,10 +40,12 @@ and typed result around those shared rules, without calling endpoint functions.
 Returned prices, quantities, fees, recorded P&L and P&L percentage are stored values.
 No market quote, return recalculation, FX conversion, portfolio reconciliation or
 record update occurs. Quantity is explicitly **asset units**, including fractions;
-fees are monetary amounts. The current Journal has **no persisted currency field**.
-The response therefore returns `monetary_currency=null` and
-`monetary_denomination=not_recorded_in_journal`. It does not infer a currency from
-ticker spelling or claim a verified common denomination for mixed records.
+fees are monetary amounts. The [shared domain slice](JOURNAL_DOMAIN.md) adds an
+optional recorded `monetary_currency`, resource UUID and optimistic revision.
+Legacy currency remains null with `not_recorded_in_journal`; a page with recorded
+units reports `per_entry_recorded_unit_not_verified`. Case is meaningful, including
+GBp versus GBP. No currency is inferred from tickers and no common denomination is
+claimed for mixed records. Existing integer IDs and paging remain unchanged.
 
 Journal timestamps use legacy timezone-less storage. Their values are returned as
 recorded with `timestamp_semantics=recorded_wall_time_timezone_not_verified`.
@@ -145,8 +147,10 @@ Local disposable PostgreSQL verification and actual CI results are recorded in t
 PR; no production records, provider or deployment are involved.
 
 Installed Hermes list/detail/paging acceptance is recorded after merged #379.
-The next [receipt foundation](MUTATION_RECEIPTS.md) remains internal. Full Journal lifecycle,
-import and analytical/research workflows still need shared mutation receipts,
-revisions, currency/denomination contracts and indexing freshness. Full Portfolio
+The [shared Journal domain](JOURNAL_DOMAIN.md) now implements reusable REST/CSV
+lifecycle validation, revision/identity guards and recorded units. No Journal MCP
+mutation or write scope is enabled yet. Full lifecycle/import and analytical
+workflows still need named receipts/scopes, bounds, remote time/unit contracts
+and explicit index freshness. Full Portfolio
 management, broader protected retrieval and explicit Brain synthesis remain v4
 work. These read tools do not complete the release.

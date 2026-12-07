@@ -57,6 +57,8 @@ class JournalFilters(BaseModel):
 class JournalSummary(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     id: EntryID
+    resource_id: str | None = Field(default=None, max_length=36)
+    revision: int = Field(default=1, ge=1)
     symbol: str = Field(max_length=20)
     direction: str = Field(max_length=10)
     entry_date: datetime
@@ -74,7 +76,7 @@ class JournalSummary(BaseModel):
     rating: int | None
     created_at: datetime
     updated_at: datetime
-    monetary_currency: None = None
+    monetary_currency: str | None = Field(default=None, max_length=16)
     quantity_unit: Literal["asset_units"] = "asset_units"
     truncated_fields: list[Literal["notes", "tags"]] = Field(default_factory=list, max_length=2)
 
@@ -87,8 +89,16 @@ class JournalDetail(JournalSummary):
 class JournalReadBase(BaseModel):
     checked_at: datetime = Field(default_factory=now)
     timestamp_semantics: Literal["recorded_wall_time_timezone_not_verified"] = "recorded_wall_time_timezone_not_verified"
-    monetary_denomination: Literal["not_recorded_in_journal"] = "not_recorded_in_journal"
+    monetary_denomination: Literal["not_recorded_in_journal", "per_entry_recorded_unit_not_verified"] = "not_recorded_in_journal"
     issues: list[str] = Field(default_factory=list, max_length=5)
+
+    @model_validator(mode="after")
+    def recorded_denomination(self):
+        rows = list(getattr(self, "entries", []))
+        if getattr(self, "entry", None) is not None:
+            rows.append(self.entry)
+        self.monetary_denomination = "per_entry_recorded_unit_not_verified" if any(r.monetary_currency for r in rows) else "not_recorded_in_journal"
+        return self
 
 
 class JournalListResult(JournalReadBase):

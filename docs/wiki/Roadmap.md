@@ -189,9 +189,11 @@ broader semantic accuracy remains unverified. The
 [Journal read slice](../design/v4/JOURNAL_READS.md) has maintainer/Hermes acceptance
 after #379 for owner-scoped list/detail/paging with independent journal:read consent.
 The [mutation receipt foundation](../design/v4/MUTATION_RECEIPTS.md) is merged as
-#380. The next [Notes ingestion slice](../design/v4/NOTE_INGESTION.md) wires real
-shared revision clocks, durable retries/recovery, separate targeted indexing and
-explicit notes:write consent. Installed Hermes and PR CI acceptance remain due.
+#380. Installed [Notes ingestion](../design/v4/NOTE_INGESTION.md) create/index/replay/
+lookup is accepted after #381. The next [Journal domain slice](../design/v4/JOURNAL_DOMAIN.md)
+shares lifecycle validation and adds recorded units plus identity/revision guards.
+It enables no Journal MCP writes yet; named receipts/scopes, bounded lifecycle and
+import tools, indexing outcomes and installed acceptance remain v4 work.
 Broader source/domain research and explicit
 Brain synthesis remain work;
 no private access or financial mutations follow from public-market permissions.

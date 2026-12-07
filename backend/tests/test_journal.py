@@ -320,3 +320,77 @@ def test_journal_rejects_invalid_sizes_and_reports_validation_fields() -> None:
         response = _create_trade(client, headers, **{field: value})
         assert response.status_code == 422, response.text
         assert any(issue["loc"][-1] == field for issue in response.json()["detail"])
+
+
+def test_recorded_unit_is_explicit_case_sensitive_and_not_fx_conversion():
+    client, _ = _build_client()
+    headers = _auth_headers(client, "journal-units@example.com")
+    legacy = _create_trade(client, headers, symbol="AAPL").json()["entry"]
+    assert legacy["monetary_currency"] is None and legacy["revision"] == 1
+    from uuid import UUID
+    assert str(UUID(legacy["resource_id"])) == legacy["resource_id"]
+    recorded = _create_trade(client, headers, symbol="SYNTH.L", monetary_currency=" GBp ").json()["entry"]
+    assert recorded["monetary_currency"] == "GBp"
+    changed = client.put(f'/api/journal/{recorded["id"]}', headers=headers,
+        json={"monetary_currency":"GBP", "expected_revision":1,"expected_resource_id":recorded["resource_id"]})
+    assert changed.status_code == 200 and changed.json()["entry"]["revision"] == 2
+    for field in ["entry_price", "exit_price", "quantity", "fees", "pnl", "pnl_pct"]:
+        assert changed.json()["entry"][field] == recorded[field]
+    assert _create_trade(client, headers, monetary_currency="not a unit").status_code == 422
+
+
+def test_revision_and_resource_guard_reject_stale_edits_and_reused_integer_ids():
+    client, _ = _build_client()
+    headers = _auth_headers(client, "journal-revisions@example.com")
+    first = _create_trade(client, headers).json()["entry"]
+    url=f'/api/journal/{first["id"]}'
+    edited=client.put(url,headers=headers,json={"notes":"Newer decision", "expected_revision":1,"expected_resource_id":first["resource_id"]})
+    assert edited.status_code == 200 and edited.json()["entry"]["revision"] == 2
+    assert client.put(url,headers=headers,json={"notes":"Stale decision", "expected_revision":1}).status_code == 409
+    assert client.delete(url,headers=headers,params={"expected_revision":1}).status_code == 409
+    assert client.get(url,headers=headers).json()["entry"]["notes"] == "Newer decision"
+    assert client.delete(url,headers=headers,params={"expected_revision":2,"expected_resource_id":first["resource_id"]}).status_code == 200
+    recreated=_create_trade(client,headers).json()["entry"]
+    assert recreated["id"] == first["id"]  # SQLite's legacy PK allocator may reuse it.
+    assert recreated["resource_id"] != first["resource_id"] and recreated["revision"] == 1
+    stale={"expected_revision":1,"expected_resource_id":first["resource_id"]}
+    assert client.put(url,headers=headers,json={**stale,"notes":"Old identity"}).status_code == 409
+    assert client.delete(url,headers=headers,params=stale).status_code == 409
+
+
+def test_invalid_merged_update_does_not_change_record_and_close_reopen_share_rules():
+    client, _ = _build_client()
+    headers=_auth_headers(client,"journal-merged-update@example.com")
+    first=_create_trade(client,headers,exit_date=None,exit_price=None).json()["entry"]
+    url=f'/api/journal/{first["id"]}'
+    for payload in [{"entry_price":None},{"symbol":"   "},{"entry_date":None},{"quantity":None},{"fees":None},{"exit_price":2700}]:
+        assert client.put(url,headers=headers,json=payload).status_code in (400,422)
+        assert client.get(url,headers=headers).json()["entry"]["revision"] == 1
+    closed=client.put(url,headers=headers,json={"exit_price":2600,"exit_date":"2026-04-01T15:20:00Z","expected_revision":1})
+    assert closed.status_code == 200 and closed.json()["entry"]["pnl"] == 1000
+    reopened=client.put(url,headers=headers,json={"clear_exit":True,"expected_revision":2})
+    assert reopened.status_code == 200 and reopened.json()["entry"]["pnl"] is None
+    assert reopened.json()["entry"]["exit_date"] is None and reopened.json()["entry"]["revision"] == 3
+
+
+def test_supplied_timezone_is_normalized_and_legacy_wall_time_remains_readable():
+    client, _ = _build_client()
+    headers=_auth_headers(client,"journal-zoned@example.com")
+    result=_create_trade(client,headers,entry_date="2026-04-01T11:15:00+02:00",exit_date="2026-04-01T17:20:00+02:00").json()["entry"]
+    assert result["entry_date"] == "2026-04-01T09:15:00"
+    assert result["exit_date"] == "2026-04-01T15:20:00"
+
+
+def test_csv_uses_shared_recorded_unit_rules_and_rolls_back_invalid_batch():
+    client,_=_build_client()
+    headers=_auth_headers(client,"journal-shared-csv@example.com")
+    header="symbol,direction,entry_date,entry_price,quantity,fees,monetary_currency\n"
+    first="SYNTH.L,LONG,2026-01-01T10:00:00,100,0.125,0.001,GBp\n"
+    bad="SYNTH,LONG,2026-01-01T10:00:00,100,-1,0.001,USD\n"
+    failed=client.post("/api/journal/import-csv",headers=headers,files={"file":("synthetic.csv",header+first+bad,"text/csv")})
+    assert failed.status_code==400
+    assert client.get("/api/journal",headers=headers).json()["entries"]==[]
+    imported=client.post("/api/journal/import-csv",headers=headers,files={"file":("synthetic.csv",header+first,"text/csv")})
+    assert imported.status_code==200
+    entry=client.get("/api/journal",headers=headers).json()["entries"][0]
+    assert entry["monetary_currency"]=="GBp" and entry["revision"]==1 and entry["quantity"]==.125

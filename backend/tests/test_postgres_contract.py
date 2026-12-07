@@ -326,3 +326,35 @@ async def test_journal_agent_reads_preserve_owner_fractional_units_and_unknown_c
             assert (await service.get(owner, foreign_id)).status == "not_found"
         finally:
             transaction.rollback()
+
+
+def test_journal_domain_revisions_recorded_units_and_transaction_rollback():
+    from datetime import datetime
+    from uuid import uuid4
+    from sqlalchemy.orm import sessionmaker
+    from backend.services.journal_writes import JournalEntryCreate, JournalEntryUpdate, JournalError, create_entry, update_entry, delete_entry
+    from backend.models.journal import JournalEntry
+    with engine.connect() as connection:
+        transaction=connection.begin()
+        sessions=sessionmaker(bind=connection,join_transaction_mode="create_savepoint")
+        owner,other=str(uuid4()),str(uuid4())
+        try:
+            with sessions.begin() as db:
+                row=create_entry(db,owner,JournalEntryCreate(symbol="SYNTH.L",direction="SHORT",entry_date=datetime(2026,1,1),entry_price=100,quantity=.125,fees=.01,monetary_currency="GBp"))
+                id,resource=row.id,row.resource_id
+            with sessions.begin() as db:
+                row=update_entry(db,owner,id,JournalEntryUpdate(exit_date=datetime(2026,1,2),exit_price=90,expected_revision=1,expected_resource_id=resource))
+                assert row.revision==2 and row.monetary_currency=="GBp" and row.pnl==pytest.approx(1.24)
+            with sessions() as db:
+                with pytest.raises(JournalError):update_entry(db,owner,id,JournalEntryUpdate(notes="Stale",expected_revision=1))
+                with pytest.raises(JournalError):delete_entry(db,other,id)
+                update_entry(db,owner,id,JournalEntryUpdate(clear_exit=True,expected_revision=2))
+                db.rollback()
+            with sessions() as db:
+                row=db.get(JournalEntry,id)
+                assert row.revision==2 and row.exit_price==90
+                delete_entry(db,owner,id,expected_revision=2,expected_resource_id=resource)
+                db.commit()
+            with sessions() as db:assert db.get(JournalEntry,id) is None
+        finally:
+            transaction.rollback()

@@ -854,3 +854,21 @@ async def test_ask_no_matches(monkeypatch):
     out = await brain_service.ask(None, "u", "obscure question?")
     assert out["citations"] == []
     assert "don't have" in out["answer"].lower()
+
+
+def test_journal_metadata_backfill_preserves_legacy_hash_but_edits_and_replacement_do_not():
+    from uuid import uuid5, uuid4, NAMESPACE_URL
+    from backend.models.journal import JournalEntry
+    from backend.services.brain.indexer import _collect_chunks
+    row=SimpleNamespace(id=1,user_id="owner",symbol="SYNTH",direction="LONG",entry_date=datetime(2026,1,1),exit_date=None,
+        pnl=None,pnl_pct=None,strategy=None,setup=None,emotion=None,rating=None,tags=[],notes="Synthetic rationale",created_at=None,updated_at=None)
+    db=_FakeDB({JournalEntry:[row]})
+    def chunk():return _collect_chunks(db,"owner",source_refs={"journal":{"1"}})[0]
+    before=chunk()
+    row.resource_id=str(uuid5(NAMESPACE_URL,"openterminalui:journal:owner:1"));row.revision=1;row.monetary_currency=None
+    assert chunk()["content_hash"]==before["content_hash"]
+    row.monetary_currency="GBp";row.revision=2
+    changed=chunk()
+    assert changed["content_hash"]!=before["content_hash"] and "GBp" in changed["chunk_text"]
+    row.monetary_currency=None;row.revision=1;row.resource_id=str(uuid4())
+    assert chunk()["content_hash"]!=before["content_hash"]
