@@ -14,10 +14,12 @@ class ConnectionCheck(BaseModel):
     connected: Literal[True] = True
     client_id: str
     grant_id: str
-    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "notes_external_status", "notes_upsert_external", "notes_operation_get"]]
+    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get"]]
     private_research: bool = False
     financial_writes: Literal[False] = False
     note_writes: bool = False
+    journal_writes: bool = False
+    journal_deletes: bool = False
 
 
 @dataclass
@@ -48,10 +50,11 @@ def configured_settings():
 
 
 def build_runtime(sessions, settings):
-    from backend.agent_tools.permissions import ScopedMCPServer, TOOL_SCOPES, principal_for
+    from backend.agent_tools.permissions import ScopedMCPServer, TOOL_SCOPES, principal_for, tool_allowed
     from backend.services.brain.note_search import NoteSearch, NoteSearchResult, ResearchQuery, MinimumScore, DEFAULT_MIN_SCORE
     from backend.agent_tools.notes import ExternalNoteTools, ExternalIdentity, NoteIngest, NoteWriteResult, ExternalNoteState, NoteOperationResult, OperationID
     from backend.services.agent_mutations import MutationError
+    from backend.agent_tools.journal_mutations import JournalMutations, JournalCreate, JournalChanges, JournalExit, JournalWriteResult, JournalOperationResult, Revision, JournalResourceID, normalized
     from backend.agent_tools.journal import JournalReads, JournalFilters, JournalListResult, JournalGetResult, EntryID
     from backend.agent_tools.market import MarketResearch, QueryText, CatalogueID, MarketContext, QuoteResult, ResolutionResult, HistoryResult, TechnicalResult
     from mcp.server.mcpserver.exceptions import ToolError
@@ -91,13 +94,16 @@ def build_runtime(sessions, settings):
             raise ValueError("Connection is no longer authorized")
         return ConnectionCheck(client_id=principal.client_id, grant_id=principal.grant_id,
             note_writes="notes:write" in principal.scopes,
+            journal_writes={"journal:read", "journal:write"} <= principal.scopes,
+            journal_deletes={"journal:read", "journal:delete"} <= principal.scopes,
             private_research=bool({"research:notes", "journal:read"} & principal.scopes),
-            capabilities=[name for name, needed in TOOL_SCOPES.items() if needed <= principal.scopes])
+            capabilities=[name for name, needed in TOOL_SCOPES.items() if tool_allowed(name, principal.scopes)])
 
     research = MarketResearch(sessions)
     note_research = NoteSearch(sessions)
     journal_reads = JournalReads(sessions)
     note_writes = ExternalNoteTools(store)
+    journal_writes = JournalMutations(store)
     read_only = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
 
     @mcp.tool(annotations=read_only)
@@ -147,11 +153,16 @@ def build_runtime(sessions, settings):
             raise ToolError("Use valid Journal filters, a limit from 1 to 50 and a positive before_id.") from None
 
     @mcp.tool(annotations=journal_read_only)
-    async def journal_get(entry_id: EntryID) -> JournalGetResult:
-        """Read one owned Journal entry and its bounded narrative. Foreign/missing IDs are indistinguishable. Amounts/PnL are stored values, not verified currency totals; quantity is asset units. Text truncation is explicit. No model, source indexing, portfolio access or writes. Requires journal:read."""
+    async def journal_get(entry_id: EntryID | None = None, resource_id: JournalResourceID | None = None) -> JournalGetResult:
+        """Read one owned Journal entry by opaque resource_id or current integer entry_id. Prefer resource_id after retries; integer IDs may be reused after deletion. If both supplied, they must identify the same record. Foreign/missing IDs are indistinguishable. Amounts/PnL are stored values, not verified currency totals; quantity is asset units. Text truncation is explicit. No model, source indexing, portfolio access or writes. Requires journal:read."""
         principal = await principal_for(store, TOOL_SCOPES["journal_get"])
         if principal is None: raise ToolError("Connection is no longer authorized")
-        return await journal_reads.get(principal.owner_id, entry_id)
+        try:
+            if resource_id is None:
+                return await journal_reads.get(principal.owner_id, entry_id)
+            return await journal_reads.get(principal.owner_id, entry_id, resource_id=str(resource_id))
+        except ValueError:
+            raise ToolError("Supply a positive entry_id or exact resource_id; supplying both constrains the same record.") from None
 
     note_write_annotations = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=True)
 
@@ -187,6 +198,60 @@ def build_runtime(sessions, settings):
             raise ToolError(exc.code) from None
         except Exception:
             raise ToolError("Note operation lookup unavailable") from None
+
+    journal_create_annotations = ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False)
+    journal_change_annotations = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=False)
+
+    async def journal_action(tool, operation_id, resource_id, request):
+        token = get_access_token()
+        try:
+            return await run_in_threadpool(journal_writes.execute, token.token if token else "", tool, operation_id, str(resource_id), request)
+        except MutationError as exc:
+            raise ToolError(exc.code + ". Reconcile uncertain outcomes with journal_operation_get using the SAME operation_id. Re-read before an intentional change; do not guess units or timezones.") from None
+        except Exception:
+            raise ToolError("Journal outcome unavailable. Reconcile the SAME operation_id before retrying.") from None
+
+    @mcp.tool(annotations=journal_create_annotations)
+    async def journal_create(operation_id: OperationID, entry: JournalCreate) -> JournalWriteResult:
+        """Record one owned Journal trade, open or completed; not a Portfolio/broker operation. Requires an explicit original monetary unit and timezone-bearing dates. Units are asset quantity; fees share the recorded price unit. Keep the SAME operation ID/input for retries; return original receipt plus index observation. No embeddings; old chunks for a reused integer ID are invalidated atomically. Requires journal:read + journal:write."""
+        token = get_access_token()
+        try:
+            return await run_in_threadpool(journal_writes.create, token.token if token else "", operation_id, entry)
+        except MutationError as exc:
+            raise ToolError(exc.code + ". Reconcile with journal_operation_get using the SAME operation_id before retrying.") from None
+        except Exception:
+            raise ToolError("Journal outcome unavailable. Reconcile the SAME operation_id before retrying.") from None
+
+    @mcp.tool(annotations=journal_change_annotations)
+    async def journal_update(operation_id: OperationID, resource_id: JournalResourceID, expected_revision: Revision, changes: JournalChanges) -> JournalWriteResult:
+        """Edit one owned Journal resource using its returned UUID and current expected revision. Omitted fields preserve; explicit null clears only nullable metadata; null tags clear tags. Does not transition open/closed state: use close/reopen tools. Monetary edits need a recorded unit, without FX conversion; supplied dates require timezone. No Portfolio writes or embeddings; changed Journal chunks are invalidated. Requires journal:read + journal:write."""
+        return await journal_action("journal_update", operation_id, resource_id, {"expected_revision":expected_revision, "changes":normalized(changes, partial=True)})
+
+    @mcp.tool(annotations=journal_change_annotations)
+    async def journal_close(operation_id: OperationID, resource_id: JournalResourceID, expected_revision: Revision, exit: JournalExit) -> JournalWriteResult:
+        """Close an OPEN owned Journal record with exit price/time (timezone required), optionally corrected total fees in the same recorded unit. Legacy unknown units require explicit original unit; never infer it. Already-closed records conflict except original-operation replay. No Portfolio sale, broker action or embeddings. Requires journal:read + journal:write."""
+        return await journal_action("journal_close", operation_id, resource_id, {"expected_revision":expected_revision, "exit":normalized(exit)})
+
+    @mcp.tool(annotations=journal_change_annotations)
+    async def journal_reopen(operation_id: OperationID, resource_id: JournalResourceID, expected_revision: Revision) -> JournalWriteResult:
+        """Reopen one CLOSED owned Journal resource by clearing exit fields/outcome, retaining entry data and narrative. Expected revision and stable operation ID are required. No Portfolio reversal or embeddings. Requires journal:read + journal:write."""
+        return await journal_action("journal_reopen", operation_id, resource_id, {"expected_revision":expected_revision})
+
+    @mcp.tool(annotations=journal_change_annotations)
+    async def journal_delete(operation_id: OperationID, resource_id: JournalResourceID, expected_revision: Revision) -> JournalWriteResult:
+        """Delete one owned Journal resource and its indexed chunks, with expected revision. Separate destructive consent journal:delete (plus journal:read) is REQUIRED; ordinary journal:write cannot delete. Original receipt survives deletion; replay never deletes a replacement record. No Portfolio/ledger effect."""
+        return await journal_action("journal_delete", operation_id, resource_id, {"expected_revision":expected_revision})
+
+    @mcp.tool(annotations=journal_read_only)
+    async def journal_operation_get(operation_id: OperationID) -> JournalOperationResult:
+        """Recover an owned Journal operation's ORIGINAL receipt after response loss; do not repeat or re-commit the action. Requires the current permission for that original action (write or delete) plus Journal reading. Index observation describes the current resource, not the original receipt revision. No embeddings. not_found does not prove an in-flight call will never commit."""
+        token = get_access_token()
+        try:
+            return await run_in_threadpool(journal_writes.lookup, token.token if token else "", operation_id)
+        except MutationError as exc:
+            raise ToolError(exc.code) from None
+        except Exception:
+            raise ToolError("Journal operation lookup unavailable") from None
 
     http_app = mcp.streamable_http_app(json_response=True, stateless_http=True, max_request_body_size=16384,
         transport_security=TransportSecuritySettings(allowed_hosts=[urlsplit(settings.issuer).netloc], allowed_origins=[settings.issuer]))

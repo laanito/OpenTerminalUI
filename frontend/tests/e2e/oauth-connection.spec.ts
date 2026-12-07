@@ -7,7 +7,7 @@ for (const width of [1440, 390]) {
   test(`@smoke OAuth consent, bounded connection cards and revocation at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 1000 });
     const marketEnabled = width === 1440;
-    const scopes = marketEnabled ? ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write"] : ["connection:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write"];
+    const scopes = marketEnabled ? ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete"] : ["connection:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete"];
     const writes: any[] = []; let revoked = false, failed = false;
     await page.routeWebSocket("**/*", socket => socket.close());
     await page.route("**/api/**", async route => {
@@ -27,6 +27,8 @@ for (const width of [1440, 390]) {
     const approval = page.getByRole("region", { name: "Agent connection approval" });
     await expect(approval.getByRole("heading", { name: title })).toBeVisible();
     await expect(approval).toContainText("Private Notes search is not enabled");
+    await expect(approval.getByRole("checkbox", { name: /Allow Journal editing/ })).toBeDisabled();
+    await expect(approval.getByRole("checkbox", { name: /Allow Journal deletion/ })).toBeDisabled();
     if (marketEnabled) {
       const checkbox = approval.getByRole("checkbox", { name: /Allow public market research/ });
       await expect(checkbox).not.toBeChecked(); await checkbox.check();
@@ -49,6 +51,10 @@ for (const width of [1440, 390]) {
     const writeCheckbox = approval.getByRole("checkbox", { name: /Allow Note ingestion/ });
     await expect(writeCheckbox).not.toBeChecked(); await writeCheckbox.check();
     await expect(approval).toContainText("can create or replace the supported external Notes");
+    await approval.getByRole("checkbox", { name: /Allow Journal editing/ }).check();
+    await expect(approval.getByRole("checkbox", { name: /Allow Journal deletion/ })).not.toBeChecked();
+    await approval.getByRole("checkbox", { name: /Allow Journal deletion/ }).check();
+    await expect(approval).toContainText("Journal deletion is enabled");
     await approval.getByText("Connection details", { exact: true }).click();
     await expect(approval.getByText("http://127.0.0.1:49199/callback", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);

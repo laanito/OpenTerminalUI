@@ -276,6 +276,32 @@ def note_chunks(row: NoteORM) -> list[dict]:
     )
 
 
+def journal_chunks(row: JournalEntry) -> list[dict]:
+    text = _journal_text(row)
+    when = row.entry_date.date().isoformat() if row.entry_date else ""
+    return _build_chunks(
+        source="journal",
+        source_ref_id=row.id,
+        symbol=row.symbol,
+        title=f"Journal · {row.direction} {row.symbol} {when}".strip(),
+        text=text,
+        meta_json={
+            **_journal_revision_meta(row),
+            "emotion": row.emotion,
+            "strategy": row.strategy,
+            "setup": row.setup,
+            "pnl": row.pnl,
+            "date": when,
+            "route": "/equity/journal",
+            **_temporal_meta(
+                effective_at=row.entry_date,
+                recorded_at=getattr(row, "created_at", None),
+                updated_at=getattr(row, "updated_at", None),
+            ),
+        },
+    )
+
+
 def _collect_chunks(
     db: Session, user_id: str, source_refs: dict[str, set[str]] | None = None
 ) -> list[dict]:
@@ -304,31 +330,7 @@ def _collect_chunks(
                 continue
         journal_query = journal_query.filter(JournalEntry.id.in_(journal_ids))
     for row in journal_query.all() if wants("journal") else []:
-        text = _journal_text(row)
-        when = row.entry_date.date().isoformat() if row.entry_date else ""
-        chunks.extend(
-            _build_chunks(
-                source="journal",
-                source_ref_id=row.id,
-                symbol=row.symbol,
-                title=f"Journal · {row.direction} {row.symbol} {when}".strip(),
-                text=text,
-                meta_json={
-                    **_journal_revision_meta(row),
-                    "emotion": row.emotion,
-                    "strategy": row.strategy,
-                    "setup": row.setup,
-                    "pnl": row.pnl,
-                    "date": when,
-                    "route": "/equity/journal",
-                    **_temporal_meta(
-                        effective_at=row.entry_date,
-                        recorded_at=getattr(row, "created_at", None),
-                        updated_at=getattr(row, "updated_at", None),
-                    ),
-                },
-            )
-        )
+        chunks.extend(journal_chunks(row))
 
     # User's portfolios (the join key for holding/transaction notes below).
     portfolios = (

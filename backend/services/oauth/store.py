@@ -3,8 +3,8 @@
 Callers establish browser/admin authority before client registration or consent.
 Each public operation owns a fresh database transaction. Never call it inside an
 existing financial transaction. No provider/LLM/network work occurs under locks.
-notes:write authorizes the narrow external Note workflow only after explicit
-host enrollment and owner consent; it grants no financial or Journal writes.
+Named Notes and Journal capabilities require explicit host enrollment and owner
+consent. Journal deletion is separate; none grants Portfolio or broker authority.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from backend.models.oauth import OAuthAccessToken, OAuthAuditEvent, OAuthClient,
 from backend.models.user import User
 from backend.services.oauth.settings import OAuthSettings, canonical_url
 
-SUPPORTED_SCOPES = frozenset({"research:read", "connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write"})
+SUPPORTED_SCOPES = frozenset({"research:read", "connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete"})
 _VERIFIER = re.compile(r"[A-Za-z0-9._~-]{43,128}\Z")
 _CHALLENGE = re.compile(r"[A-Za-z0-9_-]{43}\Z")
 

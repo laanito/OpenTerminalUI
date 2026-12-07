@@ -14,7 +14,9 @@ Connection-only grants still permit no private research or financial authority.
 The [Note ingestion workflow](NOTE_INGESTION.md) adds separately enrolled and
 approved `notes:write`: external Note create/replace, revision inspection and
 receipt recovery, with targeted post-commit indexing. Existing grants are not
-expanded. Journal/portfolio writes remain unavailable.
+expanded. The [Journal lifecycle](JOURNAL_LIFECYCLE.md) adds separately approved
+editing and deletion permissions, both requiring Journal read access. Portfolio
+writes remain unavailable.
 
 The [public market tools](MARKET_TOOLS.md) add catalogue resolution and quotes,
 requiring an explicitly enabled `market:read` client ceiling plus fresh owner

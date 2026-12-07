@@ -12,6 +12,7 @@ class AgentMutationReceipt(Base):
     target_id: Mapped[str] = mapped_column(String(36))
     request_hash: Mapped[str] = mapped_column(String(64))
     result_code: Mapped[str] = mapped_column(String(16))
+    record_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     resource_revision: Mapped[int] = mapped_column(BigInteger)
     actor_client_id: Mapped[str] = mapped_column(String(128))
     actor_grant_id: Mapped[str] = mapped_column(String(36))

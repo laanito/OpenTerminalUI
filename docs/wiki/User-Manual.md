@@ -188,6 +188,11 @@ replace external general/security/watchlist/news Notes. It does not allow deleti
 or Journal/portfolio changes. Agents use revision checks and durable receipts for
 safe retries; persistence and indexing are separate outcomes. See
 [MCP Note ingestion](../design/v4/NOTE_INGESTION.md) for setup and a synthetic test.
+Separately approved **Journal editing** permits create/edit/close/reopen, while
+**Journal deletion** is an independent choice. Both require Journal reading and
+neither records a Portfolio trade. Changed Journal chunks are invalidated; embeddings
+are not requested automatically. See [Journal MCP lifecycle](../design/v4/JOURNAL_LIFECYCLE.md)
+for retry recovery and a one-synthetic-record acceptance test.
 Terminal API keys are separate from model/provider keys;
 see [API reference](../API_REFERENCE.md) for actual route/scope support. API browsing
 is available at the backend's `/docs`. Account password changes require the current

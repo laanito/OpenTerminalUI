@@ -26,10 +26,12 @@ The [mutation receipt foundation](MUTATION_RECEIPTS.md) is merged as #380. After
 #381, the maintainer accepts installed [Note ingestion](NOTE_INGESTION.md) creation,
 targeted indexing, exact replay and receipt lookup. Small-model testing is an
 intentional interoperability check; its Hermes wrapper issue is documented there.
-The next [Journal domain slice](JOURNAL_DOMAIN.md) shares lifecycle logic across
-REST/CSV, adds identity/revision guards and explicit recorded units, without enabling
-MCP writes. Named Journal receipts/scopes, full lifecycle/import and full Portfolio
-management remain work.
+The [Journal domain slice](JOURNAL_DOMAIN.md) merged as #382. The next
+[Journal lifecycle](JOURNAL_LIFECYCLE.md) adds bounded typed create/edit/close/reopen/
+delete, original receipt recovery and separate edit/delete consent. It atomically
+invalidates changed Journal chunks without requesting embeddings. Local synthetic/
+SDK/Chrome/PostgreSQL checks pass; installed acceptance and CI remain due. Import,
+analytical/review workflows and full Portfolio management remain work.
 OHLCV/intraday, expanded analysis, broader private-source reads and explicit Brain
 synthesis below remain work.
 
@@ -46,7 +48,7 @@ mean a generic `action + arbitrary JSON` tool or HTTP endpoint passthrough.
 | List/read Brain Log and saved comparison evidence | `backend/api/routes/brain_memos.py`, `comparison_captures.py` | Preserve owner/source identity and original versus current evidence; read does not regenerate, promote or refresh. New generation is explicit. |
 | `notes_upsert_external`, `notes_external_status`, `notes_operation_get` | `backend/agent_tools/notes.py`, shared revision clocks; existing external HTTP route | Implemented under explicit notes:write consent for four nonfinancial contexts. Installed create/index/replay/lookup accepted after #381; see NOTE_INGESTION.md for scope and wrapper guidance. |
 | `journal_list`, `journal_get` | `backend/services/journal_reads.py`, `backend/agent_tools/journal.py`; existing REST router | Bounded read slice accepted after #379 with separate consent. See JOURNAL_READS.md for filters, paging and denomination/time semantics. |
-| `journal_create`, `journal_update`, `journal_close`, `journal_reopen`, `journal_delete` | `backend/services/journal_writes.py`, existing REST router | Shared domain validation, recorded units and identity/revision guards implemented; no MCP writes yet. Add named receipts/scopes, bounded typed tools, remote timestamp semantics and index freshness. Close/reopen remain Journal operations, not Portfolio trades. |
+| `journal_create`, `journal_update`, `journal_close`, `journal_reopen`, `journal_delete`, `journal_operation_get` | `backend/agent_tools/journal_mutations.py`, shared domain and fixed receipt policies | Lifecycle implemented under separate routine/delete consent. Original outcomes survive deletion; resource UUID prevents integer-alias replacement. No embeddings/Portfolio effects. Installed acceptance pending; see JOURNAL_LIFECYCLE.md. |
 | `journal_import` | Same router, `/import-csv` | Existing handler reads the upload and commits once after row flushes. Add input/row bounds, complete validation, stable batch/row identity, repeat-safe result lookup and explicit failure semantics. Do not equate transaction rollback with retry idempotency. |
 | Journal stats/calendar/equity curve/gaps | Same router, `/stats`, `/calendar`, `/equity-curve`, `/gaps` | Preserve current statistical meaning and bounded ranges. Current gap review is deterministic missing/stale-field inspection, not an LLM call. Any future/other model-backed review remains explicitly separate. |
 | `portfolio_list`, `portfolio_get`, `portfolio_create`, `portfolio_update`, `portfolio_delete` | `backend/api/routes/portfolios.py` | Shared owner-scoped services; receipts, revision checks and deletion policy. Existing description/mandate, benchmark and currency settings remain distinct from balances and historical FX. |

@@ -21,12 +21,22 @@ from backend.models.oauth import OAuthClient
 from backend.models.user import User
 from backend.services.oauth.store import OAuthError
 
+MutationTool = Literal["notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete"]
 TOOL = "notes_upsert_external"
 REQUIRED_SCOPES = frozenset({"connection:read", "notes:write"})
 _OPERATION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}\Z")
 MAX_REQUEST_BYTES = 65536
 MAX_OWNER_RECEIPTS = 10000
 MAX_OWNER_WRITES_PER_MINUTE = 30
+# Server-selected, fixed policies. No client-supplied action/callback surface.
+POLICIES = {
+    "notes_upsert_external": (REQUIRED_SCOPES, frozenset({"created", "updated", "unchanged"})),
+    "journal_create": (frozenset({"connection:read", "journal:read", "journal:write"}), frozenset({"created"})),
+    "journal_update": (frozenset({"connection:read", "journal:read", "journal:write"}), frozenset({"updated", "unchanged"})),
+    "journal_close": (frozenset({"connection:read", "journal:read", "journal:write"}), frozenset({"updated"})),
+    "journal_reopen": (frozenset({"connection:read", "journal:read", "journal:write"}), frozenset({"updated"})),
+    "journal_delete": (frozenset({"connection:read", "journal:read", "journal:delete"}), frozenset({"deleted"})),
+}
 
 
 class MutationError(RuntimeError):
@@ -44,16 +54,17 @@ class MutationAdmissionLimited(MutationError): code = "mutation_admission_limite
 
 class MutationOutcome(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-    result_code: Literal["created", "updated", "unchanged"]
-    resource_revision: int = Field(ge=1, le=9223372036854775807, strict=True)
+    result_code: Literal["created", "updated", "unchanged", "deleted"]
+    record_id: int | None = Field(default=None, ge=1, le=2147483647, strict=True, description="Original legacy integer locator, when applicable. It can be reused after deletion; target_id is the durable resource UUID.")
+    resource_revision: int = Field(ge=1, le=9223372036854775807, strict=True, description="Resulting stored revision, or last removed version for Journal deletion. Recovery returns the original value, not the current resource revision.")
 
 
 class MutationReceipt(MutationOutcome):
     operation_id: str
-    tool: Literal["notes_upsert_external"] = TOOL
+    tool: MutationTool = TOOL
     target_id: str
     committed_at: int
-    replayed: bool
+    replayed: bool = Field(description="True means an existing committed receipt was returned. No domain mutation was repeated or re-committed.")
     persistence: Literal["committed"] = "committed"
     result_semantics: Literal["original_committed_outcome_not_current_state"] = "original_committed_outcome_not_current_state"
 
@@ -64,7 +75,7 @@ def _operation_id(value):
     return value
 
 
-def _request_hash(target_id, payload):
+def _request_hash(target_id, payload, *, tool=TOOL):
     try:
         if not isinstance(target_id, str) or str(UUID(target_id)) != target_id or not isinstance(payload, dict):
             raise ValueError
@@ -86,7 +97,7 @@ def _request_hash(target_id, payload):
             elif type(value) is int and value.bit_length() > 256: raise ValueError
             elif value is not None and type(value) not in (str, bool, int, float): raise ValueError
             if size > MAX_REQUEST_BYTES: raise ValueError
-        encoded = json.dumps({"version": 1, "tool": TOOL, "target_id": target_id, "request": payload},
+        encoded = json.dumps({"version": 1, "tool": tool, "target_id": target_id, "request": payload},
             sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False).encode("utf-8")
         if len(encoded) > MAX_REQUEST_BYTES: raise ValueError
     except (ValueError, TypeError, UnicodeError, OverflowError, RecursionError):
@@ -110,12 +121,16 @@ def _domain_call(db, callback, *args):
 
 
 class AgentMutationStore:
-    def __init__(self, oauth):
+    def __init__(self, oauth, *, tool=TOOL):
+        if tool not in POLICIES:
+            raise ValueError("Unknown internal mutation policy")
+        self.tool = tool
+        self.required_scopes, self.result_codes = POLICIES[tool]
         self.oauth, self.sessions = oauth, oauth.sessions
 
     def _preflight(self, token):
         try:
-            principal = self.oauth.verify_access(token, resource=self.oauth.settings.resource, required_scopes=REQUIRED_SCOPES)
+            principal = self.oauth.verify_access(token, resource=self.oauth.settings.resource, required_scopes=self.required_scopes)
         except Exception:
             raise MutationOutcomeUnknown() from None
         if principal is None: raise MutationDenied()
@@ -138,7 +153,7 @@ class AgentMutationStore:
         return self._verify(db, token)
 
     def _verify(self, db, token):
-        principal = self.oauth.verify_access_in_session(db, token, resource=self.oauth.settings.resource, required_scopes=REQUIRED_SCOPES)
+        principal = self.oauth.verify_access_in_session(db, token, resource=self.oauth.settings.resource, required_scopes=self.required_scopes)
         if principal is None: raise MutationDenied()
         return principal
 
@@ -155,16 +170,15 @@ class AgentMutationStore:
                 AgentMutationEvent.operation_id == operation_id, AgentMutationEvent.kind == kind).limit(1)):
             return
         db.add(AgentMutationEvent(id=str(uuid4()), user_id=principal.owner_id, operation_id=operation_id,
-            tool=TOOL, kind=kind, actor_client_id=principal.client_id, actor_grant_id=principal.grant_id, created_at=self.oauth._now()))
+            tool=self.tool, kind=kind, actor_client_id=principal.client_id, actor_grant_id=principal.grant_id, created_at=self.oauth._now()))
 
-    @staticmethod
-    def _view(row, replayed):
-        return MutationReceipt(operation_id=row.operation_id, target_id=row.target_id,
+    def _view(self, row, replayed):
+        return MutationReceipt(operation_id=row.operation_id, tool=row.tool, target_id=row.target_id, record_id=row.record_id,
             result_code=row.result_code, resource_revision=row.resource_revision, committed_at=row.committed_at, replayed=replayed)
 
     def execute(self, token, *, operation_id, target_id, payload, authorize_target, apply):
         operation_id = _operation_id(operation_id)
-        request_hash, request = _request_hash(target_id, payload)
+        request_hash, request = _request_hash(target_id, payload, tool=self.tool)
         initial = self._preflight(token)
         conflict = False
         try:
@@ -173,7 +187,7 @@ class AgentMutationStore:
                 self._authorize(db, authorize_target, principal, target_id)
                 stored = db.get(AgentMutationReceipt, (principal.owner_id, operation_id))
                 if stored is not None:
-                    if stored.tool != TOOL or stored.target_id != target_id or stored.request_hash != request_hash:
+                    if stored.tool != self.tool or stored.target_id != target_id or stored.request_hash != request_hash:
                         self._audit(db, principal, operation_id, "conflict")
                         conflict = True
                     else:
@@ -191,9 +205,13 @@ class AgentMutationStore:
                         outcome = MutationOutcome.model_validate(outcome.model_dump())
                     except ValueError:
                         raise MutationContractError() from None
+                    if outcome.result_code not in self.result_codes:
+                        raise MutationContractError()
+                    if (self.tool == TOOL and outcome.record_id is not None) or (self.tool != TOOL and outcome.record_id is None):
+                        raise MutationContractError()
                     db.flush()
                     stored = AgentMutationReceipt(user_id=principal.owner_id, operation_id=operation_id,
-                        tool=TOOL, target_id=target_id, request_hash=request_hash, result_code=outcome.result_code,
+                        tool=self.tool, target_id=target_id, request_hash=request_hash, result_code=outcome.result_code, record_id=outcome.record_id,
                         resource_revision=outcome.resource_revision, actor_client_id=principal.client_id,
                         actor_grant_id=principal.grant_id, committed_at=self.oauth._now())
                     db.add(stored)
@@ -215,7 +233,7 @@ class AgentMutationStore:
             with self.sessions.begin() as db:
                 principal = self._locked(db, token, initial)
                 stored = db.get(AgentMutationReceipt, (principal.owner_id, operation_id))
-                if stored is None or stored.tool != TOOL:
+                if stored is None or stored.tool != self.tool:
                     self._verify(db, token)
                     return None
                 self._authorize(db, authorize_target, principal, stored.target_id)

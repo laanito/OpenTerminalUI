@@ -87,3 +87,30 @@ test("Note ingestion is an independent write permission with clear exclusions", 
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "notes:write"]));
 });
+
+
+test.each([
+  ["journal:write", /Allow Journal editing/],
+  ["journal:delete", /Allow Journal deletion/],
+] as const)("%s requires reading and does not imply the other authority", async (scope, label) => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "journal:read", "journal:write", "journal:delete"] });
+  page(); const action = await screen.findByRole("checkbox", { name: label });
+  expect(action).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox", { name: /Allow Journal reading/ }));
+  expect(action).not.toBeDisabled(); fireEvent.click(action);
+  expect(screen.getByRole("checkbox", { name: scope === "journal:write" ? /Allow Journal deletion/ : /Allow Journal editing/ })).not.toBeChecked();
+  expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("Requires Journal reading");
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "journal:read", scope]));
+});
+
+test("removing Journal reading also removes selected edit and delete authority", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, scopes: ["connection:read", "journal:read", "journal:write", "journal:delete"], available_scopes: ["connection:read", "journal:read", "journal:write", "journal:delete"] });
+  page(); fireEvent.click(await screen.findByRole("checkbox", { name: /Allow Journal reading/ }));
+  for (const label of [/Allow Journal editing/, /Allow Journal deletion/]) {
+    expect(screen.getByRole("checkbox", { name: label })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: label })).toBeDisabled();
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read"]));
+});

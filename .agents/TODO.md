@@ -1,5 +1,29 @@
 # Current project state and backlog
 
+Current v4 slice (2026-12-07): #382 merged. Journal MCP lifecycle is implemented
+with fixed named receipt policies, typed bounded create/edit/close/reopen/delete,
+separate write/delete consent (both require Journal read), opaque resource IDs and
+original outcome recovery. record_id alias retained in nullable migration0031;
+existing Notes hashes/outcomes preserved. Atomic Journal-only chunk invalidation;
+no embedding/provider/Portfolio actions. Index observation stays separate from
+persistence; deleted receipts retain last removed revision, not a new live version.
+Synthetic service/REST/migration/SDK/frontend/Chrome checks and actual disposable
+PG16 old-Notes-upgrade/concurrent/lost-delete-ack probes pass. CI and installed
+Hermes acceptance pending. See docs/design/v4/JOURNAL_LIFECYCLE.md. No production
+actions, dependency or environment changes. Full v4 finish line unchanged.
+
+- [x] **Journal MCP lifecycle implementation.** Typed CRUD/close/reopen and original
+      receipt recovery, current authority and revision/resource guards, bounded source
+      inspection and atomic invalidation; no implicit indexing or Portfolio effects.
+- [ ] **Installed lifecycle acceptance.** Fresh explicit read/edit/delete consent;
+      one labelled synthetic record only, same-operation replay, stale revision,
+      close/reopen/delete recovery and UUID readback. Do not copy real data into docs.
+- [ ] **Journal import and review/analytics.** Bounded reusable import with stable
+      batch/row receipts, repeat/partial semantics; bounded stats/calendar/curve/gap
+      contracts with truthful unit coverage. Remain required before v4 is complete.
+- [ ] **Full Portfolio MCP management.** Continue the agreed account/operation/
+      evidence/correction/research/import/export/fund scope after Journal prerequisites.
+
 Current v4 slice (2026-12-07): #381 merged; installed Notes create/index/exact replay/
 lookup accepted. Small-model testing is intentional, not a reason to require a
 larger model to mask interface issues. Hermes bridge array/object fix is documented

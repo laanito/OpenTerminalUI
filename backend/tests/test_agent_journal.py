@@ -136,3 +136,15 @@ async def test_recorded_currency_and_revision_are_exposed_without_unit_inference
     assert result.entry.resource_id and result.monetary_denomination=="per_entry_recorded_unit_not_verified"
     unknown=c.add()
     assert (await c.service.get("alice",unknown)).monetary_denomination=="not_recorded_in_journal"
+
+
+@pytest.mark.asyncio
+async def test_resource_uuid_readback_and_integer_constraint_are_owner_scoped(journal):
+    c=journal;own=c.add();foreign=c.add("bob")
+    with c.sessions() as db:
+        owned_resource=db.get(JournalEntry,own).resource_id
+        foreign_resource=db.get(JournalEntry,foreign).resource_id
+    assert (await c.service.get("alice",resource_id=owned_resource)).entry.id==own
+    assert (await c.service.get("alice",resource_id=foreign_resource)).status=="not_found"
+    assert (await c.service.get("alice",foreign,resource_id=owned_resource)).status=="not_found"
+    with pytest.raises(ValueError):await c.service.get("alice")
