@@ -19,6 +19,7 @@ vi.mock("../api/notes", () => ({
 
 const datedNote: Note = {
   id: "note-1",
+  revision: 7,
   symbol: "AAPL",
   context: "general",
   ref_id: null,
@@ -108,6 +109,7 @@ describe("NotesPanel temporal UX", () => {
       expect(updateNoteMock).toHaveBeenCalledWith("note-1", {
         body: datedNote.body,
         effective_at: null,
+        expected_revision: 7,
       }),
     );
   });

@@ -11,12 +11,15 @@ from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from backend.api.deps import get_db
 from backend.auth.deps import get_current_user
 from backend.models.notes import NOTE_CONTEXTS, NoteORM
+from backend.models.note_revision import NoteRevisionORM
 from backend.models.user import User
+from backend.services.note_writes import lock_owner, revision_of, advance_revision
+from backend.services.agent_mutations import RevisionConflict
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +69,7 @@ class NoteCreate(BaseModel):
 
 
 class NoteUpdate(BaseModel):
+    expected_revision: int | None = Field(default=None, ge=1, le=9223372036854775807, strict=True)
     body: str | None = Field(default=None, max_length=10000)
     title: str | None = Field(default=None, max_length=256)
     tags: list[str] | None = None
@@ -78,6 +82,7 @@ class NoteUpdate(BaseModel):
 
 
 class NoteOut(BaseModel):
+    revision: int = 1
     id: str
     symbol: str | None
     context: str
@@ -90,9 +95,10 @@ class NoteOut(BaseModel):
     updated_at: str | None
 
 
-def _serialize(row: NoteORM) -> NoteOut:
+def _serialize(row: NoteORM, *, revision: int | None = None) -> NoteOut:
     return NoteOut(
         id=row.id,
+        revision=revision if revision is not None else revision_of(object_session(row), row.user_id, row.id, exists=True),
         symbol=row.symbol,
         context=row.context,
         ref_id=row.ref_id,
@@ -156,8 +162,11 @@ def list_notes(
         q = q.filter(NoteORM.symbol == sym)
     if context:
         q = q.filter(NoteORM.context == _normalize_context(context))
-    rows = q.order_by(NoteORM.updated_at.desc()).all()
-    return [_serialize(r) for r in rows]
+    # Fetch content and its clock in the SAME statement; never pair old text
+    # with a newer revision read after a concurrent edit.
+    rows = q.outerjoin(NoteRevisionORM, NoteRevisionORM.note_id == NoteORM.id).with_entities(
+        NoteORM, NoteRevisionORM.revision).order_by(NoteORM.updated_at.desc()).all()
+    return [_serialize(row, revision=revision or 1) for row, revision in rows]
 
 
 @router.post("", response_model=NoteOut, status_code=201)
@@ -167,6 +176,7 @@ def create_note(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> NoteOut:
+    lock_owner(db, current_user.id)
     row = NoteORM(
         user_id=current_user.id,
         symbol=_normalize_symbol(payload.symbol),
@@ -178,10 +188,13 @@ def create_note(
         effective_at=payload.effective_at,
     )
     db.add(row)
+    db.flush()
+    advance_revision(db, current_user.id, row.id, exists=False)
+    db.flush()
+    result = _serialize(row)  # Capture content/clock while the owner lock is held.
     db.commit()
-    db.refresh(row)
     background.add_task(_reindex_user_brain, current_user.id)
-    return _serialize(row)
+    return result
 
 
 @router.put("/{note_id}", response_model=NoteOut)
@@ -192,6 +205,7 @@ def update_note(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> NoteOut:
+    lock_owner(db, current_user.id)
     row = (
         db.query(NoteORM)
         .filter(NoteORM.id == note_id, NoteORM.user_id == current_user.id)
@@ -199,6 +213,10 @@ def update_note(
     )
     if row is None:
         raise HTTPException(status_code=404, detail="Note not found")
+    try:
+        advance_revision(db, current_user.id, row.id, exists=True, expected=payload.expected_revision)
+    except RevisionConflict:
+        raise HTTPException(status_code=409, detail="Note changed. Reload before saving; your draft has not been applied.") from None
     if payload.body is not None:
         row.body = payload.body.strip()
     if payload.title is not None:
@@ -208,10 +226,11 @@ def update_note(
     # An explicit null clears the effective date; an omitted field preserves it.
     if "effective_at" in payload.model_fields_set:
         row.effective_at = payload.effective_at
+    db.flush()
+    result = _serialize(row)  # Capture content/clock while the owner lock is held.
     db.commit()
-    db.refresh(row)
     background.add_task(_reindex_user_brain, current_user.id)
-    return _serialize(row)
+    return result
 
 
 @router.delete("/{note_id}", status_code=204)
@@ -221,6 +240,7 @@ def delete_note(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> None:
+    lock_owner(db, current_user.id)
     row = (
         db.query(NoteORM)
         .filter(NoteORM.id == note_id, NoteORM.user_id == current_user.id)
@@ -228,6 +248,7 @@ def delete_note(
     )
     if row is None:
         raise HTTPException(status_code=404, detail="Note not found")
+    advance_revision(db, current_user.id, row.id, exists=True)
     db.delete(row)
     db.commit()
     background.add_task(_reindex_user_brain, current_user.id)

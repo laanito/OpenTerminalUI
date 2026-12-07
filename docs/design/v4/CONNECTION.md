@@ -11,6 +11,11 @@ complete v4 research or management interface.
 Hermes authentication and this tool at `http://localhost:8019` on 2026-12-04.
 Connection-only grants still permit no private research or financial authority.
 
+The [Note ingestion workflow](NOTE_INGESTION.md) adds separately enrolled and
+approved `notes:write`: external Note create/replace, revision inspection and
+receipt recovery, with targeted post-commit indexing. Existing grants are not
+expanded. Journal/portfolio writes remain unavailable.
+
 The [public market tools](MARKET_TOOLS.md) add catalogue resolution and quotes,
 requiring an explicitly enabled `market:read` client ceiling plus fresh owner
 consent. Existing grants are never expanded automatically. That document contains

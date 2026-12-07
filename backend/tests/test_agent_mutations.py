@@ -82,7 +82,7 @@ def test_payload_or_target_reuse_is_conflict_with_persisted_audit(mutation):
     with pytest.raises(MutationConflict): m.execute(target_id=str(uuid4()))
     assert len(m.calls)==1
     with m.data.sessions() as db:
-        assert db.scalar(sa.select(sa.func.count()).select_from(AgentMutationEvent).where(AgentMutationEvent.user_id==m.data.owner,AgentMutationEvent.kind=="conflict"))==2
+        assert db.scalar(sa.select(sa.func.count()).select_from(AgentMutationEvent).where(AgentMutationEvent.user_id==m.data.owner,AgentMutationEvent.kind=="conflict"))==1
 
 
 def test_callback_failure_rolls_back_domain_receipt_and_audit(mutation):
@@ -224,3 +224,25 @@ def test_lost_commit_acknowledgement_is_recovered_without_second_write(mutation)
         m.pair.access_token, operation_id="capture-1", authorize_target=m.authorize)
     assert recovered.resource_revision == 1 and recovered.persistence == "committed"
     assert m.execute().replayed and len(m.calls) == 1
+
+
+def test_admission_limits_new_operations_but_preserves_original_recovery(mutation, monkeypatch):
+    from backend.services import agent_mutations as module
+    m = mutation
+    m.execute()
+    monkeypatch.setattr(module, "MAX_OWNER_RECEIPTS", 1)
+    with pytest.raises(module.MutationAdmissionLimited):
+        m.execute(op="new", target_id=str(uuid4()))
+    assert m.execute().replayed
+    assert m.store.lookup(m.pair.access_token,operation_id="capture-1",authorize_target=m.authorize).persistence == "committed"
+    monkeypatch.setattr(module, "MAX_OWNER_RECEIPTS", 10000)
+    monkeypatch.setattr(module, "MAX_OWNER_WRITES_PER_MINUTE", 1)
+    with pytest.raises(module.MutationAdmissionLimited):
+        m.execute(op="new", target_id=str(uuid4()))
+    m.data.clock[0] += 61
+    assert m.execute(op="new", target_id=str(uuid4())).resource_revision == 1
+    with m.data.sessions() as db:
+        count = db.scalar(sa.select(sa.func.count()).select_from(AgentMutationEvent).where(AgentMutationEvent.user_id==m.data.owner))
+    for _ in range(3): m.execute()
+    with m.data.sessions() as db:
+        assert db.scalar(sa.select(sa.func.count()).select_from(AgentMutationEvent).where(AgentMutationEvent.user_id==m.data.owner)) == count

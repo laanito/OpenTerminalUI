@@ -1,5 +1,34 @@
 # External-agent project context
 
+Current slice (2026-12-07): #380 merged; no installed-client test was needed for
+its internal foundation. Next PR enables narrow Note ingestion with notes:write
+host ceiling + fresh owner consent: notes_external_status, notes_upsert_external,
+notes_operation_get. Four nonfinancial contexts only; no deletion, Journal/Portfolio
+writes or implicit Note search. Stable owner/source/external UUID matches HTTP.
+Migration0029 adds persistent Note revision clocks/backfills1 without changing
+content; deletion advances/preserves clocks, intentional recreation advances again.
+Browser CRUD, HTTP ingestion and Brain promotion serialize/advance the same clock;
+optional REST expected_revision preserves legacy clients. Browser captures edit
+revision, keeps draft on409. Read text/revision share one SQL snapshot; write DTOs
+are captured before releasing owner lock. MCP expected_revision required; original
+receipt replay never overwrites newer edits or resurrects deleted Notes.
+Targeted embeddings run after receipt commit, outside locks; snapshot/persist each
+recheck live authority/revision. No other-domain indexing or native-vector DDL;
+existing native columns mirrored only for that Note. Cooperative20s deadline;
+Brain falls back to canonical JSON ranking if selected native vectors are missing,
+so newly ingested rows cannot disappear behind partial native-index coverage.
+missing/stale/not_requested/unavailable stay separate from durable persistence.
+Current hashes/valid vectors do not verify model identity. No durable index outbox.
+30 new operations/owner/rolling minute and10k receipts/owner; retain until owner
+deletion. Replay/lookup stay available; audit retains first event per kind/operation
+(not every poll/actor), preserves old evidence. Wider lifecycle/admission gates
+still open. See docs/design/v4/NOTE_INGESTION.md for setup/contracts/Hermes prompt.
+Synthetic backend/SDK, frontend/desktop/mobile Chrome and migrated disposable PG16
+checks pass; PR CI and installed Hermes acceptance pending. No new env/dependency,
+production DB/client/provider/deployment action or private corpus copied. Next:
+installed Notes acceptance, then shared Journal lifecycle/write contracts and full
+Portfolio management; v4 minimum is unchanged. Earlier entries are historical.
+
 Current slice (2026-12-07): #379 is merged and maintainer/Hermes accepts Journal
 list/detail and keyset paging. Currency remains unrecorded; legacy timestamp
 timezone unverified. Do not copy private trades/corpus excerpts into repo docs.

@@ -73,6 +73,7 @@ from backend.models.fundamental_capture import FundamentalCaptureORM
 from backend.models.comparison_capture import ComparisonCaptureORM
 from backend.models.news_evidence import NewsTextSnapshotORM, NewsSentimentAssessmentORM
 from backend.models.notes import NoteORM
+from backend.models.note_revision import NoteRevisionORM
 from backend.models.notification import Notification
 
 __all__ = [
@@ -152,5 +153,5 @@ __all__ = [
     "JournalEntry",
     "BrainChunkORM",
     "BrainMemoORM",
-    "NoteORM",
+    "NoteORM", "NoteRevisionORM",
 ]

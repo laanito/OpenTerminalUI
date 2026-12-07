@@ -22,10 +22,11 @@ with semantic relevance still unverified. [Journal reads](JOURNAL_READS.md)
 have maintainer/Hermes list/detail/paging acceptance after #379 under distinct
 journal:read consent, sharing REST's
 owner/filter rules and exposing currency/time limits without writes or synthesis.
-The next [mutation receipt foundation](MUTATION_RECEIPTS.md) adds atomic internal
-receipt/audit storage and safe recovery, reserving Notes ingestion as its first
-operation. No public write scope/tool is enabled; real domain revisions, writer
-integration, indexing outcomes and explicit consent remain required next.
+The [mutation receipt foundation](MUTATION_RECEIPTS.md) is merged as #380. The next
+[Note ingestion workflow](NOTE_INGESTION.md) implements real shared revision clocks,
+targeted post-commit indexing, receipt recovery and separate explicit write consent.
+Local synthetic/SDK/browser/PostgreSQL checks pass; installed Hermes acceptance
+and PR CI remain due. Journal lifecycle and full Portfolio management remain work.
 OHLCV/intraday, expanded analysis, broader private-source reads and explicit Brain
 synthesis below remain work.
 
@@ -40,7 +41,7 @@ mean a generic `action + arbitrary JSON` tool or HTTP endpoint passthrough.
 | Get existing technical observations | Technical input/context services and existing market-context workflow | Reuse existing bounded measures and provenance; do not promise Elliott waves or full thesis validation. |
 | `research_search`; explicit `brain_ask` | `backend/services/brain/brain_service.py`, vector store/indexer; `backend/api/routes/brain.py` | Factor reusable owner-scoped retrieval/reranking/citations out of synthesis. Semantic retrieval may need embeddings; it must not automatically request answer generation. Expose unavailable/stale index distinctly from no matches. |
 | List/read Brain Log and saved comparison evidence | `backend/api/routes/brain_memos.py`, `comparison_captures.py` | Preserve owner/source identity and original versus current evidence; read does not regenerate, promote or refresh. New generation is explicit. |
-| `notes_upsert_external` | `backend/api/routes/external_notes.py` | Reuse stable owner/source/external-ID identity and effective dates. Preserve old HTTP/API-key contracts. Return persistence and indexing outcomes separately. |
+| `notes_upsert_external`, `notes_external_status`, `notes_operation_get` | `backend/agent_tools/notes.py`, shared revision clocks; existing external HTTP route | Implemented under explicit notes:write consent for four nonfinancial contexts. Same stable identity as HTTP; expected revisions, original receipts and separate targeted indexing. Installed acceptance pending; see NOTE_INGESTION.md. |
 | `journal_list`, `journal_get` | `backend/services/journal_reads.py`, `backend/agent_tools/journal.py`; existing REST router | Bounded read slice accepted after #379 with separate consent. See JOURNAL_READS.md for filters, paging and denomination/time semantics. |
 | `journal_create`, `journal_update`, `journal_close`, `journal_reopen`, `journal_delete` | Same router; update supports paired exit date/price and `clear_exit` | Shared business service, durable mutation receipts, revision conflicts and audit. Close/reopen are explicit lifecycle operations over the same Journal record, not Portfolio trades. Preserve numeric/date validation and outcome calculation. |
 | `journal_import` | Same router, `/import-csv` | Existing handler reads the upload and commits once after row flushes. Add input/row bounds, complete validation, stable batch/row identity, repeat-safe result lookup and explicit failure semantics. Do not equate transaction rollback with retry idempotency. |

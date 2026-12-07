@@ -3,8 +3,8 @@
 Callers establish browser/admin authority before client registration or consent.
 Each public operation owns a fresh database transaction. Never call it inside an
 existing financial transaction. No provider/LLM/network work occurs under locks.
-Published scopes remain read-only. notes:write is reserved for internal mutation
-foundation tests/services; public OAuth metadata, consent and MCP do not enable it.
+notes:write authorizes the narrow external Note workflow only after explicit
+host enrollment and owner consent; it grants no financial or Journal writes.
 """
 from __future__ import annotations
 

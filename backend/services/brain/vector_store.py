@@ -96,7 +96,7 @@ class VectorStore:
                 pending.append(chunk)
         return pending
 
-    def upsert(self, db: Session, user_id: str, chunks: list[dict]) -> int:
+    def upsert(self, db: Session, user_id: str, chunks: list[dict], *, commit: bool = True) -> int:
         """Insert or update one row per stable chunk identity. Returns rows written."""
         written = 0
         for chunk in chunks:
@@ -137,6 +137,9 @@ class VectorStore:
                 for key, value in fields.items():
                     setattr(row, key, value)
             written += 1
+        if not commit:
+            db.flush()
+            return written
         db.commit()
 
         if self.use_pgvector and written:
@@ -185,6 +188,17 @@ class VectorStore:
             return []
         if self.use_pgvector:
             try:
+                # New targeted ingestions persist canonical JSON without DDL.
+                # If native setup/mirroring lags, ANN must not silently omit
+                # those sources (including a newly provisioned empty column).
+                missing = text("SELECT 1 FROM brain_chunks WHERE user_id=:uid AND embedding IS NULL" +
+                    (" AND source IN :sources" if sources else "") + " LIMIT 1")
+                params = {"uid": user_id}
+                if sources:
+                    missing = missing.bindparams(bindparam("sources", expanding=True))
+                    params["sources"] = tuple(sources)
+                if db.execute(missing, params).first() is not None:
+                    return self._search_numpy(db, user_id, query_vector, k, sources)
                 return self._search_pgvector(db, user_id, query_vector, k, sources)
             except Exception as exc:  # noqa: BLE001 - degrade to numpy, never fail the query
                 logger.warning("pgvector search failed (%s); using numpy fallback.", exc)

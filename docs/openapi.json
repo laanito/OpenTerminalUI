@@ -6434,11 +6434,12 @@
                     "market:history",
                     "market:technical",
                     "research:notes",
-                    "journal:read"
+                    "journal:read",
+                    "notes:write"
                   ],
                   "type": "string"
                 },
-                "maxItems": 6,
+                "maxItems": 7,
                 "type": "array"
               },
               {
@@ -14159,6 +14160,11 @@
             ],
             "title": "Ref Id"
           },
+          "revision": {
+            "default": 1,
+            "title": "Revision",
+            "type": "integer"
+          },
           "symbol": {
             "anyOf": [
               {
@@ -14233,6 +14239,19 @@
               }
             ],
             "title": "Effective At"
+          },
+          "expected_revision": {
+            "anyOf": [
+              {
+                "maximum": 9.223372036854776e+18,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision"
           },
           "tags": {
             "anyOf": [

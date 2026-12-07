@@ -29,6 +29,7 @@ from backend.core.api_key_auth import get_write_api_key
 from backend.core.rate_limiter import api_key_rate_limiter
 from backend.models.api_key import APIKeyORM
 from backend.models.notes import NoteORM
+from backend.services.note_writes import lock_owner, advance_revision
 
 router = APIRouter(prefix="/v1/notes", tags=["external-notes"])
 
@@ -94,6 +95,7 @@ def upsert_external_note(
 ) -> ExternalNoteUpsertResponse:
     """Create or replace one owner-scoped note using a stable external identity."""
     user_id = api_key.user_id
+    lock_owner(db, user_id)
     note_id = _stable_note_id(user_id, payload.source, payload.external_id)
     row = (
         db.query(NoteORM)
@@ -105,6 +107,7 @@ def upsert_external_note(
         row = NoteORM(id=note_id, user_id=user_id)
         db.add(row)
 
+    advance_revision(db, user_id, note_id, exists=not created)
     row.symbol = _normalize_symbol(payload.symbol)
     row.context = payload.context
     row.ref_id = f"{payload.source}:{payload.external_id}"
@@ -113,10 +116,11 @@ def upsert_external_note(
     row.tags = _normalize_tags([*payload.tags, "external", f"source:{payload.source}"])
     if payload.effective_at is not None:
         row.effective_at = payload.effective_at
+    db.flush()
+    result = _serialize(row)
     db.commit()
-    db.refresh(row)
 
     if created:
         response.status_code = 201
     background.add_task(_reindex_user_brain, user_id)
-    return ExternalNoteUpsertResponse(created=created, note=_serialize(row))
+    return ExternalNoteUpsertResponse(created=created, note=result)

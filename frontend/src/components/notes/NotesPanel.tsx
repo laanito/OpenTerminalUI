@@ -75,6 +75,7 @@ export function NotesPanel({
   const [freeSymbol, setFreeSymbol] = useState("");
   const [effectiveAt, setEffectiveAt] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [editRevision, setEditRevision] = useState<number | undefined>();
   const [editBody, setEditBody] = useState("");
   const [editEffectiveAt, setEditEffectiveAt] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -117,7 +118,7 @@ export function NotesPanel({
 
   const editMutation = useMutation({
     mutationFn: (id: string) =>
-      updateNote(id, { body: editBody, effective_at: toIsoDateTime(editEffectiveAt) }),
+      updateNote(id, { body: editBody, effective_at: toIsoDateTime(editEffectiveAt), ...(editRevision === undefined ? {} : { expected_revision: editRevision }) }),
     onSuccess: () => {
       setEditingId(null);
       setEditBody("");
@@ -306,6 +307,7 @@ export function NotesPanel({
                       onClick={() => {
                         setEditingId(note.id);
                         setEditBody(note.body);
+                        setEditRevision(note.revision);
                         setEditEffectiveAt(toLocalDateTime(note.effective_at));
                         setError(null);
                         setNotice(null);

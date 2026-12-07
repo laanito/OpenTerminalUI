@@ -13,6 +13,9 @@ TOOL_SCOPES = {
     "research_search": frozenset({"connection:read", "research:notes"}),
     "journal_list": frozenset({"connection:read", "journal:read"}),
     "journal_get": frozenset({"connection:read", "journal:read"}),
+    "notes_external_status": frozenset({"connection:read", "notes:write"}),
+    "notes_upsert_external": frozenset({"connection:read", "notes:write"}),
+    "notes_operation_get": frozenset({"connection:read", "notes:write"}),
 }
 
 

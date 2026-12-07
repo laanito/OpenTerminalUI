@@ -384,6 +384,8 @@ def promote_brain_memo_to_note(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> NoteOut:
+    from backend.services.note_writes import lock_owner, advance_revision
+    lock_owner(db, current_user.id)
     memo = _owned_memo(db, memo_id, current_user.id)
     note = NoteORM(
         user_id=current_user.id,
@@ -396,10 +398,13 @@ def promote_brain_memo_to_note(
         effective_at=payload.effective_at or memo.generated_at,
     )
     db.add(note)
+    db.flush()
+    advance_revision(db, current_user.id, note.id, exists=False)
+    db.flush()
+    result = serialize_note(note)
     db.commit()
-    db.refresh(note)
     background.add_task(_reindex_user_brain, current_user.id)
-    return serialize_note(note)
+    return result
 
 
 @router.patch("/{memo_id}", response_model=BrainMemoOut)

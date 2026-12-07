@@ -14,7 +14,7 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import event, update
+from sqlalchemy import event, update, select, func
 
 from backend.models.agent_mutation import AgentMutationEvent, AgentMutationReceipt
 from backend.models.oauth import OAuthClient
@@ -25,6 +25,8 @@ TOOL = "notes_upsert_external"
 REQUIRED_SCOPES = frozenset({"connection:read", "notes:write"})
 _OPERATION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}\Z")
 MAX_REQUEST_BYTES = 65536
+MAX_OWNER_RECEIPTS = 10000
+MAX_OWNER_WRITES_PER_MINUTE = 30
 
 
 class MutationError(RuntimeError):
@@ -37,6 +39,7 @@ class MutationConflict(MutationError): code = "operation_identity_conflict"
 class RevisionConflict(MutationError): code = "resource_revision_conflict"
 class MutationContractError(MutationError): code = "domain_transaction_contract"
 class MutationOutcomeUnknown(MutationError): code = "outcome_unknown"
+class MutationAdmissionLimited(MutationError): code = "mutation_admission_limited"
 
 
 class MutationOutcome(BaseModel):
@@ -146,6 +149,11 @@ class AgentMutationStore:
             raise MutationContractError()
 
     def _audit(self, db, principal, operation_id, kind):
+        # Keep the first event of each kind per operation. Retries/receipt polls
+        # must not grow metadata without bound or exhaust recovery capacity.
+        if db.scalar(select(AgentMutationEvent.id).where(AgentMutationEvent.user_id == principal.owner_id,
+                AgentMutationEvent.operation_id == operation_id, AgentMutationEvent.kind == kind).limit(1)):
+            return
         db.add(AgentMutationEvent(id=str(uuid4()), user_id=principal.owner_id, operation_id=operation_id,
             tool=TOOL, kind=kind, actor_client_id=principal.client_id, actor_grant_id=principal.grant_id, created_at=self.oauth._now()))
 
@@ -172,6 +180,11 @@ class AgentMutationStore:
                         result = self._view(stored, True)
                         self._audit(db, principal, operation_id, "replayed")
                 else:
+                    total = db.scalar(select(func.count()).select_from(AgentMutationReceipt).where(AgentMutationReceipt.user_id == principal.owner_id))
+                    recent = db.scalar(select(func.count()).select_from(AgentMutationEvent).where(AgentMutationEvent.user_id == principal.owner_id,
+                        AgentMutationEvent.kind == "applied", AgentMutationEvent.created_at > self.oauth._now() - 60))
+                    if total >= MAX_OWNER_RECEIPTS or recent >= MAX_OWNER_WRITES_PER_MINUTE:
+                        raise MutationAdmissionLimited()
                     outcome = _domain_call(db, apply, principal, target_id, request)
                     if type(outcome) is not MutationOutcome: raise MutationContractError()
                     try:
