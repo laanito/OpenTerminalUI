@@ -198,6 +198,12 @@ curves and missing-field checks. Monetary results stay separate by recorded unit
 unknown units and missing outcomes remain explicit. This is Journal review, not
 Portfolio performance or AI advice. See [MCP Journal review](../design/v4/JOURNAL_REVIEW.md)
 for entry-date filters, coverage and a read-only acceptance prompt.
+**Journal editing** also allows bounded atomic CSV import through MCP. Agents can
+preview all rows, submit with a stable batch operation ID, and recover the original
+row identities without reimporting after a lost response. Every row must validate;
+no Portfolio transaction or embedding is created. See
+[MCP Journal import](../design/v4/JOURNAL_IMPORT.md) for row keys, limits, migration
+and a synthetic acceptance prompt. This does not add a browser import dialog.
 Terminal API keys are separate from model/provider keys;
 see [API reference](../API_REFERENCE.md) for actual route/scope support. API browsing
 is available at the backend's `/docs`. Account password changes require the current

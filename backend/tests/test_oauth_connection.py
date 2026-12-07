@@ -182,9 +182,9 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     journal_delete = "journal:delete" in permissions
     write_access = "notes:write" in permissions
     if (write_access or journal_access) and data.engine.dialect.name == "sqlite":
-        from backend.models import NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry
+        from backend.models import NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry, JournalImportBatch, JournalImportRow
         from backend.shared.db import Base
-        Base.metadata.create_all(data.engine, tables=[m.__table__ for m in (NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry)])
+        Base.metadata.create_all(data.engine, tables=[m.__table__ for m in (NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry, JournalImportBatch, JournalImportRow)])
     import asyncio
     import socket
     import time
@@ -306,7 +306,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                 async with Client(streamable_http_client(settings.resource, http_client=http), cache=None, read_timeout_seconds=10) as client:
                     names = [t.name for t in (await client.list_tools()).tools]
                     expected = ["connection_status", "instrument_resolve", "instrument_quote"] if market_access else ["connection_status"]
-                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else []) + (["journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps"] if journal_access else []) + (["notes_external_status", "notes_upsert_external", "notes_operation_get"] if write_access else []) + (["journal_create", "journal_update", "journal_close", "journal_reopen"] if journal_write else []) + (["journal_delete"] if journal_delete else []) + (["journal_operation_get"] if journal_write or journal_delete else [])
+                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else []) + (["journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps"] if journal_access else []) + (["notes_external_status", "notes_upsert_external", "notes_operation_get"] if write_access else []) + (["journal_create", "journal_update", "journal_close", "journal_reopen"] if journal_write else []) + (["journal_delete"] if journal_delete else []) + (["journal_operation_get"] if journal_write or journal_delete else []) + (["journal_import_preview", "journal_import", "journal_import_get"] if journal_write else [])
                     identity = {"source": "youtube", "external_id": "synthetic-sdk-item"}
                     state = await client.call_tool("notes_external_status", {"identity": identity})
                     if write_access:
@@ -367,6 +367,29 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                             assert found_journal.structured_content["receipt"]["resource_revision"] == 1
                         if not journal_write:
                             assert (await client.call_tool("journal_create", {})).is_error
+                    import_csv = "row_key,symbol,direction,entry_date,entry_price,quantity,monetary_currency\na,SYNTH,LONG,2024-01-01T10:00:00Z,100,0.125,USD\nb,SYNTH,LONG,2024-01-02T10:00:00Z,110,0.25,EUR\n"
+                    previewed = await client.call_tool("journal_import_preview",{"csv_text":import_csv})
+                    import_args = {"operation_id":"sdk-journal-import","csv_text":import_csv}
+                    imported = await client.call_tool("journal_import",import_args)
+                    import_lookup = await client.call_tool("journal_import_get",{"operation_id":"sdk-journal-import"})
+                    if journal_write:
+                        assert not previewed.is_error and previewed.structured_content["status"] == "valid"
+                        assert not imported.is_error, imported
+                        batch = imported.structured_content
+                        assert batch["row_count"] == 2 and batch["receipt"]["tool"] == "journal_import"
+                        assert batch["receipt"]["record_id"] is None and batch["receipt"]["resource_revision"] == 1
+                        assert batch["indexing"]["status"] == "not_observed"
+                        repeated = await client.call_tool("journal_import",import_args)
+                        assert repeated.structured_content["receipt"]["replayed"] is True
+                        assert repeated.structured_content["rows"] == batch["rows"]
+                        assert not import_lookup.is_error and import_lookup.structured_content["result"]["rows"] == batch["rows"]
+                        invalid_csv = import_csv.replace("0.125","PRIVATE_SYNTHETIC_IMPORT_BAD")
+                        invalid_import = await client.call_tool("journal_import",{"operation_id":"sdk-import-invalid","csv_text":invalid_csv})
+                        assert invalid_import.is_error and "PRIVATE_SYNTHETIC_IMPORT_BAD" not in str(invalid_import)
+                        missing_import = await client.call_tool("journal_import_get",{"operation_id":"sdk-import-invalid"})
+                        assert missing_import.structured_content["status"] == "not_found"
+                    else:
+                        assert previewed.is_error and imported.is_error and import_lookup.is_error
                     before_journal = len(calls)
                     journal_page = await client.call_tool("journal_list", {"limit": 10})
                     journal_entry = await client.call_tool("journal_get", {"entry_id": 1})

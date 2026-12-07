@@ -25,6 +25,8 @@ def test_postgres_lane_uses_migrated_disposable_database() -> None:
     for table in (
         "users",
         "journal_entries",
+        "journal_import_batches",
+        "journal_import_rows",
         "portfolios",
         "portfolio_holdings",
         "portfolio_transactions",
