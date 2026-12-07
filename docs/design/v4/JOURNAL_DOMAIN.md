@@ -2,9 +2,10 @@
 
 After merged #381 and installed Notes create/index/replay/recovery acceptance,
 this shared domain prepared Journal writes. The follow-on
-[MCP lifecycle slice](JOURNAL_LIFECYCLE.md) now adds separately approved routine
-and destructive tools using this service. Existing `journal:read` remains available.
-Full Journal lifecycle/import and full Portfolio management remain v4 requirements.
+[MCP lifecycle slice](JOURNAL_LIFECYCLE.md) merged as #383 with installed Hermes
+acceptance for separately approved routine/destructive tools. The
+[review slice](JOURNAL_REVIEW.md) adds bounded unit-aware reads. Journal import and
+full Portfolio management remain v4 requirements.
 
 ## Shared application service
 

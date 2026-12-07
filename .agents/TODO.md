@@ -1,5 +1,27 @@
 # Current project state and backlog
 
+Current v4 slice (2026-12-07): #383 merged; Hermes accepts synthetic Journal lifecycle,
+replay, rejected stale revision and durable deletion recovery. Next PR adds bounded
+unit-aware Journal review under existing Journal reading. No new permissions or
+domain writes; REST helpers shared without rewriting legacy frontend aggregates.
+See docs/design/v4/JOURNAL_REVIEW.md for bounds, coverage and read-only acceptance.
+
+- [x] **Installed Journal lifecycle acceptance.** Synthetic source removed; no
+      embeddings requested. Larger-model run accepted; small-model wrapper remains
+      a compatibility target. Keep private test details out of repository artifacts.
+- [x] **Journal review implementation.** Stats/calendar/recorded PnL curve/gaps;
+      bounded entry window/source scan, per-unit/unknown coverage, no partial totals
+      after scan exhaustion, no model/providers/writes or inferred currencies.
+- [ ] **Installed review acceptance and PR CI.** Read-only prompt in JOURNAL_REVIEW.md.
+- [ ] **Bounded Journal import.** Stable batch/row identity, complete validation,
+      repeat-safe receipts/recovery, explicit atomic/partial semantics; shared CSV
+      parsing/domain rules. Lifecycle plus review alone does not complete Journal.
+- [ ] **Remaining v4 workflows/gates.** Fuller private/saved research and explicit
+      synthesis, full Portfolio management/corrections/import/export/funds, remote
+      acceptance and operational lifecycle/capacity controls remain required.
+
+Earlier implementation snapshots and their checkboxes below are historical.
+
 Current v4 slice (2026-12-07): #382 merged. Journal MCP lifecycle is implemented
 with fixed named receipt policies, typed bounded create/edit/close/reopen/delete,
 separate write/delete consent (both require Journal read), opaque resource IDs and
