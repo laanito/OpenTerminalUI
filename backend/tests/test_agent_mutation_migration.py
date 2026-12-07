@@ -38,8 +38,9 @@ def test_additive_migration_preserves_existing_data_and_matches_model_schema():
         for model in MODELS:
             table = model.__table__
             columns = {c["name"]: c for c in inspector.get_columns(table.name)}
-            assert set(columns) == set(table.columns.keys())
+            assert set(columns) == set(table.columns.keys()) - ({"record_id"} if table.name == "agent_mutation_receipts" else set())
             for col in table.columns:
+                if col.name == "record_id": continue  # Added later by frozen migration 0031.
                 assert columns[col.name]["nullable"] == col.nullable
                 assert str(columns[col.name]["type"]) == str(col.type.compile(dialect=engine.dialect))
             expected = {(tuple(fk.parent.name for fk in constraint.elements), tuple(fk.target_fullname for fk in constraint.elements)) for constraint in table.foreign_key_constraints}

@@ -1,5 +1,35 @@
 # External-agent project context
 
+Current slice (2026-12-07): #382 merged. Next PR exposes Journal create/update/close/
+reopen/delete and journal_operation_get under explicit journal:read + journal:write
+or independently journal:delete. Read prerequisite enforced in backend consent and
+UI; unchecking read removes dependent permissions. Old grants gain nothing; all9
+public scopes tested together. financial_writes remains false (no capital/Portfolio/
+broker actions); explicit journal_writes/deletes flags describe research records.
+Fixed internal receipt policies extend Notes without changing Notes hash version1.
+Additive frozen0031 adds nullable original record_id alias, no FK/backfill. Notes
+legacy hash/receipt/token tested across the actual PG upgrade. Opaque resource UUID
+is the mutation/readback key; integer alias can be reused. Deleted receipt records
+last removed version; replay/lookup return original outcome, never re-commit. Recovery
+requires current original-action authority and owner. Permission changes after calls
+give actionable same-operation reconciliation guidance. Lifecycle callbacks share
+journal_writes, require offset dates for supplied values, explicit unit on new/
+monetary edits/unknown-unit close, preserve GBp case, reject nonfinite outcomes and
+state bypasses. Bounded legacy source checked before body loading; lean delete can
+remove oversized records. Atomic invalidation touches only owned Journal chunks;
+no provider/embedding/DDL/Portfolio calls. Unchanged/replay/lookup preserve fresh
+index; observed status/revision is separate from original receipt; model identity
+not verified. Explicit Brain reindex remains separate, no new job/indexing tool.
+Service/storage/REST/migration/SDK/consent/Chrome and disposable migrated PG16 probes
+pass (including lost-delete acknowledgement/recovery/replacement safety); CI and
+installed Hermes acceptance pending. See docs/design/v4/JOURNAL_LIFECYCLE.md for
+enrollment and synthetic-only prompt. No production DB/client/provider/deployment
+action or new env/dependency. Next: installed lifecycle acceptance, then Journal
+import/read-review/unit-aware analytics and full Portfolio workflows. CRUD alone
+does not complete v4. Small models remain intentional interoperability targets;
+never rely on bigger models or silent data/ID/time/unit repairs to hide gaps.
+Earlier implementation snapshots below are historical.
+
 Current slice (2026-12-07): #381 merged; maintainer/Hermes accepts live Notes create,
 targeted index, exact replay and receipt lookup (not broader live edit/conflict).
 Small models are an intentional interoperability target: do not rely on a larger

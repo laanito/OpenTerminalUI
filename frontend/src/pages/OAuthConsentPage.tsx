@@ -11,15 +11,19 @@ const scopeDescriptions: Record<string, string> = {
   "market:technical": "Read existing technical observations and their bounded daily source history. No AI synthesis or trading actions.",
   "research:notes": "Search your general, security, watchlist and news notes using configured query embeddings. Excludes financial and promoted-Brain contexts. No answer generation.",
   "notes:write": "Create or replace external general, security, watchlist and news Notes using revision checks. May request configured embeddings for that Note. No deletion, financial/promoted-Brain Notes, Journal or portfolio writes.",
+  "journal:write": "Create, edit, close and reopen your Journal records. Requires Journal reading. No deletion, Portfolio transactions or broker actions. Changed Journal index chunks are invalidated; embeddings are not requested.",
+  "journal:delete": "Delete Journal records and their indexed chunks. Requires Journal reading and is separate from ordinary Journal editing. Original operation receipts remain available. No Portfolio or broker actions.",
   "journal:read": "Read your Journal entries, including recorded trade details and narratives. No portfolio access, changes or answer generation.",
 };
-const optionalPermissions = [
+const optionalPermissions: Array<{ scope: string; label: string; requires?: string }> = [
   { scope: "notes:write", label: "Allow Note ingestion: create or replace supported external Notes and optionally index them." },
   { scope: "market:read", label: "Allow public market research: search listings and read quotes." },
   { scope: "market:history", label: "Allow public price history: read bounded daily closing prices." },
   { scope: "market:technical", label: "Allow technical observations: read existing measures and their daily source history." },
   { scope: "research:notes", label: "Allow private note research: search supported notes using embeddings." },
   { scope: "journal:read", label: "Allow Journal reading: list and inspect your entries and narratives." },
+  { scope: "journal:write", requires: "journal:read", label: "Allow Journal editing: create, edit, close and reopen records. Requires Journal reading." },
+  { scope: "journal:delete", requires: "journal:read", label: "Allow Journal deletion: remove records and their indexed chunks. Requires Journal reading." },
 ];
 
 export function OAuthConsentPage() {
@@ -42,6 +46,9 @@ export function OAuthConsentPage() {
     return () => { live = false; };
   }, [id, user?.id]);
   const understood = review && [...review.scopes, ...(review.available_scopes || [])].every(scope => Object.prototype.hasOwnProperty.call(scopeDescriptions, scope));
+  function selectScope(scope: string, checked: boolean) {
+    setSelectedScopes(current => checked ? [...new Set([...current, scope])] : current.filter(value => value !== scope && !(scope === "journal:read" && ["journal:write", "journal:delete"].includes(value))));
+  }
   async function decide(decision: "approve" | "deny") {
     if (!review || writing.current || (decision === "approve" && (!name.trim() || !understood))) return;
     writing.current = true; setBusy(true); setError("");
@@ -62,8 +69,8 @@ export function OAuthConsentPage() {
         <h2 className="break-words text-lg">{review.client_name}</h2>
         <p className="break-words text-sm">Signed in as {user?.email}</p>
         <ul aria-label="Requested permissions" className="list-disc space-y-2 pl-5 text-sm">{selectedScopes.map(scope => <li key={scope}>{Object.prototype.hasOwnProperty.call(scopeDescriptions, scope) ? scopeDescriptions[scope] : `Unrecognized permission: ${scope}`}</li>)}</ul>
-        {optionalPermissions.filter(permission => review.available_scopes?.includes(permission.scope)).map(permission => <label key={permission.scope} className="flex items-start gap-3 text-sm"><input className="mt-1" type="checkbox" checked={selectedScopes.includes(permission.scope)} disabled={busy} onChange={event => setSelectedScopes(event.target.checked ? [...new Set([...selectedScopes, permission.scope])] : selectedScopes.filter(scope => scope !== permission.scope))} /><span>{permission.label}</span></label>)}
-        <p className="text-sm">{selectedScopes.includes("notes:write") ? "This connection can create or replace the supported external Notes described above. " : "This connection cannot change your records. "}{selectedScopes.includes("research:notes") ? "Private Notes search is enabled. " : "Private Notes search is not enabled. "}{selectedScopes.includes("journal:read") ? "Journal reading is enabled. " : "Journal reading is not enabled. "}It cannot access portfolios or financial/promoted-Brain Notes, or change Journal entries.</p>
+        {optionalPermissions.filter(permission => review.available_scopes?.includes(permission.scope)).map(permission => <label key={permission.scope} className="flex items-start gap-3 text-sm"><input className="mt-1" type="checkbox" checked={selectedScopes.includes(permission.scope)} disabled={busy || Boolean(permission.requires && !selectedScopes.includes(permission.requires))} onChange={event => selectScope(permission.scope, event.target.checked)} /><span>{permission.label}</span></label>)}
+        <p className="text-sm">{selectedScopes.includes("notes:write") ? "This connection can create or replace the supported external Notes described above. " : "Note ingestion is not enabled. "}{selectedScopes.includes("research:notes") ? "Private Notes search is enabled. " : "Private Notes search is not enabled. "}{selectedScopes.includes("journal:read") ? "Journal reading is enabled. " : "Journal reading is not enabled. "}{selectedScopes.includes("journal:write") ? "Journal editing is enabled. " : "Journal editing is not enabled. "}{selectedScopes.includes("journal:delete") ? "Journal deletion is enabled. " : "Journal deletion is not enabled. "}It cannot access portfolios or financial/promoted-Brain Notes, or place broker trades.</p>
         {!understood && <p role="alert" className="text-sm">This browser cannot describe all requested permissions. Approval is unavailable; deny or update the terminal first.</p>}
         <details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer text-sm">Connection details</summary><dl className="mt-3 space-y-2 break-all text-sm"><dt>Registered callback</dt><dd>{review.redirect_uri}</dd><dt>Requested scope</dt><dd>{review.scopes.join(", ")}</dd><dt>Request expires</dt><dd>{new Date(review.expires_at * 1000).toLocaleString()}</dd></dl></details>
         <label className="block space-y-1"><span className="text-sm">Connection name</span><input className={AUTH_INPUT_CLASS} value={name} onChange={event => setName(event.target.value)} maxLength={128} disabled={busy} /></label>

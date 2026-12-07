@@ -8,8 +8,9 @@ records or corpus excerpts belong in public acceptance documentation.
 The original #380 slice implemented only internal transaction rules. The follow-on
 [Note ingestion workflow](NOTE_INGESTION.md) now wires real Note clocks, all
 application writers, separate indexing outcomes and explicit `notes:write` consent
-into this foundation. Existing grants do not gain that authority. No Journal or
-financial write operation is enabled.
+into this foundation. The next [Journal lifecycle](JOURNAL_LIFECYCLE.md) adds fixed
+create/update/close/reopen/delete policies. Existing grants do not gain authority.
+Portfolio/broker writes remain unavailable.
 
 ## Execution and recovery
 
@@ -65,9 +66,13 @@ deliberately using raw driver commits or other connections.
 
 The [Note workflow](NOTE_INGESTION.md) implements real revision clocks and writer
 serialization. Legacy HTTP writes may omit expected revisions but advance the same
-clock; browser edits and MCP support compare-and-swap. No Journal or financial
-write operation is supported by this executor yet; each needs its own typed
-contract, authority policy and transaction integration before exposure.
+clock; browser edits and MCP support compare-and-swap. The fixed Journal policies
+reuse the shared Journal domain and require current Journal reading plus action-
+specific editing or deletion authority. There is no generic action dispatch tool.
+Nullable `record_id`, added by migration0031 without a domain foreign key, retains
+the original integer Journal alias after deletion; old Notes values stay null.
+Journal deletion receipts report the last removed revision. Other outcomes retain
+their original meaning; `replayed` never means an action was re-committed.
 
 ## Persistence and remaining gates
 

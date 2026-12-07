@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 from datetime import date, datetime, time, timezone
 from typing import Annotated, Literal
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import and_, func, or_
@@ -177,20 +178,26 @@ class JournalReads:
             logger.warning("MCP Journal list unavailable (%s)", type(exc).__name__)
             return JournalListResult(status="unavailable", issues=["journal_read_unavailable"])
 
-    def _get(self, owner_id, entry_id):
+    def _get(self, owner_id, entry_id, resource_id=None):
         with self.sessions() as db:
-            row = owned_entries(db, owner_id).with_entities(*SUMMARY_COLUMNS,
+            query = owned_entries(db, owner_id).with_entities(*SUMMARY_COLUMNS,
                 func.substr(JournalEntry.notes, 1, MAX_NOTES + 1).label("notes"),
-                func.length(JournalEntry.notes).label("notes_characters")).filter(JournalEntry.id == entry_id).first()
+                func.length(JournalEntry.notes).label("notes_characters"))
+            if entry_id is not None: query = query.filter(JournalEntry.id == entry_id)
+            if resource_id is not None: query = query.filter(JournalEntry.resource_id == resource_id)
+            row = query.first()
             if row is None: return JournalGetResult(status="not_found")
             entry = project(row, detail=True)
             return JournalGetResult(status="partial" if entry.truncated_fields else "available", entry=entry,
                 issues=["fields_truncated"] if entry.truncated_fields else [])
 
-    async def get(self, owner_id, entry_id):
-        validate_id(entry_id)
+    async def get(self, owner_id, entry_id=None, resource_id=None):
+        if entry_id is not None: validate_id(entry_id)
+        if resource_id is not None:
+            if not isinstance(resource_id, str) or str(UUID(resource_id)) != resource_id: raise ValueError("Use the exact resource UUID")
+        if entry_id is None and resource_id is None: raise ValueError("Supply an entry ID or resource UUID")
         try:
-            return await run_in_threadpool(self._get, owner_id, entry_id)
+            return await run_in_threadpool(self._get, owner_id, entry_id, resource_id)
         except Exception as exc:
             logger.warning("MCP Journal detail unavailable (%s)", type(exc).__name__)
             return JournalGetResult(status="unavailable", issues=["journal_read_unavailable"])

@@ -1,8 +1,9 @@
 # Shared Journal lifecycle contract
 
 After merged #381 and installed Notes create/index/replay/recovery acceptance,
-this slice prepares Journal writes without enabling a `journal:write` permission
-or new MCP mutation tool. Existing `journal:read` list/detail remain available.
+this shared domain prepared Journal writes. The follow-on
+[MCP lifecycle slice](JOURNAL_LIFECYCLE.md) now adds separately approved routine
+and destructive tools using this service. Existing `journal:read` remains available.
 Full Journal lifecycle/import and full Portfolio management remain v4 requirements.
 
 ## Shared application service
@@ -99,7 +100,8 @@ A separate disposable PG16 probe checks legacy migration preservation, concurren
 updates, stale ORM writers and read projection. Focused frontend/Chrome journeys
 cover the recorded unit and captured edit guards. PR CI remains pending.
 
-Next: explicit named Journal mutation policies/scopes, durable original-outcome
-receipts and lookup, complete typed create/edit/close/reopen/delete tools with
-bounded inputs, current authority and index freshness. Full import/read-review
+The [lifecycle slice](JOURNAL_LIFECYCLE.md) implements explicit named mutation
+policies/scopes, original-outcome receipts/lookup and typed create/edit/close/reopen/
+delete tools with bounded inputs and atomic index invalidation. It requests no
+embeddings. Installed acceptance and full import/read-review
 coverage and installed-client acceptance remain required before completing v4.

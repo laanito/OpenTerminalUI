@@ -12,7 +12,7 @@ This validates the tested read workflow; full lifecycle writes remain work.
 | Tool | Input | Result |
 | --- | --- | --- |
 | `journal_list` | Optional typed `filters`, `limit` 1–50 (default 20), optional positive `before_id` | Bounded summaries, explicit continuation and page/coverage issues. Narratives are not selected from the database. |
-| `journal_get` | Positive original integer `entry_id` | One owned record with bounded narrative, or `not_found` / `unavailable`. |
+| `journal_get` | Positive current integer `entry_id` and/or opaque `resource_id` UUID | One owned record with bounded narrative, or `not_found` / `unavailable`. Both supplied constrain the same record; prefer UUID after retries/deletion. |
 
 Both require **`connection:read` + `journal:read`**. The runtime binds the owner
 from the live grant, then the domain service includes that owner in every query,
@@ -24,6 +24,10 @@ Tool annotations are descriptive; they are not the enforcement mechanism.
 
 Journal permission includes its recorded trade details and narrative. It does not
 permit Journal writes, imports, deletion, portfolio reads, Note search, or generation.
+The separate [lifecycle permissions](JOURNAL_LIFECYCLE.md) require Journal reading
+as a prerequisite; read-only grants still cannot discover or call mutation/recovery
+tools. Integer IDs may be reused after deletion; opaque resource UUIDs do not change
+to point at a replacement record.
 Likewise `research:notes` does not permit Journal access. Even when both are granted,
 `research_search` retains its existing Note-only source/context boundary; no indexed
 Journal text is silently added. `connection_status.private_research=true` identifies
@@ -148,9 +152,9 @@ PR; no production records, provider or deployment are involved.
 
 Installed Hermes list/detail/paging acceptance is recorded after merged #379.
 The [shared Journal domain](JOURNAL_DOMAIN.md) now implements reusable REST/CSV
-lifecycle validation, revision/identity guards and recorded units. No Journal MCP
-mutation or write scope is enabled yet. Full lifecycle/import and analytical
-workflows still need named receipts/scopes, bounds, remote time/unit contracts
-and explicit index freshness. Full Portfolio
+lifecycle validation, revision/identity guards and recorded units. The next
+[lifecycle tool slice](JOURNAL_LIFECYCLE.md) adds explicit edit/delete consent,
+named receipts, bounded typed CRUD and truthful indexing observations. Installed
+acceptance, import and unit-aware analytical/review workflows remain due. Full Portfolio
 management, broader protected retrieval and explicit Brain synthesis remain v4
 work. These read tools do not complete the release.

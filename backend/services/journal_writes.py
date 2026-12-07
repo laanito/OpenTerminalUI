@@ -8,7 +8,7 @@ import re
 from datetime import datetime, timezone
 from uuid import UUID, NAMESPACE_URL, uuid5
 from pydantic import BaseModel, Field, ValidationError, field_validator, model_validator
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 from sqlalchemy.orm.exc import StaleDataError
 from backend.models.journal import JournalEntry
 
@@ -190,8 +190,11 @@ class JournalError(ValueError):
         super().__init__(message)
 
 
-def _owned(db, owner_id, entry_id):
-    row = db.query(JournalEntry).filter(JournalEntry.id == entry_id,
+def _owned(db, owner_id, entry_id, *, lean=False):
+    query = db.query(JournalEntry)
+    if lean:
+        query = query.options(load_only(JournalEntry.id, JournalEntry.user_id, JournalEntry.resource_id, JournalEntry.revision))
+    row = query.filter(JournalEntry.id == entry_id,
         JournalEntry.user_id == str(owner_id)).with_for_update().populate_existing().first()
     if row is None:
         raise JournalError(404, "Journal entry not found")
@@ -205,10 +208,12 @@ def _flush(db):
         raise JournalError(409, "Journal entry changed. Reload before retrying; your draft was not applied.") from None
 
 
-def create_entry(db: Session, owner_id: str, payload: JournalEntryCreate) -> JournalEntry:
+def create_entry(db: Session, owner_id: str, payload: JournalEntryCreate, *, resource_id: str | None = None) -> JournalEntry:
     values = payload.model_dump()
     pnl, pct = _compute_pnl(payload.direction, payload.entry_price, payload.exit_price, payload.quantity, payload.fees)
     row = JournalEntry(user_id=str(owner_id), **values, pnl=pnl, pnl_pct=pct)
+    if resource_id is not None:  # Trusted server identity, never taken from REST payload.
+        row.resource_id = str(UUID(resource_id))
     db.add(row)
     _flush(db)
     return row
@@ -245,7 +250,7 @@ def update_entry(db: Session, owner_id: str, entry_id: int, payload: JournalEntr
 
 
 def delete_entry(db: Session, owner_id: str, entry_id: int, *, expected_revision=None, expected_resource_id=None):
-    row = _owned(db, owner_id, entry_id)
+    row = _owned(db, owner_id, entry_id, lean=True)
     if expected_revision is not None and row.revision != expected_revision:
         raise JournalError(409, "Journal entry changed. Reload before deleting.")
     if expected_resource_id is not None and row.resource_id != str(expected_resource_id):

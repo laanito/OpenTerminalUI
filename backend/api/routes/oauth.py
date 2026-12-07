@@ -80,7 +80,7 @@ def authorization_metadata(request: Request):
     issuer = value.store.settings.issuer
     return {"issuer": issuer, "authorization_endpoint": issuer + "/oauth/authorize", "token_endpoint": issuer + "/oauth/token",
         "response_types_supported": ["code"], "grant_types_supported": ["authorization_code", "refresh_token"],
-        "token_endpoint_auth_methods_supported": ["none"], "scopes_supported": ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write"],
+        "token_endpoint_auth_methods_supported": ["none"], "scopes_supported": ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete"],
         "code_challenge_methods_supported": ["S256"], "authorization_response_iss_parameter_supported": True}
 
 
@@ -124,7 +124,7 @@ class Decision(BaseModel):
     decision: Literal["approve", "deny"]
     csrf_token: str = Field(min_length=1, max_length=256)
     name: str = Field(min_length=1, max_length=128)
-    scopes: list[Literal["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write"]] | None = Field(default=None, max_length=7)
+    scopes: list[Literal["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete"]] | None = Field(default=None, max_length=9)
 
 
 class HostStatus(BaseModel):

@@ -168,6 +168,8 @@ def test_runtime_is_default_off_and_requires_explicit_same_origin_urls(monkeypat
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("permissions", [
+    ("market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete"),
+    ("journal:read", "journal:write"), ("journal:read", "journal:delete"), ("journal:read", "journal:write", "journal:delete"),
     ("notes:write",), (), ("market:read",), ("market:history",), ("market:read", "market:history"),
     ("market:technical",), ("market:read", "market:history", "market:technical"),
     ("research:notes",), ("market:read", "market:history", "market:technical", "research:notes"),
@@ -176,11 +178,13 @@ def test_runtime_is_default_off_and_requires_explicit_same_origin_urls(monkeypat
 async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(data, monkeypatch, permissions):
     market_access, history_access, technical_access, note_access, journal_access = [
         scope in permissions for scope in ("market:read", "market:history", "market:technical", "research:notes", "journal:read")]
+    journal_write = "journal:write" in permissions
+    journal_delete = "journal:delete" in permissions
     write_access = "notes:write" in permissions
-    if write_access and data.engine.dialect.name == "sqlite":
-        from backend.models import NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent
+    if (write_access or journal_write or journal_delete) and data.engine.dialect.name == "sqlite":
+        from backend.models import NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry
         from backend.shared.db import Base
-        Base.metadata.create_all(data.engine, tables=[m.__table__ for m in (NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent)])
+        Base.metadata.create_all(data.engine, tables=[m.__table__ for m in (NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry)])
     import asyncio
     import socket
     import time
@@ -236,7 +240,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
         if before_id == 2147483647:
             started.set(); await release.wait()
         return JournalListResult(status="empty", issues=["synthetic-fixture-result"])
-    async def journal_get(self, owner_id, entry_id):
+    async def journal_get(self, owner_id, entry_id=None, resource_id=None):
         assert owner_id == data.owner
         calls.append(("journal-get", owner_id, entry_id))
         return JournalGetResult(status="not_found")
@@ -250,7 +254,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     requested_scope = " ".join(["connection:read", *permissions])
     if permissions:
         # Host eligibility alone must not expand the owner's selected grant.
-        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write"])
+        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete"])
     sock = socket.socket(); sock.bind(("127.0.0.1", 0))
     base = f"http://127.0.0.1:{sock.getsockname()[1]}"
     settings = replace(SETTINGS, issuer=base, resource=base + "/mcp", allow_loopback_http=True)
@@ -293,7 +297,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                 async with Client(streamable_http_client(settings.resource, http_client=http), cache=None, read_timeout_seconds=10) as client:
                     names = [t.name for t in (await client.list_tools()).tools]
                     expected = ["connection_status", "instrument_resolve", "instrument_quote"] if market_access else ["connection_status"]
-                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else []) + (["journal_list", "journal_get"] if journal_access else []) + (["notes_external_status", "notes_upsert_external", "notes_operation_get"] if write_access else [])
+                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else []) + (["journal_list", "journal_get"] if journal_access else []) + (["notes_external_status", "notes_upsert_external", "notes_operation_get"] if write_access else []) + (["journal_create", "journal_update", "journal_close", "journal_reopen"] if journal_write else []) + (["journal_delete"] if journal_delete else []) + (["journal_operation_get"] if journal_write or journal_delete else [])
                     identity = {"source": "youtube", "external_id": "synthetic-sdk-item"}
                     state = await client.call_tool("notes_external_status", {"identity": identity})
                     if write_access:
@@ -312,6 +316,48 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         assert state.is_error
                         assert (await client.call_tool("notes_upsert_external", {})).is_error
                         assert (await client.call_tool("notes_operation_get", {"operation_id": "unknown"})).is_error
+                    if journal_write:
+                        journal_arguments = {"operation_id":"sdk-journal-create", "entry":{"symbol":"SYNTH","direction":"LONG","entry_date":"2026-01-01T10:00:00Z","entry_price":100,"quantity":.125,"fees":.01,"monetary_currency":"USD","notes":"Synthetic SDK journal"}}
+                        saved_journal = await client.call_tool("journal_create", journal_arguments)
+                        assert not saved_journal.is_error, saved_journal
+                        journal_receipt = saved_journal.structured_content["receipt"]
+                        assert journal_receipt["tool"] == "journal_create" and journal_receipt["record_id"] > 0
+                        retry_journal = await client.call_tool("journal_create", journal_arguments)
+                        assert retry_journal.structured_content["receipt"]["replayed"] is True
+                        resource = journal_receipt["target_id"]
+                        resource_read = await client.call_tool("journal_get", {"resource_id":resource})
+                        assert not resource_read.is_error, resource_read
+                        change = await client.call_tool("journal_update", {"operation_id":"sdk-journal-edit","resource_id":resource,"expected_revision":1,"changes":{"notes":"Synthetic reviewed SDK journal"}})
+                        assert not change.is_error, change
+                        closed_journal = await client.call_tool("journal_close", {"operation_id":"sdk-journal-close","resource_id":resource,"expected_revision":2,"exit":{"exit_price":110,"exit_date":"2026-01-02T10:00:00Z"}})
+                        assert not closed_journal.is_error, closed_journal
+                        reopened_journal = await client.call_tool("journal_reopen", {"operation_id":"sdk-journal-reopen","resource_id":resource,"expected_revision":3})
+                        assert not reopened_journal.is_error, reopened_journal
+                        assert reopened_journal.structured_content["receipt"]["resource_revision"] == 4
+                    elif journal_delete:
+                        from backend.services.journal_writes import JournalEntryCreate, create_entry
+                        with data.sessions.begin() as db:
+                            row = create_entry(db,data.owner,JournalEntryCreate(symbol="SYNTH",direction="LONG",entry_date=datetime(2026,1,1),entry_price=100,quantity=1))
+                            resource = row.resource_id
+                    else:
+                        for name in ("journal_create","journal_update","journal_close","journal_reopen","journal_delete","journal_operation_get"):
+                            assert (await client.call_tool(name, {})).is_error
+                    if journal_write or journal_delete:
+                        delete_arguments = {"operation_id":"sdk-journal-delete","resource_id":resource,"expected_revision":4 if journal_write else 1}
+                        deleted_journal = await client.call_tool("journal_delete",delete_arguments)
+                        if journal_delete:
+                            assert not deleted_journal.is_error, deleted_journal
+                            assert deleted_journal.structured_content["receipt"]["result_code"] == "deleted"
+                            delete_retry = await client.call_tool("journal_delete",delete_arguments)
+                            assert delete_retry.structured_content["receipt"]["replayed"] is True
+                            found_journal = await client.call_tool("journal_operation_get",{"operation_id":"sdk-journal-delete"})
+                            assert found_journal.structured_content["status"] == "found"
+                        else:
+                            assert deleted_journal.is_error
+                            found_journal = await client.call_tool("journal_operation_get",{"operation_id":"sdk-journal-create"})
+                            assert found_journal.structured_content["receipt"]["resource_revision"] == 1
+                        if not journal_write:
+                            assert (await client.call_tool("journal_create", {})).is_error
                     before_journal = len(calls)
                     journal_page = await client.call_tool("journal_list", {"limit": 10})
                     journal_entry = await client.call_tool("journal_get", {"entry_id": 1})
@@ -371,6 +417,8 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                     assert result.structured_content["connected"] is True
                     assert result.structured_content["financial_writes"] is False
                     assert result.structured_content["note_writes"] is write_access
+                    assert result.structured_content["journal_writes"] is journal_write
+                    assert result.structured_content["journal_deletes"] is journal_delete
                     assert result.structured_content["private_research"] is (note_access or journal_access)
                     first = storage.tokens.refresh_token
                     provider.context.token_expiry_time = time.time() - 1
@@ -400,6 +448,10 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                 assert response.status_code == 204
                 assert app.state.oauth_runtime.store.verify_access(storage.tokens.access_token, resource=settings.resource) is None
     finally:
+        if journal_write or journal_delete:
+            from backend.models.journal import JournalEntry
+            with data.sessions.begin() as db:
+                db.query(JournalEntry).filter(JournalEntry.user_id == data.owner).delete(synchronize_session=False)
         server.should_exit = True
         try: await asyncio.wait_for(task, 10)
         finally: sock.close()
@@ -532,3 +584,20 @@ def test_note_write_scope_requires_host_ceiling_and_separate_owner_consent(data,
         response = client.get("/oauth/authorize", params=query(data, scope="connection:read notes:write"), follow_redirects=False)
         assert response.status_code == 303
     assert all("notes:write" not in g.scopes for g in data.store.list_grants(owner_id=data.owner))
+
+
+@pytest.mark.parametrize("scope", ["journal:write","journal:delete"])
+def test_journal_mutation_consent_requires_read_and_does_not_expand_old_grants(data,consent,scope):
+    data.store.set_client_scopes(client_id=data.client,scopes=["connection:read","journal:read","journal:write","journal:delete"])
+    old=pending(data,consent,scope="connection:read")
+    view=consent.review(request_id=old,owner_id=data.owner,browser="browser-one")
+    args=dict(request_id=old,owner_id=data.owner,browser="browser-one",csrf_token=view.csrf_token,
+        approve=True,name="Synthetic lifecycle",credential_version=browser_credential_version(data.owner,""))
+    with pytest.raises(OAuthError):consent.begin_authorization(client_id=data.client,redirect_uri=REDIRECT,
+        resource=RESOURCE,scope="connection:read "+scope,state="state",challenge=challenge_for(VERIFIER),browser="browser-one")
+    with pytest.raises(OAuthError):consent.decide(**args,scopes=["connection:read",scope])
+    assert all(scope not in grant.scopes for grant in consent.list_grants(owner_id=data.owner))
+    consent.decide(**args,scopes=["connection:read","journal:read",scope])
+    grant=next(g for g in consent.list_grants(owner_id=data.owner) if g.name=="Synthetic lifecycle")
+    assert scope in grant.scopes
+    assert ("journal:delete" if scope=="journal:write" else "journal:write") not in grant.scopes
