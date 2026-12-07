@@ -1,5 +1,24 @@
 # External-agent project context
 
+Current slice (2026-12-07): #383 merged and installed Hermes synthetic Journal
+lifecycle accepted: create/replay/UUID read/edit/stale-conflict/close/reopen/delete/
+delete-replay/recovery. Do not copy real test IDs, grants or narratives into repo.
+Next PR implements journal_stats/calendar/pnl_curve/gaps under existing journal:read.
+Required inclusive ENTRY dates <=366 days, <=500 SQL candidates before tag filtering,
+<=32 unit buckets; exhaustion returns no partial review. Money stays per case-sensitive
+recorded unit; unknown amounts null, no curve; missing closed outcomes explicitly
+covered, not zero-filled. Curve is stored closed PnL from zero, not Portfolio returns.
+Gap/streak facts share REST helpers; no REST monetary/response-shape rewrite. Gap age
+assumes UTC for legacy wall times and is not thesis interpretation; bounded notes
+inspection never returns narrative. Live keyset pages retain filters/age; no persisted
+snapshot. No model/provider/embedding/index/write work. SDK current permission and
+post-call revocation guards apply. No new scopes/env/dependency/migration. Synthetic
+SQLite/REST/consent/SDK tests and separate disposable migrated PG probe cover review;
+CI/installed acceptance pending. See docs/design/v4/JOURNAL_REVIEW.md. Next: bounded
+Journal import with batch/row receipts, then remaining research/Portfolio and release
+controls. Small-model wrapper interoperability remains a target, not claimed accepted.
+Older implementation snapshots below are historical.
+
 Current slice (2026-12-07): #382 merged. Next PR exposes Journal create/update/close/
 reopen/delete and journal_operation_get under explicit journal:read + journal:write
 or independently journal:delete. Read prerequisite enforced in backend consent and

@@ -167,6 +167,10 @@ not double-encoded JSON strings; see [Notes guidance](NOTE_INGESTION.md).
 
 Local validation uses synthetic service/storage/REST/migration/SDK/consent/Chrome
 checks and a separate migrated disposable PG16 probe, including pre-upgrade Notes
-receipt replay and lost deletion acknowledgement. Installed Hermes and PR CI results
-remain due. Import, bounded unit-aware analytics/review, fuller private research and
-all Portfolio management remain v4 work; CRUD alone does not close the release.
+receipt replay and lost deletion acknowledgement. After merged #383, the maintainer
+accepts all seven installed Hermes synthetic lifecycle steps, including rejected
+stale revision, exact create/delete replay, recovery and UUID not-found after
+deletion. No indexing was requested. This does not establish small-model wrapper
+compatibility. The next [unit-aware review tools](JOURNAL_REVIEW.md) remain pending
+installed acceptance; import, fuller private research and all Portfolio management
+remain v4 work. CRUD alone does not close the release.

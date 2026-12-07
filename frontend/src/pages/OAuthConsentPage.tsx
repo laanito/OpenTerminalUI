@@ -13,7 +13,7 @@ const scopeDescriptions: Record<string, string> = {
   "notes:write": "Create or replace external general, security, watchlist and news Notes using revision checks. May request configured embeddings for that Note. No deletion, financial/promoted-Brain Notes, Journal or portfolio writes.",
   "journal:write": "Create, edit, close and reopen your Journal records. Requires Journal reading. No deletion, Portfolio transactions or broker actions. Changed Journal index chunks are invalidated; embeddings are not requested.",
   "journal:delete": "Delete Journal records and their indexed chunks. Requires Journal reading and is separate from ordinary Journal editing. Original operation receipts remain available. No Portfolio or broker actions.",
-  "journal:read": "Read your Journal entries, including recorded trade details and narratives. No portfolio access, changes or answer generation.",
+  "journal:read": "Read your Journal entries, recorded trade details and narratives, plus bounded statistics, calendar, P&L curves and missing-field checks. Monetary results stay separate by recorded unit. No portfolio access, changes or answer generation.",
 };
 const optionalPermissions: Array<{ scope: string; label: string; requires?: string }> = [
   { scope: "notes:write", label: "Allow Note ingestion: create or replace supported external Notes and optionally index them." },

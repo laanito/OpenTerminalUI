@@ -26,12 +26,13 @@ The [mutation receipt foundation](MUTATION_RECEIPTS.md) is merged as #380. After
 #381, the maintainer accepts installed [Note ingestion](NOTE_INGESTION.md) creation,
 targeted indexing, exact replay and receipt lookup. Small-model testing is an
 intentional interoperability check; its Hermes wrapper issue is documented there.
-The [Journal domain slice](JOURNAL_DOMAIN.md) merged as #382. The next
-[Journal lifecycle](JOURNAL_LIFECYCLE.md) adds bounded typed create/edit/close/reopen/
-delete, original receipt recovery and separate edit/delete consent. It atomically
-invalidates changed Journal chunks without requesting embeddings. Local synthetic/
-SDK/Chrome/PostgreSQL checks pass; installed acceptance and CI remain due. Import,
-analytical/review workflows and full Portfolio management remain work.
+The [Journal domain slice](JOURNAL_DOMAIN.md) merged as #382. The
+[Journal lifecycle](JOURNAL_LIFECYCLE.md) merged as #383, with maintainer/Hermes
+synthetic lifecycle/replay/conflict/recovery acceptance. The next
+[Journal review tools](JOURNAL_REVIEW.md) add bounded statistics/calendar/recorded
+P&L curves/gaps under existing Journal reading, preserving per-unit and outcome
+coverage. Review installed acceptance and CI remain due. Bounded import and full
+Portfolio management remain work.
 OHLCV/intraday, expanded analysis, broader private-source reads and explicit Brain
 synthesis below remain work.
 
@@ -48,9 +49,9 @@ mean a generic `action + arbitrary JSON` tool or HTTP endpoint passthrough.
 | List/read Brain Log and saved comparison evidence | `backend/api/routes/brain_memos.py`, `comparison_captures.py` | Preserve owner/source identity and original versus current evidence; read does not regenerate, promote or refresh. New generation is explicit. |
 | `notes_upsert_external`, `notes_external_status`, `notes_operation_get` | `backend/agent_tools/notes.py`, shared revision clocks; existing external HTTP route | Implemented under explicit notes:write consent for four nonfinancial contexts. Installed create/index/replay/lookup accepted after #381; see NOTE_INGESTION.md for scope and wrapper guidance. |
 | `journal_list`, `journal_get` | `backend/services/journal_reads.py`, `backend/agent_tools/journal.py`; existing REST router | Bounded read slice accepted after #379 with separate consent. See JOURNAL_READS.md for filters, paging and denomination/time semantics. |
-| `journal_create`, `journal_update`, `journal_close`, `journal_reopen`, `journal_delete`, `journal_operation_get` | `backend/agent_tools/journal_mutations.py`, shared domain and fixed receipt policies | Lifecycle implemented under separate routine/delete consent. Original outcomes survive deletion; resource UUID prevents integer-alias replacement. No embeddings/Portfolio effects. Installed acceptance pending; see JOURNAL_LIFECYCLE.md. |
+| `journal_create`, `journal_update`, `journal_close`, `journal_reopen`, `journal_delete`, `journal_operation_get` | `backend/agent_tools/journal_mutations.py`, shared domain and fixed receipt policies | Lifecycle accepted after #383 under separate routine/delete consent. Original outcomes survive deletion; resource UUID prevents integer-alias replacement. No embeddings/Portfolio effects; see JOURNAL_LIFECYCLE.md. |
 | `journal_import` | Same router, `/import-csv` | Existing handler reads the upload and commits once after row flushes. Add input/row bounds, complete validation, stable batch/row identity, repeat-safe result lookup and explicit failure semantics. Do not equate transaction rollback with retry idempotency. |
-| Journal stats/calendar/equity curve/gaps | Same router, `/stats`, `/calendar`, `/equity-curve`, `/gaps` | Preserve current statistical meaning and bounded ranges. Current gap review is deterministic missing/stale-field inspection, not an LLM call. Any future/other model-backed review remains explicitly separate. |
+| `journal_stats`, `journal_calendar`, `journal_pnl_curve`, `journal_gaps` | `backend/agent_tools/journal_review.py`, shared streak/gap helpers | Bounded entry-date review under journal:read, separate recorded units and outcome coverage, no partial aggregates after scan exhaustion. Gap pages expose facts/IDs without narratives. Implemented pending installed acceptance; see JOURNAL_REVIEW.md. Legacy REST stats retain their current response contract. |
 | `portfolio_list`, `portfolio_get`, `portfolio_create`, `portfolio_update`, `portfolio_delete` | `backend/api/routes/portfolios.py` | Shared owner-scoped services; receipts, revision checks and deletion policy. Existing description/mandate, benchmark and currency settings remain distinct from balances and historical FX. |
 | `portfolio_primary_get` | Same router and `backend/services/legacy_holdings.py` | Current primary is the earliest-created owned account with a stable ID tie-break, not a configurable designation. Read must not create an account. No existing primary-set operation should be invented by the adapter. |
 | `portfolio_report`, holdings/lot and transaction inspection | Portfolio router; reporting/accounting/history services | Explicit selected account(s), reporting currency and date/method limits. Return original IDs, native amounts and coverage; do not pool ledgers or invent consolidated analytics. |

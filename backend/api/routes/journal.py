@@ -3,7 +3,7 @@ from __future__ import annotations
 import csv
 import io
 from collections import defaultdict
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
@@ -14,6 +14,8 @@ from backend.api.deps import get_db
 from backend.auth.deps import get_current_user
 from backend.models import JournalEntry, User
 from backend.services.journal_reads import owned_entries, matches_tags, serialize_entry as _serialize_entry
+from backend.services.journal_review import (closed_outcome as _closed_outcome,
+    compute_streaks as _compute_streaks, journal_gap_fields as _journal_gap_fields)
 
 from backend.services.journal_writes import (JournalEntryCreate, JournalEntryUpdate, JournalError,
     create_entry, update_entry, delete_entry, _normalize_tags)
@@ -21,64 +23,6 @@ from backend.services.journal_writes import (JournalEntryCreate, JournalEntryUpd
 router = APIRouter(prefix="/api/journal", tags=["journal"])
 
 _DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-
-
-def _closed_outcome(row: JournalEntry) -> int:
-    pnl = float(row.pnl or 0.0)
-    if pnl > 0:
-        return 1
-    if pnl < 0:
-        return -1
-    return 0
-
-
-def _compute_streaks(closed_rows: list[JournalEntry]) -> tuple[int, int, int]:
-    if not closed_rows:
-        return 0, 0, 0
-    current = 0
-    best = 0
-    worst = 0
-    for row in closed_rows:
-        outcome = _closed_outcome(row)
-        if outcome == 0:
-            current = 0
-        elif current == 0:
-            current = outcome
-        elif current > 0 and outcome > 0:
-            current += 1
-        elif current < 0 and outcome < 0:
-            current -= 1
-        else:
-            current = outcome
-        best = max(best, current)
-        worst = min(worst, current)
-    return current, best, worst
-
-
-def _journal_gap_fields(
-    row: JournalEntry,
-    *,
-    now: datetime,
-    stale_after_days: int,
-) -> list[str]:
-    """Return only facts absent from the record; never fill or infer them."""
-    gaps: list[str] = []
-    if not (row.notes or "").strip():
-        gaps.append("rationale")
-    if row.exit_price is None or row.exit_date is None:
-        gaps.append("outcome")
-    if not (row.emotion or "").strip():
-        gaps.append("emotion")
-    if not (row.setup or "").strip():
-        gaps.append("setup")
-
-    if row.exit_price is None:
-        last_touched = row.updated_at or row.created_at or row.entry_date
-        if last_touched.tzinfo is None:
-            last_touched = last_touched.replace(tzinfo=timezone.utc)
-        if now - last_touched >= timedelta(days=stale_after_days):
-            gaps.append("thesis_update")
-    return gaps
 
 
 @router.post("")

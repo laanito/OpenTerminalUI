@@ -193,6 +193,11 @@ Separately approved **Journal editing** permits create/edit/close/reopen, while
 neither records a Portfolio trade. Changed Journal chunks are invalidated; embeddings
 are not requested automatically. See [Journal MCP lifecycle](../design/v4/JOURNAL_LIFECYCLE.md)
 for retry recovery and a one-synthetic-record acceptance test.
+**Journal reading** also exposes bounded statistics, calendar, recorded closed-P&L
+curves and missing-field checks. Monetary results stay separate by recorded unit;
+unknown units and missing outcomes remain explicit. This is Journal review, not
+Portfolio performance or AI advice. See [MCP Journal review](../design/v4/JOURNAL_REVIEW.md)
+for entry-date filters, coverage and a read-only acceptance prompt.
 Terminal API keys are separate from model/provider keys;
 see [API reference](../API_REFERENCE.md) for actual route/scope support. API browsing
 is available at the backend's `/docs`. Account password changes require the current

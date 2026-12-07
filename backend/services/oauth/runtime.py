@@ -14,7 +14,7 @@ class ConnectionCheck(BaseModel):
     connected: Literal[True] = True
     client_id: str
     grant_id: str
-    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get"]]
+    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get"]]
     private_research: bool = False
     financial_writes: Literal[False] = False
     note_writes: bool = False
@@ -55,6 +55,7 @@ def build_runtime(sessions, settings):
     from backend.agent_tools.notes import ExternalNoteTools, ExternalIdentity, NoteIngest, NoteWriteResult, ExternalNoteState, NoteOperationResult, OperationID
     from backend.services.agent_mutations import MutationError
     from backend.agent_tools.journal_mutations import JournalMutations, JournalCreate, JournalChanges, JournalExit, JournalWriteResult, JournalOperationResult, Revision, JournalResourceID, normalized
+    from backend.agent_tools.journal_review import JournalReview, ReviewFilters, StatsResult, CalendarResult, CurveResult, GapsResult, StaleDays, ReviewLimit
     from backend.agent_tools.journal import JournalReads, JournalFilters, JournalListResult, JournalGetResult, EntryID
     from backend.agent_tools.market import MarketResearch, QueryText, CatalogueID, MarketContext, QuoteResult, ResolutionResult, HistoryResult, TechnicalResult
     from mcp.server.mcpserver.exceptions import ToolError
@@ -102,6 +103,7 @@ def build_runtime(sessions, settings):
     research = MarketResearch(sessions)
     note_research = NoteSearch(sessions)
     journal_reads = JournalReads(sessions)
+    journal_review = JournalReview(sessions)
     note_writes = ExternalNoteTools(store)
     journal_writes = JournalMutations(store)
     read_only = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
@@ -163,6 +165,32 @@ def build_runtime(sessions, settings):
             return await journal_reads.get(principal.owner_id, entry_id, resource_id=str(resource_id))
         except ValueError:
             raise ToolError("Supply a positive entry_id or exact resource_id; supplying both constrains the same record.") from None
+
+    async def review_journal(tool, kind, filters, **controls):
+        principal = await principal_for(store, TOOL_SCOPES[tool])
+        if principal is None:
+            raise ToolError("Connection is no longer authorized")
+        return await journal_review.review(kind, principal.owner_id, filters, **controls)
+
+    @mcp.tool(annotations=journal_read_only)
+    async def journal_stats(filters: ReviewFilters) -> StatsResult:
+        """Review stored Journal outcomes by recorded unit under journal:read. Supply inclusive ENTRY date filters (max 366 days); max 500 pre-tag candidates, otherwise narrow scope. Money totals never combine units; unknown-unit totals are null. Missing outcomes/percentages have explicit coverage, never substituted zeros. Win rates describe only recorded outcomes; no verified returns, FX, recomputation, model, provider or writes. Use strategy/emotion/tag filters to drill down."""
+        return await review_journal("journal_stats", "stats", filters)
+
+    @mcp.tool(annotations=journal_read_only)
+    async def journal_calendar(filters: ReviewFilters) -> CalendarResult:
+        """Read deterministic Journal day buckets separately by recorded monetary unit. Filters select ENTRY dates (max 366 days, 500 pre-tag candidates); buckets use exit date when recorded, else entry date and may fall outside entry window. Open trades count but contribute no closed PnL. Missing closed PnL or unknown units yield null money, not zero. No model, FX, Portfolio totals or writes. Requires journal:read."""
+        return await review_journal("journal_calendar", "calendar", filters)
+
+    @mcp.tool(annotations=journal_read_only)
+    async def journal_pnl_curve(filters: ReviewFilters) -> CurveResult:
+        """Read cumulative stored CLOSED Journal PnL from zero for selected ENTRY dates, separately by recorded unit. Not Portfolio equity/returns or lifetime performance. Max 366 entry days and 500 pre-tag candidates; points can close outside entry window. Unknown-unit or incomplete closed outcomes have NO curve; inspect coverage. Points retain resource IDs/revisions; no FX, provider, synthesis or writes. Requires journal:read."""
+        return await review_journal("journal_pnl_curve", "curve", filters)
+
+    @mcp.tool(annotations=journal_read_only)
+    async def journal_gaps(filters: ReviewFilters, stale_after_days: StaleDays = 30, limit: ReviewLimit = 20, before_id: EntryID | None = None) -> GapsResult:
+        """Inspect missing Journal rationale/outcome/emotion/setup/unit and stale open-record updates, without interpreting a thesis or generating advice. Inclusive ENTRY window max 366 days, 500 pre-tag candidates; notes inspected with a bound but never returned. Age assumes UTC for unverified legacy wall times. Live keyset pages: reuse identical filters/stale_after_days; before_id is prior next_before_id. No model, provider, reindex or writes. Requires journal:read."""
+        return await review_journal("journal_gaps", "gaps", filters, stale_after_days=stale_after_days, limit=limit, before_id=before_id)
 
     note_write_annotations = ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True, open_world_hint=True)
 

@@ -181,7 +181,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     journal_write = "journal:write" in permissions
     journal_delete = "journal:delete" in permissions
     write_access = "notes:write" in permissions
-    if (write_access or journal_write or journal_delete) and data.engine.dialect.name == "sqlite":
+    if (write_access or journal_access) and data.engine.dialect.name == "sqlite":
         from backend.models import NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry
         from backend.shared.db import Base
         Base.metadata.create_all(data.engine, tables=[m.__table__ for m in (NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry)])
@@ -199,6 +199,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     from backend.agent_tools.market import MarketResearch, ResolutionResult, QuoteResult, HistoryResult, TechnicalResult
     from backend.services.brain.note_search import NoteSearch, NoteSearchResult
     from backend.agent_tools.journal import JournalReads, JournalListResult, JournalGetResult
+    from backend.agent_tools.journal_review import JournalReview, StatsResult
     calls, started, release = [], asyncio.Event(), asyncio.Event()
     async def resolve(self, query, market="", limit=10):
         calls.append(query)
@@ -251,6 +252,14 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     monkeypatch.setattr(NoteSearch, "search", note_search)
     monkeypatch.setattr(JournalReads, "list", journal_list)
     monkeypatch.setattr(JournalReads, "get", journal_get)
+    original_review = JournalReview.review
+    async def review(self, kind, owner, filters, **controls):
+        assert owner == data.owner
+        if filters.symbol == "IN-FLIGHT":
+            started.set(); await release.wait()
+            return StatsResult(status="empty", filters=filters, issues=["synthetic-fixture-result"])
+        return await original_review(self, kind, owner, filters, **controls)
+    monkeypatch.setattr(JournalReview, "review", review)
     requested_scope = " ".join(["connection:read", *permissions])
     if permissions:
         # Host eligibility alone must not expand the owner's selected grant.
@@ -297,7 +306,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                 async with Client(streamable_http_client(settings.resource, http_client=http), cache=None, read_timeout_seconds=10) as client:
                     names = [t.name for t in (await client.list_tools()).tools]
                     expected = ["connection_status", "instrument_resolve", "instrument_quote"] if market_access else ["connection_status"]
-                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else []) + (["journal_list", "journal_get"] if journal_access else []) + (["notes_external_status", "notes_upsert_external", "notes_operation_get"] if write_access else []) + (["journal_create", "journal_update", "journal_close", "journal_reopen"] if journal_write else []) + (["journal_delete"] if journal_delete else []) + (["journal_operation_get"] if journal_write or journal_delete else [])
+                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else []) + (["journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps"] if journal_access else []) + (["notes_external_status", "notes_upsert_external", "notes_operation_get"] if write_access else []) + (["journal_create", "journal_update", "journal_close", "journal_reopen"] if journal_write else []) + (["journal_delete"] if journal_delete else []) + (["journal_operation_get"] if journal_write or journal_delete else [])
                     identity = {"source": "youtube", "external_id": "synthetic-sdk-item"}
                     state = await client.call_tool("notes_external_status", {"identity": identity})
                     if write_access:
@@ -370,6 +379,34 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         assert invalid_journal.is_error and spoofed_owner.is_error and len(calls) == before_journal + 2
                     else:
                         assert journal_page.is_error and journal_entry.is_error and len(calls) == before_journal
+                    review_filters = {"start_date":"2025-01-01", "end_date":"2025-01-31"}
+                    if journal_access:
+                        from backend.models.journal import JournalEntry
+                        with data.sessions.begin() as db:
+                            for unit,pnl in [("USD",2),("EUR",3),(None,99)]:
+                                db.add(JournalEntry(user_id=data.owner,symbol="SYNTH",direction="LONG",
+                                    entry_date=datetime(2025,1,1),entry_price=100,quantity=.125,fees=.01,
+                                    exit_date=datetime(2025,1,2),exit_price=110,pnl=pnl,pnl_pct=None,
+                                    monetary_currency=unit,notes="Synthetic SDK review",tags=[]))
+                    for tool in ["journal_stats","journal_calendar","journal_pnl_curve","journal_gaps"]:
+                        reviewed = await client.call_tool(tool,{"filters":review_filters})
+                        if journal_access:
+                            assert not reviewed.is_error, reviewed
+                            result = reviewed.structured_content
+                            assert result["status"] == "partial" and result["matched_entries"] == 3
+                            assert result["generated_answer"] is False
+                            if tool == "journal_stats":
+                                assert {u["monetary_currency"]:u["total_pnl"] for u in result["units"]} == {"EUR":3,"USD":2,None:None}
+                            if tool == "journal_pnl_curve":
+                                assert next(u for u in result["units"] if u["monetary_currency"] is None)["points"] == []
+                            if tool == "journal_gaps":
+                                assert result["entries_needing_review"] == 3
+                        else:
+                            assert reviewed.is_error
+                    if journal_access:
+                        assert (await client.call_tool("journal_stats",{"filters":{**review_filters,"owner_id":data.other}})).is_error
+                        assert (await client.call_tool("journal_stats",{"filters":{**review_filters,"end_date":"2027-01-01"}})).is_error
+                        assert (await client.call_tool("journal_gaps",{"filters":review_filters,"stale_after_days":True})).is_error
                     before_notes = len(calls)
                     notes_result = await client.call_tool("research_search", {"query": "synthetic question", "limit": 4})
                     if note_access:
@@ -428,7 +465,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                     assert result.structured_content["capabilities"] == names
                     if market_access or technical_access or note_access or journal_access:
                         if journal_access:
-                            pending_call = client.call_tool("journal_list", {"before_id": 2147483647})
+                            pending_call = client.call_tool("journal_stats", {"filters":{"start_date":"2025-01-01","end_date":"2025-01-31","symbol":"IN-FLIGHT"}})
                         elif note_access:
                             pending_call = client.call_tool("research_search", {"query": "in-flight"})
                         elif technical_access:
@@ -448,7 +485,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                 assert response.status_code == 204
                 assert app.state.oauth_runtime.store.verify_access(storage.tokens.access_token, resource=settings.resource) is None
     finally:
-        if journal_write or journal_delete:
+        if journal_access:
             from backend.models.journal import JournalEntry
             with data.sessions.begin() as db:
                 db.query(JournalEntry).filter(JournalEntry.user_id == data.owner).delete(synchronize_session=False)

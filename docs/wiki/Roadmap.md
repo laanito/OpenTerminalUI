@@ -191,10 +191,12 @@ after #379 for owner-scoped list/detail/paging with independent journal:read con
 The [mutation receipt foundation](../design/v4/MUTATION_RECEIPTS.md) is merged as
 #380. Installed [Notes ingestion](../design/v4/NOTE_INGESTION.md) create/index/replay/
 lookup is accepted after #381. The [Journal domain slice](../design/v4/JOURNAL_DOMAIN.md)
-is merged as #382. The next [Journal lifecycle](../design/v4/JOURNAL_LIFECYCLE.md)
-adds typed CRUD/close/reopen, original receipt recovery, separate edit/delete
-authority and index invalidation without implicit embeddings. Installed acceptance,
-import, analytical/review contracts and full Portfolio management remain v4 work.
+is merged as #382. The [Journal lifecycle](../design/v4/JOURNAL_LIFECYCLE.md) is merged
+as #383 with installed Hermes synthetic lifecycle/replay/conflict/recovery acceptance.
+The next [Journal review tools](../design/v4/JOURNAL_REVIEW.md) add bounded statistics,
+calendar, recorded P&L curves and deterministic gap checks under Journal reading,
+with unit/outcome coverage and no synthesis. Review installed acceptance, bounded
+import and full Portfolio management remain v4 work.
 Broader source/domain research and explicit
 Brain synthesis remain work;
 no private access or financial mutations follow from public-market permissions.

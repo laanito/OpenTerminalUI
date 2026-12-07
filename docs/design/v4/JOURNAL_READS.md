@@ -1,5 +1,10 @@
 # Owner-scoped Journal inspection through MCP
 
+After #383's accepted lifecycle, [Journal review](JOURNAL_REVIEW.md) adds statistics,
+calendar, recorded closed-P&L curves and deterministic gap checks under the same
+Journal read permission. It requires explicit bounded entry-date filters and
+preserves per-unit/outcome coverage. Existing list/detail contracts below remain.
+
 After merged #378, the maintainer's Hermes report accepts the tested private Note
 retrieval cases: the covered query returns citations and the unrelated query
 abstains at the default cutoff. This validates those cases, not general semantic
@@ -152,9 +157,10 @@ PR; no production records, provider or deployment are involved.
 
 Installed Hermes list/detail/paging acceptance is recorded after merged #379.
 The [shared Journal domain](JOURNAL_DOMAIN.md) now implements reusable REST/CSV
-lifecycle validation, revision/identity guards and recorded units. The next
-[lifecycle tool slice](JOURNAL_LIFECYCLE.md) adds explicit edit/delete consent,
-named receipts, bounded typed CRUD and truthful indexing observations. Installed
-acceptance, import and unit-aware analytical/review workflows remain due. Full Portfolio
+lifecycle validation, revision/identity guards and recorded units. The
+[lifecycle tool slice](JOURNAL_LIFECYCLE.md) merged as #383 with installed Hermes
+synthetic lifecycle/replay/conflict/recovery acceptance. The
+[unit-aware review tools](JOURNAL_REVIEW.md) are implemented pending installed
+acceptance; bounded import remains due. Full Portfolio
 management, broader protected retrieval and explicit Brain synthesis remain v4
 work. These read tools do not complete the release.
