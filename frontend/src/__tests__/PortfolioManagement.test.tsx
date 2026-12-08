@@ -57,3 +57,29 @@ it("shows a persisted custom benchmark without replacing it with the first sugge
   render(<PortfolioSettingsDialog portfolio={{ id: "p1", name: "Core", currency: "USD", benchmark_symbol: "SPY" }} onClose={vi.fn()} onChanged={vi.fn()} onDeleted={vi.fn()} />);
   expect(screen.getByLabelText("Benchmark")).toHaveValue("SPY");
 });
+
+it("keeps the opened settings revision and draft after a conflicting save despite a background refresh", async () => {
+  api.update.mockRejectedValue({ response: { status: 409 } });
+  const changed = vi.fn(), close = vi.fn(), deleted = vi.fn();
+  const account = { id: "p1", name: "Core", currency: "USD", benchmark_symbol: "SPY", revision: 3 };
+  const view = render(<PortfolioSettingsDialog portfolio={account} onClose={close} onChanged={changed} onDeleted={deleted} />);
+  fireEvent.change(screen.getByLabelText("Portfolio thesis"), { target: { value: "My draft" } });
+  view.rerender(<PortfolioSettingsDialog portfolio={{ ...account, revision: 4, description: "Another writer" }} onClose={close} onChanged={changed} onDeleted={deleted} />);
+  fireEvent.submit(screen.getByRole("button", { name: "Save portfolio settings" }).closest("form")!);
+  await expect(screen.findByRole("alert")).resolves.toHaveTextContent("Portfolio settings changed");
+  expect(api.update).toHaveBeenCalledWith("p1", expect.objectContaining({ expected_revision: 3, description: "My draft" }));
+  expect(screen.getByLabelText("Portfolio thesis")).toHaveValue("My draft");
+  expect(changed).not.toHaveBeenCalled(); expect(close).not.toHaveBeenCalled();
+});
+
+it("uses the captured account-settings revision for deletion and keeps a failed deletion open", async () => {
+  api.remove.mockRejectedValue({ response: { status: 409 } });
+  const close = vi.fn(), deleted = vi.fn();
+  render(<PortfolioSettingsDialog portfolio={{ id: "p1", name: "Core", revision: 3 }} onClose={close} onChanged={vi.fn()} onDeleted={deleted} />);
+  fireEvent.click(screen.getByText("Delete portfolio", { selector: "summary" }));
+  fireEvent.click(screen.getByLabelText("Confirm deletion of Core"));
+  fireEvent.click(screen.getByRole("button", { name: "Delete Core", exact: true }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Refresh the list");
+  expect(api.remove).toHaveBeenCalledWith("p1", 3);
+  expect(deleted).not.toHaveBeenCalled(); expect(close).not.toHaveBeenCalled();
+});

@@ -195,10 +195,14 @@ is merged as #382. The [Journal lifecycle](../design/v4/JOURNAL_LIFECYCLE.md) is
 as #383 with installed Hermes synthetic lifecycle/replay/conflict/recovery acceptance.
 The [Journal review tools](../design/v4/JOURNAL_REVIEW.md) merged as #384 with
 installed acceptance for tested unknown-unit coverage, paging and window rejection.
-The next [Journal import](../design/v4/JOURNAL_IMPORT.md) adds bounded atomic CSV
-preview/submit/recovery under existing Journal writing, with original batch/row
-outcomes and no implicit indexing. Import installed acceptance and full Portfolio
-management remain v4 work.
+[Journal import](../design/v4/JOURNAL_IMPORT.md) merged as #385 with bounded atomic
+CSV preview/submit/recovery under existing Journal writing, original batch/row
+outcomes and no implicit indexing. The maintainer defers installed CSV acceptance
+(2026-12-08); it is not passed. The
+[shared account prerequisite](../design/v4/PORTFOLIO_ACCOUNTS.md) extracts owned
+Portfolio settings services, revisions and derived-research cleanup for REST reuse.
+It enables no Portfolio MCP authority. Receipt/recovery, opening-cash denomination
+guards, content-aware deletion and full Portfolio management remain v4 work.
 Broader source/domain research and explicit
 Brain synthesis remain work;
 no private access or financial mutations follow from public-market permissions.
@@ -218,6 +222,12 @@ paper-trading boundary need discovery before implementation. No MCP implementati
 or expansion of endpoint permissions is part of v3.
 
 ### v5 direction: make the retained application work
+
+The v4 account-prerequisite validation also confirmed a retained scripting runtime
+gap: Python execution reports timeout while its daemon worker continues running.
+Repair termination/resource isolation and verify worker cleanup in v5. Until then,
+run the infinite-loop timeout test in its own process so it cannot consume CPU
+through the rest of the coverage suite. This does not add scripting MCP authority.
 
 Maintainer feedback after merged #341 makes the
 [US/EU PCR provider rebuild](../design/v5/PCR_US_EU_REBUILD.md) an explicit v5

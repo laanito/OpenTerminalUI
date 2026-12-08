@@ -18,6 +18,7 @@ from fastapi import HTTPException
 
 from backend.models import PortfolioHoldingORM, PortfolioORM
 from sqlalchemy.orm import Session
+from backend.services.portfolio_accounts import primary_account, create_account, PortfolioCreateRequest
 
 
 @dataclass
@@ -40,23 +41,10 @@ def primary_portfolio(db: Session, user_id: str, *, create: bool = True) -> Port
     """A user's primary portfolio: their earliest-created one (stable id
     tiebreaker so it never flips). Optionally materialises a default when the
     user has none — used by read paths that want a guaranteed portfolio."""
-    row = (
-        db.query(PortfolioORM)
-        .filter(PortfolioORM.user_id == user_id)
-        .order_by(PortfolioORM.created_at.asc(), PortfolioORM.id.asc())
-        .first()
-    )
+    row = primary_account(db, user_id)
     if row is not None or not create:
         return row
-    row = PortfolioORM(
-        user_id=user_id,
-        name="My Portfolio",
-        description="",
-        benchmark_symbol=None,
-        currency="USD",
-        starting_cash=0.0,
-    )
-    db.add(row)
+    row = create_account(db, user_id, PortfolioCreateRequest(name="My Portfolio"))
     db.commit()
     db.refresh(row)
     return row

@@ -100,8 +100,9 @@ technical evidence are not enabled by the quote fix.
 These are provider-reported ticker prices, not contract notionals or verified
 expiry/roll/multiplier specifications. No contract sizing or position P&L is derived.
 Existing `market:read` approval suffices; no new scope, reauthentication, environment
-variable or migration is needed. Installed Hermes futures quote acceptance remains
-pending; regression coverage uses synthetic data rather than reported book values.
+variable or migration is needed. After #386 the maintainer reports installed Hermes
+acceptance for CL=F, GC=F, SI=F and a SPY regression control. No private book values
+are copied into repository evidence; regression coverage uses synthetic data.
 
 ## Interpretation and failure semantics
 
@@ -158,7 +159,11 @@ reauthentication; refresh MCP discovery for the additive result schema. There is
 new scope, environment variable, dependency, provider or migration. The two APIs
 make separate retrievals, so this is semantic parity, not a simultaneous-price
 snapshot guarantee. Synthetic provider/adapter/fetcher/REST/MCP and SDK tests pass;
-installed provider/CI acceptance remains due.
+installed crypto provider acceptance remains unresolved after merged #387. Hermes
+reported a source-enum rejection for `coingecko`; the merged schema and a fresh SDK
+discovery accept it, while the old cached schema reproduces that rejection. Refresh
+the affected client's discovery/worker connection and check the deployed schema;
+this requires no new OAuth consent. No successful installed retest is reported yet.
 
 Responses are current observations, not durable research captures, advice or
 repeatable historical evidence. No private source is indexed or changed by them.

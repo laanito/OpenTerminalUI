@@ -22,6 +22,8 @@ def test_postgres_lane_uses_migrated_disposable_database() -> None:
     assert engine.url.username and engine.url.username.endswith(("_ci", "_test"))
 
     inspector = inspect(engine)
+    account_revision = next(c for c in inspector.get_columns("portfolios") if c["name"] == "revision")
+    assert not account_revision["nullable"] and "BIGINT" in str(account_revision["type"])
     for table in (
         "users",
         "journal_entries",

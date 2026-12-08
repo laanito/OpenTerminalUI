@@ -9,6 +9,7 @@ import { CSV_SYMBOL_COLUMNS, CSV_SHARES_COLUMNS, CSV_COST_COLUMNS, CSV_DATE_COLU
 
 export function PortfolioSettingsDialog({ portfolio, onClose, onChanged, onDeleted }: { portfolio: MultiPortfolio; onClose: () => void; onChanged: () => void; onDeleted: () => void }) {
   const [name, setName] = useState(portfolio.name);
+  const [expectedRevision] = useState(portfolio.revision);
   const [description, setDescription] = useState(portfolio.description || "");
   const benchmarks = Array.from(new Set([...(portfolio.benchmark_symbol ? [portfolio.benchmark_symbol] : []), ...PORTFOLIO_BENCHMARKS]));
   const [benchmark, setBenchmark] = useState(portfolio.benchmark_symbol || PORTFOLIO_BENCHMARKS[0]);
@@ -59,8 +60,8 @@ export function PortfolioSettingsDialog({ portfolio, onClose, onChanged, onDelet
         event.preventDefault(); if (saving.current) return;
         if (!name.trim()) { setError("Enter a portfolio name."); return; }
         saving.current = true; setBusy(true); setError("");
-        try { await updatePortfolioById(portfolio.id, { name: name.trim(), description: description.trim(), benchmark_symbol: benchmark, currency }); onChanged(); onClose(); }
-        catch { setError("Could not confirm portfolio settings. Your fields are kept."); }
+        try { await updatePortfolioById(portfolio.id, { name: name.trim(), description: description.trim(), benchmark_symbol: benchmark, currency, ...(expectedRevision == null ? {} : { expected_revision: expectedRevision }) }); onChanged(); onClose(); }
+        catch (error) { setError((error as { response?: { status?: number } })?.response?.status === 409 ? "Portfolio settings changed. Close this dialog, refresh and review before retrying. Your draft is still here." : "Could not confirm portfolio settings. Your fields are kept."); }
         finally { saving.current = false; setBusy(false); }
       }}>
         <label className="block text-xs text-terminal-muted">Portfolio name<TerminalInput required value={name} onChange={e => setName(e.target.value)} disabled={busy} /></label>
@@ -78,7 +79,7 @@ export function PortfolioSettingsDialog({ portfolio, onClose, onChanged, onDelet
       </section>
       <details className="border-t border-terminal-border pt-3 text-xs text-terminal-muted"><summary className="cursor-pointer">Delete portfolio</summary><p className="mt-2">Permanently removes {portfolio.name} and its recorded portfolio data.</p><label className="my-2 flex items-center gap-2"><input type="checkbox" checked={deleteConfirmed} disabled={busy} onChange={e => setDeleteConfirmed(e.target.checked)} />Confirm deletion of {portfolio.name}</label><TerminalButton variant="danger" disabled={!deleteConfirmed || busy} onClick={async () => {
         if (saving.current) return; saving.current = true; setBusy(true); setError("");
-        try { await deletePortfolioById(portfolio.id); onDeleted(); onClose(); }
+        try { await deletePortfolioById(portfolio.id, expectedRevision); onDeleted(); onClose(); }
         catch { setError("Portfolio deletion was not confirmed. Refresh the list before retrying."); }
         finally { saving.current = false; setBusy(false); }
       }}>Delete {portfolio.name}</TerminalButton></details>
