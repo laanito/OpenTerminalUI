@@ -1,5 +1,28 @@
 # Current project state and backlog
 
+CI follow-up (2026-12-08, #386): fixed real Journal chart-tooltip overflow on mobile
+by bounding/wrapping tooltip content; deterministic hover regression retained main
+bounds checks. Fixed native-zoom test attempting to dismiss PWA banner behind modal:
+force banner presence, close modal/check focus, then dismiss. Five focused Chrome
+checks incl native200% and Journal unit checks pass; CI remains pending. Earlier
+futures quote and Journal import installed-acceptance gates remain unchanged.
+
+Current fix (2026-12-08): #385 merged; Journal import installed acceptance remains
+pending. MCP native futures quote compatibility is fixed separately from roadmap
+work. Quote type gate now permits mapped =F futures; exact Yahoo quote/chart route
+skips equity classification/FMP profiles and Indian providers, retaining Yahoo quote
+then FMP quote then chart metadata priority. Initial #386 FMP quote bypass caused
+a CI failure; restored and covered through all three feeds per symbol.
+History/technicals and contract specifications
+are not broadened. No new scopes/env/migration/reauth. MARKET_TOOLS.md records scope.
+
+- [ ] **Installed futures quote acceptance/CI.** Resolve CL=F, GC=F, SI=F and quote
+      only returned canonical IDs. Report source, price unit, provider market time
+      and issues honestly; no Portfolio or paper-book writes. No source prices or
+      private book details in public docs. Journal import acceptance also remains due.
+
+Earlier implementation snapshots and their checkboxes below are historical.
+
 Current v4 slice (2026-12-07): #384 merged; installed Hermes accepts tested Journal
 unknown-unit review, paging and over-window rejection. Next PR adds bounded atomic
 MCP CSV import, not a browser UI or legacy HTTP retry retrofit. See JOURNAL_IMPORT.md.

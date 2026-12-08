@@ -27,6 +27,7 @@ CatalogueID = Annotated[str, Field(min_length=1, max_length=192)]
 MarketContext = Literal["", "NASDAQ", "NYSE", "EU", "CRYPTO", "NSE", "BSE"]
 PROVIDER_TIMEOUT_SECONDS = 15
 _SYMBOL = re.compile(r"[A-Z0-9^][A-Z0-9.^=_-]{0,63}\Z")
+_FUTURES_SYMBOL = re.compile(r"[A-Z0-9][A-Z0-9._-]*=F\Z")
 logger = logging.getLogger(__name__)
 
 
@@ -101,6 +102,14 @@ def supported_listing(item):
     return item.asset_type.lower() in {"equity", "etf", "crypto"} and item.exchange.upper() not in {"NSE", "BSE"}
 
 
+def supported_quote_listing(item):
+    # Quote routing already handles Yahoo-native futures. History/technicals use
+    # a separate evidence contract and must not gain coverage from this fix.
+    return supported_listing(item) or (
+        item.asset_type.lower() == "futures" and item.exchange.upper() not in {"NSE", "BSE"}
+    )
+
+
 def reference(row, vendor_mappings) -> InstrumentReference:
     mappings = vendor_mappings if isinstance(vendor_mappings, dict) else {}
     symbol = mappings.get("yahoo")
@@ -173,10 +182,12 @@ class MarketResearch:
         item = result.instrument
         if item is None:
             return result.model_copy(update={"status": "not_found", "issues": ["resolve_instrument_first"]})
-        if not supported_listing(item):
+        if not supported_quote_listing(item):
             return result.model_copy(update={"status": "unsupported", "issues": ["instrument_type_or_venue_not_supported"]})
         if item.provider_symbol is None:
             return result.model_copy(update={"issues": ["provider_identity_unavailable"]})
+        if item.asset_type.lower() == "futures" and not _FUTURES_SYMBOL.fullmatch(item.provider_symbol):
+            return result.model_copy(update={"status": "unsupported", "issues": ["futures_provider_symbol_not_supported"]})
         try:
             async with asyncio.timeout(PROVIDER_TIMEOUT_SECONDS):
                 if self.fetcher_factory is None:

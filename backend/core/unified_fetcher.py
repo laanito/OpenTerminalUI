@@ -371,7 +371,8 @@ class UnifiedFetcher:
 
     async def fetch_quote(self, ticker: str) -> Dict[str, Any]:
         symbol = ticker.strip().upper()
-        exchange, adapter_symbol = await _adapter_exchange_and_symbol(symbol)
+        native_future = symbol.endswith("=F")
+        exchange, adapter_symbol = ("", symbol) if native_future else await _adapter_exchange_and_symbol(symbol)
 
         if exchange:
             try:
@@ -381,10 +382,12 @@ class UnifiedFetcher:
             except Exception as e:
                 logger.debug("Adapter quote failed for %s via %s: %s", symbol, exchange, e)
 
-        cls = await market_classifier.classify(symbol)
-        kite_token = self.kite.resolve_access_token()
+        # Yahoo-native futures are already provider identities, not equities to
+        # classify through FMP/NSE. Keep their quote/chart path exact and bounded.
+        cls = None if native_future else await market_classifier.classify(symbol)
+        kite_token = None if native_future else self.kite.resolve_access_token()
 
-        if cls.country_code == "IN" and self.kite.api_key and kite_token:
+        if cls is not None and cls.country_code == "IN" and self.kite.api_key and kite_token:
             try:
                 instrument = f"NSE:{symbol}"
                 data = await self.kite.get_quote(kite_token, [instrument])
@@ -395,7 +398,7 @@ class UnifiedFetcher:
                 logger.debug(f"Kite quote failed for {symbol}: {e}")
 
         # 2. NSE
-        if cls.country_code == "IN" and nse_public_enabled():
+        if cls is not None and cls.country_code == "IN" and nse_public_enabled():
             try:
                 data = await self.nse.get_quote_equity(symbol)
                 if data and "priceInfo" in data:
@@ -416,7 +419,7 @@ class UnifiedFetcher:
             if data and _extract_quote_price(data)[0] is not None:
                 return data
         except Exception as e:
-             logger.debug(f"FMP quote failed for {symbol}: {e}")
+            logger.debug(f"FMP quote failed for {symbol}: {e}")
 
         # Native futures/FX/index symbols bypass equity adapters, and Yahoo's
         # quote endpoint can fail while its chart endpoint remains available.

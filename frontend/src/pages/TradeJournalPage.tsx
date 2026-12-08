@@ -498,7 +498,9 @@ export function TradeJournalPage() {
                       <XAxis dataKey="date" stroke="#7f8ea3" tick={{ fontSize: 12 }} />
                       <YAxis stroke="#7f8ea3" tick={{ fontSize: 12 }} />
                       <Tooltip
-                        contentStyle={{ background: "#0b1220", border: "1px solid rgba(148,163,184,0.2)" }}
+                        wrapperStyle={{ maxWidth: "100%" }}
+                        contentStyle={{ background: "#0b1220", border: "1px solid rgba(148,163,184,0.2)", whiteSpace: "normal", overflowWrap: "anywhere" }}
+                        itemStyle={{ whiteSpace: "normal" }}
                         formatter={(value: number | string | undefined) => [formatAggregateMoney(value == null ? null : Number(value)), "Cumulative PnL"]}
                       />
                       <Line isAnimationActive={false} type="monotone" dataKey="cumulative_pnl" stroke={(stats?.total_pnl ?? 0) >= 0 ? "#22c55e" : "#ef4444"} strokeWidth={2.5} dot={false} />
@@ -543,7 +545,7 @@ export function TradeJournalPage() {
                     <CartesianGrid stroke="rgba(148,163,184,0.15)" vertical={false} />
                     <XAxis dataKey="day" stroke="#7f8ea3" tick={{ fontSize: 12 }} />
                     <YAxis stroke="#7f8ea3" tick={{ fontSize: 12 }} />
-                    <Tooltip contentStyle={{ background: "#0b1220", border: "1px solid rgba(148,163,184,0.2)" }} />
+                    <Tooltip wrapperStyle={{ maxWidth: "100%" }} itemStyle={{ whiteSpace: "normal" }} contentStyle={{ background: "#0b1220", border: "1px solid rgba(148,163,184,0.2)", whiteSpace: "normal", overflowWrap: "anywhere" }} />
                     <Bar isAnimationActive={false} dataKey="avg_pnl" fill="#38bdf8" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>}
