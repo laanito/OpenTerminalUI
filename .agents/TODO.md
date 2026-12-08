@@ -1,5 +1,52 @@
 # Current project state and backlog
 
+Current slice (2026-12-08): #387 merged. Portfolio account-domain prerequisite
+implemented; no Portfolio MCP authority enabled. See
+`docs/design/v4/PORTFOLIO_ACCOUNTS.md` for precise contracts and remaining gates.
+
+- [x] **Shared owned account prerequisite.** Flush-only account lifecycle/pure
+      primary lookup; settings-only revision0033, REST/browser optional captured
+      guard and stale409/draft retention; atomic owned derived-research cleanup.
+      Migration metadata only; synthetic SQLite/HTTP/migration/browser and separate
+      actual disposable PostgreSQL16 preservation/concurrency/rollback/cascade checks.
+- [x] **Local validation.** Offline coverage2423 pass/7 PG skips; coverage80.35%.
+      All16 excluded cases pass separately:15 loopback SDK and1 isolated legacy
+      timeout. Frontend1362/build, focused Chrome flow, API/surface/mock guards and
+      disposable PostgreSQL preservation/concurrency probes pass. Single-process
+      make gate was stopped at legacy daemon/reporting interference; no full
+      one-command gate pass claimed. Test/runtime follow-ups below.
+- [ ] **Current PR CI/review.** No installed Portfolio MCP claim. No new scopes/
+      environment/client reauth for this slice.
+- [ ] **Portfolio account remote contracts.** Bounded reads, receipt/replay/recovery,
+      current explicit account authority, opening-cash denomination guard for base
+      currency edits, destructive consent plus child-content review/concurrency guard.
+      Settings revision is not a ledger/holdings version. Full operation/correction/
+      research/evidence/import/export and separate fund management remain v4 work.
+- [ ] **Installed Journal CSV acceptance — explicitly deferred by maintainer.**
+      Not passed; later synthetic prompt retained in JOURNAL_IMPORT.md. Continue
+      Portfolio prerequisites without requiring this test now.
+- [x] **Installed futures quote tested-case acceptance after #386.** Maintainer
+      reports CL=F, GC=F, SI=F and SPY control; no book values copied to repo.
+- [ ] **Installed crypto metadata retest after #387.** coingecko is in current
+      source enum and fresh SDK accepts it; old cached schema reproduces rejection.
+      Refresh affected discovery/worker and check deployed schema, no OAuth reauth.
+      No successful installed retest reported. Missing actual time remains partial.
+- [ ] **Remaining v4 research/release gates.** Broader private/saved research,
+      explicit synthesis, operational capacity/lifecycle and remote acceptance.
+- [ ] **v5 scripting timeout runtime repair.** Existing `/scripting` execution
+      uses a daemon thread; returning timed_out does not stop its code. The
+      infinite-loop timeout test leaves a busy worker alive in the coverage
+      process. Isolate that test for validation now; later implement termination/
+      resource isolation and prove no worker survives timeout. Not an MCP surface
+      or a Portfolio change in this PR.
+- [ ] **Test-harness isolation follow-up.** Some inherited route tests still call
+      configured quote/LLM providers; network-enabled broad runs can wait on them.
+      Stub those dependencies deliberately. For this slice use offline coverage,
+      separate loopback SDK tests and a separate timeout-test process; do not
+      infer real-provider acceptance from these runs.
+
+Earlier implementation snapshots and their checkboxes below are historical.
+
 Current fix (2026-12-08): #386 merged. BTC quote provenance follow-up preserves
 actual CoinGecko update time/Yahoo market time through adapter -> shared fetcher ->
 REST/MCP. Existing REST timestamp/source are response/application metadata; newly

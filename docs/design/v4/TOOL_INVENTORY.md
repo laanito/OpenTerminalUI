@@ -30,10 +30,14 @@ The [Journal domain slice](JOURNAL_DOMAIN.md) merged as #382. The
 [Journal lifecycle](JOURNAL_LIFECYCLE.md) merged as #383, with maintainer/Hermes
 synthetic lifecycle/replay/conflict/recovery acceptance. The
 [Journal review tools](JOURNAL_REVIEW.md) merged as #384 with installed acceptance
-for the tested unknown-unit review, paging and window rejection. The next
-[Journal import](JOURNAL_IMPORT.md) adds bounded atomic CSV preview/submit/recovery,
-stable batch/row outcomes and no implicit indexing. Import installed acceptance and
-CI remain due; full Portfolio management remains work.
+for the tested unknown-unit review, paging and window rejection.
+[Journal import](JOURNAL_IMPORT.md) merged as #385 with bounded atomic CSV
+preview/submit/recovery, stable batch/row outcomes and no implicit indexing.
+The maintainer defers its installed acceptance (2026-12-08); it is not passed.
+The [shared Portfolio account layer](PORTFOLIO_ACCOUNTS.md) adds owned domain
+operations, settings revisions and atomic derived-research cleanup, reused by REST.
+It publishes no Portfolio MCP tools. Funded currency-edit and content-aware deletion
+contracts, receipts and the rest of full Portfolio management remain work.
 OHLCV/intraday, expanded analysis, broader private-source reads and explicit Brain
 synthesis below remain work.
 
@@ -53,8 +57,8 @@ mean a generic `action + arbitrary JSON` tool or HTTP endpoint passthrough.
 | `journal_create`, `journal_update`, `journal_close`, `journal_reopen`, `journal_delete`, `journal_operation_get` | `backend/agent_tools/journal_mutations.py`, shared domain and fixed receipt policies | Lifecycle accepted after #383 under separate routine/delete consent. Original outcomes survive deletion; resource UUID prevents integer-alias replacement. No embeddings/Portfolio effects; see JOURNAL_LIFECYCLE.md. |
 | `journal_import_preview`, `journal_import`, `journal_import_get` | `backend/agent_tools/journal_import.py`, shared CSV/domain mapping, additive manifest tables | Implemented pending installed acceptance. At most 20 rows/12,000 bytes, full validation before writes, atomic commit/receipt, stable original batch/row outcomes and replay/recovery after source deletion. No implicit embeddings/Portfolio effects. See JOURNAL_IMPORT.md; legacy HTTP import does not gain these receipt guarantees. |
 | `journal_stats`, `journal_calendar`, `journal_pnl_curve`, `journal_gaps` | `backend/agent_tools/journal_review.py`, shared streak/gap helpers | Bounded entry-date review under journal:read, separate recorded units and outcome coverage, no partial aggregates after scan exhaustion. Gap pages expose facts/IDs without narratives. Tested unknown-unit/paging/window behavior accepted after #384; see JOURNAL_REVIEW.md for the precise live versus automated coverage. Legacy REST stats retain their current response contract. |
-| `portfolio_list`, `portfolio_get`, `portfolio_create`, `portfolio_update`, `portfolio_delete` | `backend/api/routes/portfolios.py` | Shared owner-scoped services; receipts, revision checks and deletion policy. Existing description/mandate, benchmark and currency settings remain distinct from balances and historical FX. |
-| `portfolio_primary_get` | Same router and `backend/services/legacy_holdings.py` | Current primary is the earliest-created owned account with a stable ID tie-break, not a configurable designation. Read must not create an account. No existing primary-set operation should be invented by the adapter. |
+| `portfolio_list`, `portfolio_get`, `portfolio_create`, `portfolio_update`, `portfolio_delete` | REST router and shared `backend/services/portfolio_accounts.py` | Shared ownership/settings-revision/invalidation foundation implemented; MCP tools, bounded reads, receipts and deletion policy still required. Settings revision does not cover ledger/holdings changes. Guard opening-cash denomination before remote base-currency edits. See PORTFOLIO_ACCOUNTS.md. |
+| `portfolio_primary_get` | Shared `primary_account`; legacy REST wrapper in `backend/services/legacy_holdings.py` | Pure owned lookup implemented; MCP read remains work. Primary is earliest-created with stable UUID tie-break. Legacy wrapper can create by explicit compatibility policy; do not use that path for an MCP read or invent primary-set. |
 | `portfolio_report`, holdings/lot and transaction inspection | Portfolio router; reporting/accounting/history services | Explicit selected account(s), reporting currency and date/method limits. Return original IDs, native amounts and coverage; do not pool ledgers or invent consolidated analytics. |
 | `portfolio_operation_record`, `portfolio_operation_get` | Portfolio router; `PortfolioTransactionCreate`, operation helpers | Reuse stable operation IDs and current atomic operation rules for buys/sells, cash/dividends and non-cash openings. Reconciliation lookup follows an uncertain acknowledgement. Do not emulate this with legacy holding creation. |
 | Opening-evidence read/repair; holding/transaction currency repair | Portfolio router, corresponding evidence/currency routes | Preserve expected revision and repair identity; bind target ownership and economic meaning. General correction needs a separate coherent contract. |

@@ -31,43 +31,12 @@ from backend.services.portfolio_accounting import calculate_portfolio_accounting
 from backend.services.portfolio_analytics import portfolio_analytics_service
 from backend.services.portfolio_history import reconstruct_portfolio_history
 from backend.services.portfolio_reporting import consolidate_portfolios
+from backend.services.portfolio_accounts import (PortfolioCreateRequest, PortfolioUpdateRequest,
+    PortfolioAccountError, normalize_currency_code as _normalize_currency_code, owned_account,
+    create_account, update_account, delete_account)
 from backend.shared.market_classifier import is_crypto_symbol, market_classifier
 
 router = APIRouter()
-
-
-def _normalize_currency_code(value: str | None, *, default: str | None = None) -> str | None:
-    normalized = str(value or "").strip().upper()
-    if not normalized:
-        return default
-    if len(normalized) != 3 or not normalized.isascii() or not normalized.isalpha():
-        raise ValueError("currency must be a 3-letter ISO-style code")
-    return normalized
-
-
-class PortfolioCreateRequest(BaseModel):
-    name: str
-    description: str = ""
-    benchmark_symbol: str | None = None
-    currency: str = "USD"
-    starting_cash: float = Field(default=0.0, ge=0)
-
-    @field_validator("currency", mode="before")
-    @classmethod
-    def normalize_currency(cls, value: str | None) -> str:
-        return _normalize_currency_code(value, default="USD") or "USD"
-
-
-class PortfolioUpdateRequest(BaseModel):
-    name: str | None = None
-    description: str | None = None
-    benchmark_symbol: str | None = None
-    currency: str | None = None
-
-    @field_validator("currency", mode="before")
-    @classmethod
-    def normalize_currency(cls, value: str | None) -> str | None:
-        return _normalize_currency_code(value)
 
 
 class PortfolioHoldingCreateRequest(BaseModel):
@@ -466,6 +435,7 @@ class PortfolioReportResponse(BaseModel):
 
 class PortfolioListItemResponse(BaseModel):
     id: str
+    revision: int = Field(default=1, ge=1)
     name: str
     description: str
     benchmark_symbol: str | None
@@ -483,6 +453,7 @@ class PortfolioListResponse(BaseModel):
 
 class PortfolioDetailResponse(BaseModel):
     id: str
+    revision: int = Field(default=1, ge=1)
     name: str
     description: str
     benchmark_symbol: str | None
@@ -739,10 +710,10 @@ class PortfolioAttributionResponse(HistoricalAnalyticsMetadata):
 
 
 def _portfolio_for_user(db: Session, portfolio_id: str, user_id: str) -> PortfolioORM:
-    row = db.query(PortfolioORM).filter(PortfolioORM.id == portfolio_id, PortfolioORM.user_id == user_id).first()
-    if row is None:
-        raise HTTPException(status_code=404, detail="Portfolio not found")
-    return row
+    try:
+        return owned_account(db, portfolio_id, user_id)
+    except PortfolioAccountError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail) from None
 
 
 async def _quote_map(symbols: list[str]) -> dict[str, dict[str, Any]]:
@@ -886,18 +857,9 @@ def create_portfolio(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
-    row = PortfolioORM(
-        user_id=current_user.id,
-        name=payload.name.strip() or "Portfolio",
-        description=payload.description.strip(),
-        benchmark_symbol=(payload.benchmark_symbol or "").strip().upper() or None,
-        currency=(payload.currency or "USD").strip().upper(),
-        starting_cash=float(payload.starting_cash),
-    )
-    db.add(row)
+    row = create_account(db, current_user.id, payload)
     db.commit()
-    db.refresh(row)
-    return {"id": row.id, "name": row.name}
+    return {"id": row.id, "name": row.name, "revision": row.revision}
 
 
 @router.get("/portfolios", response_model=PortfolioListResponse)
@@ -922,6 +884,7 @@ async def list_portfolios(
         out.append(
             {
                 "id": row.id,
+                "revision": row.revision,
                 "name": row.name,
                 "description": row.description,
                 "benchmark_symbol": row.benchmark_symbol,
@@ -1018,6 +981,7 @@ async def get_portfolio(
     accounting = await _portfolio_accounting(row, holdings, transactions, quotes)
     return {
         "id": row.id,
+        "revision": row.revision,
         "name": row.name,
         "description": row.description,
         "benchmark_symbol": row.benchmark_symbol,
@@ -1036,29 +1000,27 @@ def update_portfolio(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
-    row = _lock_portfolio_writer(db, portfolio_id, current_user.id)
-    if payload.name is not None:
-        row.name = payload.name.strip() or row.name
-    if payload.description is not None:
-        row.description = payload.description
-    if payload.benchmark_symbol is not None:
-        row.benchmark_symbol = payload.benchmark_symbol.strip().upper() or None
-    if payload.currency is not None:
-        row.currency = payload.currency.strip().upper() or row.currency
-    db.commit()
-    return {"status": "updated", "id": row.id}
+    try:
+        row = update_account(db, current_user.id, portfolio_id, payload)
+        db.commit()
+        return {"status": "updated", "id": row.id, "revision": row.revision}
+    except PortfolioAccountError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail) from None
 
 
 @router.delete("/portfolios/{portfolio_id}")
 def delete_portfolio(
     portfolio_id: str,
+    expected_revision: int | None = Query(default=None, ge=1, le=9223372036854775807),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
-    row = _lock_portfolio_writer(db, portfolio_id, current_user.id)
-    db.delete(row)
-    db.commit()
-    return {"status": "deleted", "id": portfolio_id}
+    try:
+        delete_account(db, current_user.id, portfolio_id, expected_revision=expected_revision)
+        db.commit()
+        return {"status": "deleted", "id": portfolio_id}
+    except PortfolioAccountError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail) from None
 
 
 @router.post("/portfolios/{portfolio_id}/holdings")
@@ -1173,15 +1135,10 @@ def update_portfolio_holding_currency(
 
 
 def _lock_portfolio_writer(db: Session, portfolio_id: str, user_id: str) -> PortfolioORM:
-    # Short SQL-only section: reserve SQLite writer; serialize PostgreSQL on the
-    # owned portfolio row. Never hold this lock during a provider/model request.
-    connection = db.connection()
-    if connection.dialect.name == "sqlite" and not connection.connection.driver_connection.in_transaction:
-        connection.exec_driver_sql("BEGIN IMMEDIATE")
-    row = db.scalar(select(PortfolioORM).where(PortfolioORM.id == portfolio_id, PortfolioORM.user_id == user_id).with_for_update())
-    if row is None:
-        raise HTTPException(status_code=404, detail="Portfolio not found")
-    return row
+    try:
+        return owned_account(db, portfolio_id, user_id, lock=True)
+    except PortfolioAccountError as exc:
+        raise HTTPException(status_code=exc.status, detail=exc.detail) from None
 
 
 @router.get("/portfolios/{portfolio_id}/operations/{operation_id}")

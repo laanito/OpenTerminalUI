@@ -133,6 +133,10 @@ index failure because no indexing was requested.
 
 ## Installed Hermes acceptance
 
+The implementation merged as #385. The maintainer deferred this installed-client
+test on 2026-12-08; no passing acceptance is inferred. Keep this prompt for a later
+run while continuing Portfolio prerequisites.
+
 Use a unique short operation prefix once (ASCII, all complete IDs <=64 characters).
 Hermes's wrapper needs actual object arguments/calls arrays, not double-encoded JSON;
 see [Notes interoperability guidance](NOTE_INGESTION.md). CSV is one string argument.

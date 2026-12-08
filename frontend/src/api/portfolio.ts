@@ -40,12 +40,12 @@ export async function fetchPortfolioById(portfolioId: string): Promise<MultiPort
   return data;
 }
 
-export async function updatePortfolioById(portfolioId: string, payload: { name?: string; description?: string; benchmark_symbol?: string; currency?: string }): Promise<void> {
+export async function updatePortfolioById(portfolioId: string, payload: { name?: string; description?: string; benchmark_symbol?: string; currency?: string; expected_revision?: number }): Promise<void> {
   await api.patch(`/portfolios/${encodeURIComponent(portfolioId)}`, payload);
 }
 
-export async function deletePortfolioById(portfolioId: string): Promise<void> {
-  await api.delete(`/portfolios/${encodeURIComponent(portfolioId)}`);
+export async function deletePortfolioById(portfolioId: string, expectedRevision?: number): Promise<void> {
+  await api.delete(`/portfolios/${encodeURIComponent(portfolioId)}`, expectedRevision == null ? undefined : { params: { expected_revision: expectedRevision } });
 }
 
 export async function fetchPortfolioHoldings(portfolioId: string): Promise<MultiPortfolioHolding[]> {

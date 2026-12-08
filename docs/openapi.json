@@ -16760,6 +16760,12 @@
             ],
             "title": "Realized Pnl"
           },
+          "revision": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
           "starting_cash": {
             "title": "Starting Cash",
             "type": "number"
@@ -17451,6 +17457,12 @@
               }
             ],
             "title": "Net Liquidation Value"
+          },
+          "revision": {
+            "default": 1,
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
           },
           "total_value": {
             "anyOf": [
@@ -19102,6 +19114,7 @@
           "benchmark_symbol": {
             "anyOf": [
               {
+                "maxLength": 32,
                 "type": "string"
               },
               {
@@ -19124,6 +19137,7 @@
           "description": {
             "anyOf": [
               {
+                "maxLength": 20000,
                 "type": "string"
               },
               {
@@ -19132,9 +19146,23 @@
             ],
             "title": "Description"
           },
+          "expected_revision": {
+            "anyOf": [
+              {
+                "maximum": 9.223372036854776e+18,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Revision"
+          },
           "name": {
             "anyOf": [
               {
+                "maxLength": 128,
                 "type": "string"
               },
               {
@@ -24931,46 +24959,6 @@
         "title": "PortfolioCreateRequest",
         "type": "object"
       },
-      "backend__api__routes__portfolios__PortfolioCreateRequest": {
-        "properties": {
-          "benchmark_symbol": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Benchmark Symbol"
-          },
-          "currency": {
-            "default": "USD",
-            "title": "Currency",
-            "type": "string"
-          },
-          "description": {
-            "default": "",
-            "title": "Description",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "starting_cash": {
-            "default": 0.0,
-            "minimum": 0.0,
-            "title": "Starting Cash",
-            "type": "number"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "PortfolioCreateRequest",
-        "type": "object"
-      },
       "backend__api__routes__risk__StressTestRequest": {
         "properties": {
           "custom_params": {
@@ -25325,6 +25313,49 @@
           }
         },
         "title": "ScreenerRunRequest",
+        "type": "object"
+      },
+      "backend__services__portfolio_accounts__PortfolioCreateRequest": {
+        "properties": {
+          "benchmark_symbol": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Symbol"
+          },
+          "currency": {
+            "default": "USD",
+            "title": "Currency",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 128,
+            "title": "Name",
+            "type": "string"
+          },
+          "starting_cash": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Starting Cash",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "PortfolioCreateRequest",
         "type": "object"
       }
     },
@@ -43801,7 +43832,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/backend__api__routes__portfolios__PortfolioCreateRequest"
+                "$ref": "#/components/schemas/backend__services__portfolio_accounts__PortfolioCreateRequest"
               }
             }
           },
@@ -43974,6 +44005,24 @@
             "schema": {
               "title": "Portfolio Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_revision",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9223372036854775807,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Revision"
             }
           }
         ],

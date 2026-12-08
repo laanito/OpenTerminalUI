@@ -205,6 +205,7 @@ export type SecurityHubEsgResponse = {
 
 export type MultiPortfolio = {
   id: string;
+  revision?: number;
   name: string;
   description?: string;
   benchmark_symbol?: string | null;

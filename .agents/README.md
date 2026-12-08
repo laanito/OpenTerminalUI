@@ -1,5 +1,33 @@
 # External-agent project context
 
+Current slice (2026-12-08): #387 merged. Maintainer defers installed Journal CSV
+import testing; deferred is not passed and does not block this prerequisite.
+Next PR adds shared owned Portfolio account lifecycle/primary lookup, settings-only
+BIGINT revision0033, optional REST expected_revision, browser captured-revision
+guard/draft retention and atomic owned thesis/child-index invalidation. No new MCP
+tools/scopes/financial authority, commits in domain service, providers or embeddings.
+Migration adds metadata only; preserves production money/currency/ledger values.
+Legacy primary wrapper can still create; shared primary lookup never does. Null
+patches remain no-op; empty description/benchmark clear; noop keeps revision/index.
+Account settings revision does not cover ledger/holdings. Before remote mutation,
+define funded base-currency/opening-cash guard (legacy REST relabels, no conversion),
+content-aware destructive deletion and receipts/recovery. Full Portfolio operation/
+correction/research/import/export/fund workflows remain v4. See PORTFOLIO_ACCOUNTS.md.
+Synthetic service/REST/migration/browser checks and standalone disposable migrated
+PG16 old-value/concurrency/rollback/JSON-invalidation/cascade probes pass. Local
+offline coverage: 2423 pass/7 PG skips/16 separately run; coverage80.35%. Separate
+15 loopback SDK +1 isolated legacy timeout pass; 1362 frontend tests/build, focused
+Chrome flow and API/surface/mock guards pass. Single-process make gate was stopped
+after the pre-existing scripting timeout leaked an infinite daemon; network-enabled
+legacy quote tests also wait on configured providers. Both follow-ups are in TODO/
+v5; no checks silently waived. PR CI pending. No deployment or production data
+mutation. Maintainer accepts installed futures
+CL/GC/SI plus SPY control after #386; don't copy private prices/book IDs. Installed
+crypto enum failure remains unresolved: #387 current schema/fresh SDK accept
+coingecko, old cached schema reproduces rejection; refresh affected worker's
+discovery and check deployed schema, no reauth. No successful retest inferred.
+Earlier implementation snapshots and pending checkboxes below are historical.
+
 Current fix (2026-12-08): #386 merged; no new live futures/import acceptance inferred.
 BTC REST/MCP discrepancy: public quote meta.timestamp is response time and source
 openterminalui identifies wrapper; CryptoDataAdapter.ts also retrieval, so MCP was
