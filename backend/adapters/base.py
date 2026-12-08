@@ -14,6 +14,10 @@ class QuoteResponse:
     change_pct: float = 0.0
     currency: str | None = None
     ts: str | None = None
+    # Optional actual upstream metadata. Legacy ts may be retrieval time.
+    provider: str | None = None
+    quote_time: str | None = None
+    quote_time_semantics: str | None = None
 
 
 @dataclass

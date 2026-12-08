@@ -181,6 +181,7 @@ def _has_chart_rows(data: Any) -> bool:
 
 
 def _quote_payload_from_adapter(quote: QuoteResponse) -> dict[str, Any]:
+    from backend.core.quote_metadata import quote_metadata
     payload: dict[str, Any] = {
         "symbol": quote.symbol,
         "price": quote.price,
@@ -197,6 +198,13 @@ def _quote_payload_from_adapter(quote: QuoteResponse) -> dict[str, Any]:
     }
     if quote.ts:
         payload["ts"] = quote.ts
+    provider, quote_time, semantics = quote_metadata({"_quote_provider": quote.provider,
+        "_quote_time": quote.quote_time, "_quote_time_semantics": quote.quote_time_semantics}, "adapter")
+    if provider != "adapter":
+        payload["_quote_provider"] = provider
+        if quote_time is not None:
+            payload["_quote_time"] = quote_time.isoformat()
+            payload["_quote_time_semantics"] = semantics
     return payload
 
 

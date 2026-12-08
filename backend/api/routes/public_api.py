@@ -8,6 +8,8 @@ from datetime import datetime, date, timezone
 from backend.core.api_key_auth import get_api_key_user
 from backend.core.rate_limiter import api_key_rate_limiter
 from backend.api.deps import get_unified_fetcher
+from backend.core.unified_fetcher import extract_quote_price
+from backend.core.quote_metadata import quote_metadata
 from backend.shared.db import SessionLocal
 
 router = APIRouter(
@@ -23,11 +25,25 @@ def get_db():
 
 @router.get("/v1/quote/{symbol}")
 async def get_public_quote(symbol: str):
+    """Read a quote; meta.timestamp is response time, not provider market time.
+
+    meta.source identifies OTUI. quote_source/quote_time/quote_time_semantics
+    preserve known provider identity and distinguish market time from provider
+    update time. Missing provider time stays null; freshness is not established.
+    """
     fetcher = await get_unified_fetcher()
     quote = await fetcher.fetch_quote(symbol)
+    try:
+        _, _, shape_source = extract_quote_price(quote)
+    except (ValueError, TypeError, AttributeError, OverflowError):
+        shape_source = "unavailable"
+    provider, quote_time, semantics = quote_metadata(quote, shape_source)
     return {
         "data": quote,
-        "meta": {"timestamp": datetime.now(timezone.utc).isoformat(), "source": "openterminalui"}
+        "meta": {"timestamp": datetime.now(timezone.utc).isoformat(), "source": "openterminalui",
+            "timestamp_semantics": "response_generated_at", "quote_source": provider,
+            "quote_time": quote_time.isoformat().replace("+00:00", "Z") if quote_time else None,
+            "quote_time_semantics": semantics, "freshness": "not_established"}
     }
 
 @router.get("/v1/ohlcv/{symbol}")

@@ -8,6 +8,7 @@ import httpx
 from backend.adapters.base import DataAdapter, FuturesContract, Instrument, OHLCV, OptionChain, QuoteResponse
 from backend.core.crypto_adapter import CryptoAdapter
 from backend.core.yahoo_client import YahooClient
+from backend.core.quote_metadata import valid_provider_time
 from backend.shared.market_classifier import crypto_quote_currency, foreign_symbol_currency
 
 
@@ -35,13 +36,17 @@ class CryptoDataAdapter(DataAdapter):
                 async with httpx.AsyncClient(timeout=6.0, trust_env=False) as client:
                     resp = await client.get(
                         "https://api.coingecko.com/api/v3/simple/price",
-                        params={"ids": coin_id, "vs_currencies": "usd", "include_24hr_change": "true"},
+                        params={"ids": coin_id, "vs_currencies": "usd", "include_24hr_change": "true", "include_last_updated_at": "true"},
                     )
                     data = resp.json() if resp.status_code == 200 else {}
                     row = data.get(coin_id) if isinstance(data, dict) else {}
                     price = float(row.get("usd"))
                     chg = float(row.get("usd_24h_change") or 0.0)
-                    return QuoteResponse(symbol=pair, price=price, change=0.0, change_pct=chg, currency="USD", ts=datetime.now(timezone.utc).isoformat())
+                    updated = valid_provider_time(row.get("last_updated_at"))
+                    return QuoteResponse(symbol=pair, price=price, change=0.0, change_pct=chg, currency="USD",
+                        ts=datetime.now(timezone.utc).isoformat(), provider="coingecko",
+                        quote_time=updated.isoformat() if updated else None,
+                        quote_time_semantics="provider_update_time" if updated else None)
             except Exception:
                 pass
         rows = await self.yahoo.get_quotes([pair])
@@ -49,6 +54,10 @@ class CryptoDataAdapter(DataAdapter):
         price = row.get("regularMarketPrice")
         if price is None:
             return None
+        reported_symbol = row.get("symbol")
+        if reported_symbol and str(reported_symbol).upper() != pair:
+            return None
+        market_time = valid_provider_time(row.get("regularMarketTime")) if str(reported_symbol or "").upper() == pair else None
         return QuoteResponse(
             symbol=pair,
             price=float(price),
@@ -56,6 +65,9 @@ class CryptoDataAdapter(DataAdapter):
             change_pct=float(row.get("regularMarketChangePercent") or 0.0),
             currency=str(row.get("currency") or crypto_quote_currency(pair)),
             ts=datetime.now(timezone.utc).isoformat(),
+            provider="yahoo",
+            quote_time=market_time.isoformat() if market_time else None,
+            quote_time_semantics="provider_market_time" if market_time else None,
         )
 
     async def get_history(self, symbol: str, timeframe: str, start: date, end: date) -> list[OHLCV]:

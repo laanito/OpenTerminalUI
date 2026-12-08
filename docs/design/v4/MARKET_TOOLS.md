@@ -111,16 +111,54 @@ pending; regression coverage uses synthetic data rather than reported book value
 - `price_unit` is the provider's reported native unit. It is not replaced with the
   catalogue currency or converted. `GBp` remains pence, distinct from `GBP`.
   A missing/different unit is explicit in `issues`.
-- `quote_time` is populated only from supported provider market-time fields.
-  Adapter `ts` can mean retrieval time, so it is not presented as market time.
+- `quote_time` is populated only from supported upstream timestamp fields.
+  `quote_time_semantics` distinguishes `provider_market_time` (e.g. Yahoo) from
+  `provider_update_time` (CoinGecko), or `unavailable`. Adapter `ts` can mean
+  retrieval time, so it is never promoted to provider time.
   `retrieved_at` is the retrieval check; `freshness` is always `not_established`,
   not a live-feed or simultaneous-market claim.
-- The shared parser identifies `yahoo`, `yahoo_chart`, `fmp`, etc. A generic adapter
-  result remains `adapter`, with its individual provider unestablished and the
-  corresponding issue. No provenance is invented from the configured chain.
+- The shared parser identifies direct `yahoo`, `yahoo_chart`, `fmp`, etc. Known
+  crypto adapter responses now retain actual `coingecko` or `yahoo` provenance.
+  A generic adapter without explicit supported upstream metadata remains `adapter`,
+  with its provider unestablished and the corresponding issue. No provenance is
+  invented from the configured chain or from an adapter's fresh `ts` value.
 - Quote IO has a 15-second total timeout; error/timeout/mismatch states contain
   fixed issue codes rather than raw provider exceptions or credential-bearing URLs.
   Database sessions close before provider IO. There is no LLM call or new provider.
+
+## REST versus MCP quote metadata
+
+The 2026-12-08 follow-up addresses lost BTC adapter provenance. The existing crypto
+adapter still tries CoinGecko before Yahoo. It now requests
+`include_last_updated_at=true` and preserves that field as provider **update time**,
+not an exchange trade timestamp. See the [CoinGecko simple-price contract](https://docs.coingecko.com/reference/simple-price).
+Yahoo fallback retains its actual `regularMarketTime`; unrelated returned symbols
+are rejected, and missing symbol identity is not used to establish a market time.
+Missing, invalid, naive or implausibly future provider times remain missing. Known
+provider identity can still be returned when its time is missing, with partial
+coverage; no current time or catalogue value fills the gap.
+
+The REST `/api/v1/quote/{symbol}` route already generated its `meta.timestamp` at
+response time and set `meta.source=openterminalui`. Those fields are retained for
+compatibility; they never established upstream freshness. The response now adds
+explicit timestamp meaning and the same provider-time interpretation used by MCP:
+
+| Field | Meaning |
+| --- | --- |
+| REST `meta.timestamp`, `timestamp_semantics=response_generated_at` | When OTUI generated this response, not market/update time. |
+| REST `meta.source=openterminalui` | API wrapper identity, not the upstream provider. |
+| REST `meta.quote_source` / MCP `source` | Actual supported provider when preserved, otherwise opaque adapter/unknown. |
+| REST `meta.quote_time` / MCP `quote_time` | Supported provider timestamp, or null. |
+| `quote_time_semantics` in both APIs | Provider market time, provider update time, or unavailable. |
+| MCP `retrieved_at` | Retrieval check, separate from the provider timestamp. |
+| `freshness=not_established` in both APIs | No assertion of live, synchronized or sufficiently current evidence. |
+
+Legacy adapter `ts` and REST data shapes remain available. No existing grant needs
+reauthentication; refresh MCP discovery for the additive result schema. There is no
+new scope, environment variable, dependency, provider or migration. The two APIs
+make separate retrievals, so this is semantic parity, not a simultaneous-price
+snapshot guarantee. Synthetic provider/adapter/fetcher/REST/MCP and SDK tests pass;
+installed provider/CI acceptance remains due.
 
 Responses are current observations, not durable research captures, advice or
 repeatable historical evidence. No private source is indexed or changed by them.
