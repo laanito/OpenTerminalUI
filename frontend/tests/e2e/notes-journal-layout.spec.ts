@@ -41,7 +41,13 @@ async function fixture(page: Page) {
   return state;
 }
 async function bounded(page: Page) {
-  expect(await page.locator("main").last().evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  const bounds = await page.locator("main").last().evaluate(el => {
+    const fits = el.scrollWidth <= el.clientWidth + 1, right = el.getBoundingClientRect().right;
+    return { fits, width: el.clientWidth, scrollWidth: el.scrollWidth, overflowing: fits ? [] : [...el.querySelectorAll<HTMLElement>("*")]
+      .filter(child => child.getClientRects().length && child.getBoundingClientRect().right > right + 1)
+      .slice(0, 8).map(child => ({ tag: child.tagName, class: child.getAttribute("class"), width: child.clientWidth, right: child.getBoundingClientRect().right })) };
+  });
+  expect(bounds, JSON.stringify(bounds)).toMatchObject({ fits: true });
 }
 for (const width of [1440, 1024, 390]) {
   test(`@smoke Dated notes and journal review stay readable and editable at ${width}px`, async ({ page }, testInfo) => {
@@ -93,6 +99,12 @@ for (const width of [1440, 1024, 390]) {
     await main.getByText("Journal completeness review", { exact: true }).click(); await main.getByRole("button", { name: "Review journal gaps" }).click();
     await expect(main).toContainText("No documentation gaps found."); expect(state.reviewCalls).toBe(1);
     await main.getByRole("tab", { name: "Analytics", exact: true }).click();
+    const curve = main.getByTestId("journal-equity-curve"); await curve.scrollIntoViewIfNeeded();
+    const curveBox = await curve.boundingBox(); expect(curveBox).not.toBeNull();
+    await curve.hover({ position: { x: curveBox!.width / 2, y: 120 } });
+    const tooltip = curve.locator(".recharts-tooltip-wrapper");
+    await expect(tooltip).toBeVisible(); await expect(tooltip).toContainText("Mixed or unrecorded units");
+    await bounded(page);
     await expect(main.getByRole("region", { name: "Daily journal results" })).toBeVisible(); await expect(main.getByText(strategy, { exact: true })).toBeVisible();
     await main.getByRole("region", { name: "Daily journal results" }).evaluate(el => el.scrollIntoView({ block: "center" }));
     await expect(main.getByRole("region", { name: "Daily journal results" }).getByLabel("2026-11-20: 1 trades, 40 PnL", { exact: true })).toBeInViewport();
@@ -130,12 +142,15 @@ test("@smoke Notes and Journal reflow under actual 200% browser zoom", async ({ 
     await testInfo.attach("native-zoom-observation", { body: JSON.stringify(metrics), contentType: "application/json" });
     expect(metrics.browserWidth / metrics.cssWidth).toBeCloseTo(2, 1); expect(metrics.visualScale).toBe(1);
     await page.goto(`${baseURL}/equity/journal`); await page.getByRole("button", { name: "Review AAPL entry", exact: true }).click();
-    await bounded(page); await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await bounded(page);
+    await page.evaluate(() => window.dispatchEvent(Object.assign(new Event("beforeinstallprompt", { cancelable: true }), { prompt: async () => undefined })));
+    const dismiss = page.getByRole("button", { name: "Dismiss", exact: true }); await expect(dismiss).toBeVisible();
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Edit AAPL", exact: true }); await expect(dialog.getByLabel(/^Entry Price \(/)).toBeVisible();
     expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-    const dismiss = page.getByRole("button", { name: "Dismiss", exact: true }); if (await dismiss.isVisible()) await dismiss.click();
     const cdp = await context.newCDPSession(page), shot = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
     await writeFile(testInfo.outputPath("notes-journal-native-zoom.png"), Buffer.from(shot.data, "base64"));
     await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0); await expect(page.getByRole("button", { name: "Edit", exact: true })).toBeFocused();
+    await dismiss.click(); await expect(dismiss).toHaveCount(0);
   } finally { await context.close(); }
 });

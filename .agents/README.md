@@ -1,5 +1,15 @@
 # External-agent project context
 
+CI follow-up (2026-12-08, #386): Journal Analytics at 390px overflowed when pointer
+position activated the equity tooltip: default nowrap text for unknown monetary
+units exceeded the chart. Reproduced through real hover; chart tooltips now constrain
+width and wrap content/items, without hiding overflow. Notes/Journal e2e explicitly
+hovers the curve at all three widths and emits bounds diagnostics on failure.
+Native-zoom test dispatches install prompt deterministically, leaves background
+Dismiss alone while modal is open, verifies Escape/focus return, then dismisses.
+Five Chrome tests (1440/1024/390/failure/native200%) and Journal unit checks pass;
+CI pending. No new roadmap feature or auth/environment change.
+
 Current fix (2026-12-08): #385 merged; installed Journal import acceptance still
 pending. Maintainer reports MCP resolves CL=F/GC=F/SI=F but quotes unsupported while
 REST works. Root is MCP type gate excluding futures. Quote-only fix accepts type

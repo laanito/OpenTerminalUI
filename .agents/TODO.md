@@ -1,5 +1,12 @@
 # Current project state and backlog
 
+CI follow-up (2026-12-08, #386): fixed real Journal chart-tooltip overflow on mobile
+by bounding/wrapping tooltip content; deterministic hover regression retained main
+bounds checks. Fixed native-zoom test attempting to dismiss PWA banner behind modal:
+force banner presence, close modal/check focus, then dismiss. Five focused Chrome
+checks incl native200% and Journal unit checks pass; CI remains pending. Earlier
+futures quote and Journal import installed-acceptance gates remain unchanged.
+
 Current fix (2026-12-08): #385 merged; Journal import installed acceptance remains
 pending. MCP native futures quote compatibility is fixed separately from roadmap
 work. Quote type gate now permits mapped =F futures; exact Yahoo quote/chart route
