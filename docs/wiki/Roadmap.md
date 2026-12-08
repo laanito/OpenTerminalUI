@@ -193,10 +193,12 @@ The [mutation receipt foundation](../design/v4/MUTATION_RECEIPTS.md) is merged a
 lookup is accepted after #381. The [Journal domain slice](../design/v4/JOURNAL_DOMAIN.md)
 is merged as #382. The [Journal lifecycle](../design/v4/JOURNAL_LIFECYCLE.md) is merged
 as #383 with installed Hermes synthetic lifecycle/replay/conflict/recovery acceptance.
-The next [Journal review tools](../design/v4/JOURNAL_REVIEW.md) add bounded statistics,
-calendar, recorded P&L curves and deterministic gap checks under Journal reading,
-with unit/outcome coverage and no synthesis. Review installed acceptance, bounded
-import and full Portfolio management remain v4 work.
+The [Journal review tools](../design/v4/JOURNAL_REVIEW.md) merged as #384 with
+installed acceptance for tested unknown-unit coverage, paging and window rejection.
+The next [Journal import](../design/v4/JOURNAL_IMPORT.md) adds bounded atomic CSV
+preview/submit/recovery under existing Journal writing, with original batch/row
+outcomes and no implicit indexing. Import installed acceptance and full Portfolio
+management remain v4 work.
 Broader source/domain research and explicit
 Brain synthesis remain work;
 no private access or financial mutations follow from public-market permissions.

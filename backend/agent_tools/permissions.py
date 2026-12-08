@@ -27,6 +27,9 @@ TOOL_SCOPES = {
     "journal_reopen": frozenset({"connection:read", "journal:read", "journal:write"}),
     "journal_delete": frozenset({"connection:read", "journal:read", "journal:delete"}),
     "journal_operation_get": frozenset({"connection:read", "journal:read"}),
+    "journal_import_preview": frozenset({"connection:read", "journal:read", "journal:write"}),
+    "journal_import": frozenset({"connection:read", "journal:read", "journal:write"}),
+    "journal_import_get": frozenset({"connection:read", "journal:read", "journal:write"}),
 }
 
 
@@ -82,8 +85,8 @@ class ScopedMCPServer(MCPServer):
         # Authorization may have changed while work or output conversion ran.
         principal = await principal_for(self.grant_store, delivery_required)
         if principal is None or not tool_allowed(name, principal.scopes):
-            if name in {"notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete"}:
-                recovery = "notes_operation_get" if name == "notes_upsert_external" else "journal_operation_get"
+            if name in {"notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import"}:
+                recovery = "journal_import_get" if name == "journal_import" else "notes_operation_get" if name == "notes_upsert_external" else "journal_operation_get"
                 raise ToolError(f"Connection permission changed; the action may already have committed. After reconnecting, use {recovery} with the SAME operation_id before retrying. Do not create a replacement ID.")
             raise ToolError("Connection permission changed before the result completed. Reconnect before retrying.")
         return result

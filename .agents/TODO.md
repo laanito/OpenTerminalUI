@@ -1,5 +1,27 @@
 # Current project state and backlog
 
+Current v4 slice (2026-12-07): #384 merged; installed Hermes accepts tested Journal
+unknown-unit review, paging and over-window rejection. Next PR adds bounded atomic
+MCP CSV import, not a browser UI or legacy HTTP retry retrofit. See JOURNAL_IMPORT.md.
+
+- [x] **Installed Journal review tested-case acceptance.** No private data copied;
+      known-unit and missing-outcome variants remain automated-test coverage only.
+- [x] **Bounded Journal import implementation.** Preview/atomic submit/recovery,
+      stable operation/row keys and original outcomes, 20 rows/12k UTF8 bytes plus
+      transport bound, shared domain/CSV mapping, additive metadata migration0032,
+      current authority and safe unknown-ack recovery; no implicit indexing/Portfolio.
+- [ ] **Installed import acceptance and PR CI.** One two-row synthetic batch only;
+      invalid-row rejection, exact replay, readback, deletion/no resurrection and
+      retained original outcome recovery. Existing read/write grants need discovery
+      refresh; cleanup requires separate delete scope. Prompt in JOURNAL_IMPORT.md.
+- [ ] **Portfolio MCP management prerequisites.** Shared owned account/operation
+      services and revision/correction/evidence contracts, then full account/lot/
+      ledger/research/analytics/import/export/fund workflow, not read-only exposure.
+- [ ] **Remaining v4 research/release gates.** Broader private/saved research and
+      explicit synthesis, operational capacity/lifecycle controls and remote acceptance.
+
+Earlier implementation snapshots and their checkboxes below are historical.
+
 Current v4 slice (2026-12-07): #383 merged; Hermes accepts synthetic Journal lifecycle,
 replay, rejected stale revision and durable deletion recovery. Next PR adds bounded
 unit-aware Journal review under existing Journal reading. No new permissions or

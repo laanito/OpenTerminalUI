@@ -14,7 +14,7 @@ class ConnectionCheck(BaseModel):
     connected: Literal[True] = True
     client_id: str
     grant_id: str
-    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get"]]
+    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get"]]
     private_research: bool = False
     financial_writes: Literal[False] = False
     note_writes: bool = False
@@ -54,6 +54,7 @@ def build_runtime(sessions, settings):
     from backend.services.brain.note_search import NoteSearch, NoteSearchResult, ResearchQuery, MinimumScore, DEFAULT_MIN_SCORE
     from backend.agent_tools.notes import ExternalNoteTools, ExternalIdentity, NoteIngest, NoteWriteResult, ExternalNoteState, NoteOperationResult, OperationID
     from backend.services.agent_mutations import MutationError
+    from backend.agent_tools.journal_import import JournalImports, CSVText, ImportPreview, ImportResult, ImportLookup, JournalImportInvalid
     from backend.agent_tools.journal_mutations import JournalMutations, JournalCreate, JournalChanges, JournalExit, JournalWriteResult, JournalOperationResult, Revision, JournalResourceID, normalized
     from backend.agent_tools.journal_review import JournalReview, ReviewFilters, StatsResult, CalendarResult, CurveResult, GapsResult, StaleDays, ReviewLimit
     from backend.agent_tools.journal import JournalReads, JournalFilters, JournalListResult, JournalGetResult, EntryID
@@ -106,6 +107,7 @@ def build_runtime(sessions, settings):
     journal_review = JournalReview(sessions)
     note_writes = ExternalNoteTools(store)
     journal_writes = JournalMutations(store)
+    journal_imports = JournalImports(store)
     read_only = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
 
     @mcp.tool(annotations=read_only)
@@ -280,6 +282,42 @@ def build_runtime(sessions, settings):
             raise ToolError(exc.code) from None
         except Exception:
             raise ToolError("Journal operation lookup unavailable") from None
+
+    @mcp.tool(annotations=journal_read_only)
+    async def journal_import_preview(csv_text: CSVText) -> ImportPreview:
+        """Validate a complete bounded Journal CSV without saving or reserving anything. Requires journal:read + journal:write. Header must include row_key,symbol,direction,entry_date,entry_price,quantity,monetary_currency. At most 20 rows/12,000 UTF-8 bytes; total transport is 16 KiB. Row keys are unique stable ASCII IDs (1..64 chars); dates require timezone, recorded unit explicit, fees in that unit, quantity in asset units. Returns safe row/field issues, never CSV values. No embeddings/Portfolio effects."""
+        token = get_access_token()
+        try:
+            return await run_in_threadpool(journal_imports.preview, token.token if token else "", csv_text)
+        except MutationError as exc:
+            raise ToolError(exc.code) from None
+        except Exception:
+            raise ToolError("Journal import preview unavailable") from None
+
+    @mcp.tool(annotations=journal_create_annotations)
+    async def journal_import(operation_id: OperationID, csv_text: CSVText) -> ImportResult:
+        """Atomically CREATE 1..20 owned Journal records from bounded CSV under journal:read + journal:write. Use journal_import_preview first. Entire batch validates before writes: all commit or none; no updates/business deduplication. Keep SAME operation ID and original CSV on retries. Receipt target_id is a batch UUID/version1, NOT a trade UUID; use each returned row.resource_id for journal_get or later lifecycle actions. Stable row_key binds each original row within this batch; changing batches can duplicate trades. Recovery via journal_import_get. No embeddings/Portfolio effects; index state is not observed."""
+        token = get_access_token()
+        try:
+            return await run_in_threadpool(journal_imports.submit, token.token if token else "", operation_id, csv_text)
+        except JournalImportInvalid as exc:
+            issues = exc.preview.model_dump_json(include={"issues"})
+            raise ToolError("journal_import_invalid_csv: " + issues + ". This attempt started no write. Reconcile any earlier/in-flight outcome via journal_import_get with the SAME operation_id.") from None
+        except MutationError as exc:
+            raise ToolError(exc.code + ". Reconcile via journal_import_get with the SAME operation_id before retrying; do not generate a replacement ID.") from None
+        except Exception:
+            raise ToolError("Journal import outcome unavailable. Reconcile journal_import_get with the SAME operation_id before retrying.") from None
+
+    @mcp.tool(annotations=journal_read_only)
+    async def journal_import_get(operation_id: OperationID) -> ImportLookup:
+        """Recover an owned Journal import's original batch receipt and per-row resource IDs/revisions, even after edits/deletions. Requires current journal:read + journal:write; deletion-only/Notes grants do not qualify. Row outcomes are NOT current source/index state; use journal_get(resource_id=...) to inspect current rows. not_found does not prove an in-flight batch will never commit. No reimport, embeddings or Portfolio access."""
+        token = get_access_token()
+        try:
+            return await run_in_threadpool(journal_imports.lookup, token.token if token else "", operation_id)
+        except MutationError as exc:
+            raise ToolError(exc.code) from None
+        except Exception:
+            raise ToolError("Journal import lookup unavailable. Keep the SAME operation_id for reconciliation.") from None
 
     http_app = mcp.streamable_http_app(json_response=True, stateless_http=True, max_request_body_size=16384,
         transport_security=TransportSecuritySettings(allowed_hosts=[urlsplit(settings.issuer).netloc], allowed_origins=[settings.issuer]))

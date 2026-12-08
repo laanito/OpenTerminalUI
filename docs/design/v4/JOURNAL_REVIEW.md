@@ -127,7 +127,10 @@ Nothing should be modified and no model/provider/index call should be requested.
 ```
 
 Synthetic service/REST/consent regressions, real SDK permission/revocation profiles
-and a separate migrated disposable PostgreSQL probe cover these contracts. Installed
-Hermes acceptance and PR CI remain due. Bounded Journal import with stable batch/row
-receipts is next; broader private research, explicit synthesis, full Portfolio
+and a separate migrated disposable PostgreSQL probe cover these contracts. After
+merged #384, the maintainer accepts installed Hermes discovery, unknown-unit nulls
+and withheld curves, gap pagination and oversized-window rejection. The live corpus
+did not exercise missing-outcome or known-unit variants; automated tests cover them.
+[Bounded Journal import](JOURNAL_IMPORT.md) adds stable batch/row outcomes, pending
+installed acceptance; broader private research, explicit synthesis, full Portfolio
 management and operational release gates remain open. This does not close v4.

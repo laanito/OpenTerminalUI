@@ -11,7 +11,7 @@ const scopeDescriptions: Record<string, string> = {
   "market:technical": "Read existing technical observations and their bounded daily source history. No AI synthesis or trading actions.",
   "research:notes": "Search your general, security, watchlist and news notes using configured query embeddings. Excludes financial and promoted-Brain contexts. No answer generation.",
   "notes:write": "Create or replace external general, security, watchlist and news Notes using revision checks. May request configured embeddings for that Note. No deletion, financial/promoted-Brain Notes, Journal or portfolio writes.",
-  "journal:write": "Create, edit, close and reopen your Journal records. Requires Journal reading. No deletion, Portfolio transactions or broker actions. Changed Journal index chunks are invalidated; embeddings are not requested.",
+  "journal:write": "Create, import, edit, close and reopen your Journal records. Imports are bounded, atomic batches with retry recovery. Requires Journal reading. No deletion, Portfolio transactions or broker actions. Changed Journal index chunks are invalidated; embeddings are not requested.",
   "journal:delete": "Delete Journal records and their indexed chunks. Requires Journal reading and is separate from ordinary Journal editing. Original operation receipts remain available. No Portfolio or broker actions.",
   "journal:read": "Read your Journal entries, recorded trade details and narratives, plus bounded statistics, calendar, P&L curves and missing-field checks. Monetary results stay separate by recorded unit. No portfolio access, changes or answer generation.",
 };
@@ -22,7 +22,7 @@ const optionalPermissions: Array<{ scope: string; label: string; requires?: stri
   { scope: "market:technical", label: "Allow technical observations: read existing measures and their daily source history." },
   { scope: "research:notes", label: "Allow private note research: search supported notes using embeddings." },
   { scope: "journal:read", label: "Allow Journal reading: list and inspect your entries and narratives." },
-  { scope: "journal:write", requires: "journal:read", label: "Allow Journal editing: create, edit, close and reopen records. Requires Journal reading." },
+  { scope: "journal:write", requires: "journal:read", label: "Allow Journal editing: create, import, edit, close and reopen records. Requires Journal reading." },
   { scope: "journal:delete", requires: "journal:read", label: "Allow Journal deletion: remove records and their indexed chunks. Requires Journal reading." },
 ];
 

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from backend.api.deps import get_db
 from backend.auth.deps import get_current_user
 from backend.models import JournalEntry, User
+from backend.services.journal_csv import csv_record_payload
 from backend.services.journal_reads import owned_entries, matches_tags, serialize_entry as _serialize_entry
 from backend.services.journal_review import (closed_outcome as _closed_outcome,
     compute_streaks as _compute_streaks, journal_gap_fields as _journal_gap_fields)
@@ -230,24 +231,7 @@ async def import_journal_csv(
     ids: list[int] = []
     for line_no, record in enumerate(reader, start=2):
         try:
-            raw_tags = str(record.get("tags") or "").strip()
-            payload = JournalEntryCreate(
-                monetary_currency=str(record.get("monetary_currency") or "").strip() or None,
-                symbol=str(record.get("symbol") or ""),
-                direction=str(record.get("direction") or ""),
-                entry_date=datetime.fromisoformat(str(record.get("entry_date") or "")),
-                entry_price=float(record.get("entry_price") or 0),
-                exit_date=datetime.fromisoformat(str(record.get("exit_date") or "")) if str(record.get("exit_date") or "").strip() else None,
-                exit_price=float(record["exit_price"]) if str(record.get("exit_price") or "").strip() else None,
-                quantity=float(record.get("quantity") or 0),
-                fees=float(record.get("fees") or 0),
-                strategy=str(record.get("strategy") or "").strip() or None,
-                setup=str(record.get("setup") or "").strip() or None,
-                emotion=str(record.get("emotion") or "").strip() or None,
-                notes=str(record.get("notes") or "").strip() or None,
-                tags=[part.strip() for part in raw_tags.split(",") if part.strip()],
-                rating=int(record["rating"]) if str(record.get("rating") or "").strip() else None,
-            )
+            payload = JournalEntryCreate(**csv_record_payload(record))
         except Exception as exc:
             raise HTTPException(status_code=400, detail=f"Invalid CSV row {line_no}: {exc}") from exc
 

@@ -21,7 +21,7 @@ from backend.models.oauth import OAuthClient
 from backend.models.user import User
 from backend.services.oauth.store import OAuthError
 
-MutationTool = Literal["notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete"]
+MutationTool = Literal["notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import"]
 TOOL = "notes_upsert_external"
 REQUIRED_SCOPES = frozenset({"connection:read", "notes:write"})
 _OPERATION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}\Z")
@@ -36,6 +36,7 @@ POLICIES = {
     "journal_close": (frozenset({"connection:read", "journal:read", "journal:write"}), frozenset({"updated"})),
     "journal_reopen": (frozenset({"connection:read", "journal:read", "journal:write"}), frozenset({"updated"})),
     "journal_delete": (frozenset({"connection:read", "journal:read", "journal:delete"}), frozenset({"deleted"})),
+    "journal_import": (frozenset({"connection:read", "journal:read", "journal:write"}), frozenset({"imported"})),
 }
 
 
@@ -54,9 +55,9 @@ class MutationAdmissionLimited(MutationError): code = "mutation_admission_limite
 
 class MutationOutcome(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
-    result_code: Literal["created", "updated", "unchanged", "deleted"]
+    result_code: Literal["created", "updated", "unchanged", "deleted", "imported"]
     record_id: int | None = Field(default=None, ge=1, le=2147483647, strict=True, description="Original legacy integer locator, when applicable. It can be reused after deletion; target_id is the durable resource UUID.")
-    resource_revision: int = Field(ge=1, le=9223372036854775807, strict=True, description="Resulting stored revision, or last removed version for Journal deletion. Recovery returns the original value, not the current resource revision.")
+    resource_revision: int = Field(ge=1, le=9223372036854775807, strict=True, description="Resulting stored revision, last removed version for Journal deletion, or immutable batch-manifest version 1 for Journal import. Recovery returns the original value, not the current source revision.")
 
 
 class MutationReceipt(MutationOutcome):
@@ -207,7 +208,8 @@ class AgentMutationStore:
                         raise MutationContractError() from None
                     if outcome.result_code not in self.result_codes:
                         raise MutationContractError()
-                    if (self.tool == TOOL and outcome.record_id is not None) or (self.tool != TOOL and outcome.record_id is None):
+                    needs_record_id = self.tool in {"journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete"}
+                    if needs_record_id != (outcome.record_id is not None):
                         raise MutationContractError()
                     db.flush()
                     stored = AgentMutationReceipt(user_id=principal.owner_id, operation_id=operation_id,

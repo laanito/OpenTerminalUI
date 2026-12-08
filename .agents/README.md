@@ -1,5 +1,29 @@
 # External-agent project context
 
+Current slice (2026-12-07): #384 merged, installed Hermes unknown-unit review/gap
+paging/window-rejection accepted. No private trade counts/content/IDs copied here;
+missing-outcome and known-unit variants remain automated coverage, not live claims.
+Next PR implements journal_import_preview/import/import_get under existing read+
+write consent. No new scopes/env/dependency/reauth for existing Journal writers;
+refresh discovery. Additive frozen0032 creates owned batch/row metadata tables only,
+no source FK/backfill/hash/token rewrite; retain outcomes on downgrade/source deletion.
+MCP CSV requires exact known headers incl stable unique row_key, explicit unit and
+timezone-bearing dates, 1..20 rows, <=12000 UTF8 bytes plus16KiB transport envelope.
+Shared CSV mapper/domain creation retain legacy HTTP compatibility without granting
+legacy imports receipt guarantees/UI. Entire batch validates before writes, commits
+atomically with invalidation/receipt/manifest; no partial success, model/providers/
+embeddings/Portfolio effects. Original rows sorted by key bind hash; same operation
+replay never recreates deleted sources. Parent receipt is batch UUID/version1/null
+integer alias; row metadata gives original trade UUID/ID/revision1. Recovery requires
+current writer authority; current source/index not observed. Stable op IDs shared
+owner-wide across tools/grants; capacity counts one batch <=20 rows per operation.
+Local synthetic CSV/domain/REST/migration/SDK/consent/Chrome and disposable migrated
+PG concurrency/rollback/lost-ack/deleted-source recovery probes pass. CI/installed
+import acceptance pending; no production action. See docs/design/v4/JOURNAL_IMPORT.md.
+Next: Portfolio management prerequisites/account lifecycle and correction contracts;
+full private/saved research/synthesis and operational/remote gates remain v4 work.
+Older implementation snapshots below are historical.
+
 Current slice (2026-12-07): #383 merged and installed Hermes synthetic Journal
 lifecycle accepted: create/replay/UUID read/edit/stale-conflict/close/reopen/delete/
 delete-replay/recovery. Do not copy real test IDs, grants or narratives into repo.

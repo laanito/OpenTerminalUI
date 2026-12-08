@@ -1,15 +1,19 @@
 # Durable agent mutation receipts
 
 Internal foundation after merged #379 and maintainer/Hermes acceptance of Journal
-list/detail and cursor paging. Journal monetary currency remains unrecorded and
-legacy timestamps remain wall time with unverified timezone. No private test
+list/detail and cursor paging. Journal currency was unrecorded at that stage;
+the later domain contract adds optional recorded units. Legacy timestamps remain
+wall time with unverified timezone. No private test
 records or corpus excerpts belong in public acceptance documentation.
 
 The original #380 slice implemented only internal transaction rules. The follow-on
 [Note ingestion workflow](NOTE_INGESTION.md) now wires real Note clocks, all
 application writers, separate indexing outcomes and explicit `notes:write` consent
-into this foundation. The next [Journal lifecycle](JOURNAL_LIFECYCLE.md) adds fixed
-create/update/close/reopen/delete policies. Existing grants do not gain authority.
+into this foundation. The [Journal lifecycle](JOURNAL_LIFECYCLE.md) adds fixed
+create/update/close/reopen/delete policies. [Journal import](JOURNAL_IMPORT.md) adds
+one fixed atomic-batch policy plus separately retained original row outcomes; its
+parent receipt has no integer source ID and manifest version 1. Existing grants
+do not gain new scopes; import uses already-approved Journal editing/reading.
 Portfolio/broker writes remain unavailable.
 
 ## Execution and recovery

@@ -67,6 +67,7 @@ from backend.models.user import RefreshToken, User, UserRole
 from backend.models.oauth import OAuthConsentRequest, OAuthClient, OAuthGrant, OAuthCode, OAuthTokenFamily, OAuthAccessToken, OAuthRefreshToken, OAuthAuditEvent
 from backend.models.agent_mutation import AgentMutationReceipt, AgentMutationEvent
 from backend.models.journal import JournalEntry
+from backend.models.journal_import import JournalImportBatch, JournalImportRow
 from backend.models.brain import BrainChunkORM
 from backend.models.brain_memo import BrainMemoORM
 from backend.models.fundamental_capture import FundamentalCaptureORM
@@ -151,6 +152,7 @@ __all__ = [
     "ExperimentArtifact",
     "InstrumentMaster",
     "JournalEntry",
+    "JournalImportBatch", "JournalImportRow",
     "BrainChunkORM",
     "BrainMemoORM",
     "NoteORM", "NoteRevisionORM",
