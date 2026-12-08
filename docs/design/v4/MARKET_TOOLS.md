@@ -85,9 +85,21 @@ Quotes still independently require the exact ID to exist at quote time.
 Quote lookup requires a persisted ID and an explicit valid Yahoo mapping from that
 record. Bare ticker input does not trigger classification guessing as a substitute
 for resolution. The existing shared quote chain handles the provider request, and
-the returned symbol must match that mapping exactly. Equity/ETF/crypto are supported
-initially; other types and NSE/BSE venues return `unsupported`, without attempting
-to repair their retained functionality or providers as part of v4.
+the returned symbol must match that mapping exactly. Equity/ETF/crypto are supported.
+The 2026-12-08 compatibility fix also admits catalogue type `futures` with an
+explicit Yahoo-native `=F` mapping, including `CL=F`, `GC=F` and `SI=F`. Their quote
+chain skips equity classification, adapters, Kite/NSE and FMP equity fallbacks;
+Yahoo quotes and its existing chart-metadata fallback receive the exact mapping.
+Missing mappings, provider-symbol mismatches and missing unit/time metadata retain
+their existing explicit failure/partial states. Other futures symbol formats,
+other asset types and NSE/BSE venues remain unsupported. Futures history and
+technical evidence are not enabled by the quote fix.
+
+These are provider-reported ticker prices, not contract notionals or verified
+expiry/roll/multiplier specifications. No contract sizing or position P&L is derived.
+Existing `market:read` approval suffices; no new scope, reauthentication, environment
+variable or migration is needed. Installed Hermes futures quote acceptance remains
+pending; regression coverage uses synthetic data rather than reported book values.
 
 ## Interpretation and failure semantics
 

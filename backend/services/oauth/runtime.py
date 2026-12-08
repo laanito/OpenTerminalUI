@@ -120,7 +120,7 @@ def build_runtime(sessions, settings):
 
     @mcp.tool(annotations=read_only)
     async def instrument_quote(canonical_id: CatalogueID) -> QuoteResult:
-        """Read one exact catalogue listing's quote through existing providers. Equity/ETF/crypto only. Returns reported units/times or explicit gaps; retrieval time is not proof of live pricing."""
+        """Read one exact catalogue listing's quote through existing providers: equity, ETF, crypto or mapped Yahoo-native futures (=F). No contract multiplier/notional or expiry verification. Returns reported units/times or explicit gaps; retrieval time is not proof of live pricing."""
         return await research.quote(canonical_id)
 
     @mcp.tool(annotations=read_only)

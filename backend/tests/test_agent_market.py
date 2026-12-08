@@ -164,3 +164,88 @@ async def test_malformed_provider_metadata_and_invalid_unicode_are_bounded(conte
     assert result.quote_time is None and result.status == "partial"
     with pytest.raises(ValueError): await context.service.resolve("\ud800")
     with pytest.raises(ValueError): await context.service.quote("\ud800")
+
+
+def seed_future(context, symbol, *, exchange="COMEX", mapping=True):
+    with context.sessions.begin() as db:
+        db.add(InstrumentMaster(canonical_id="YAHOO:"+symbol, display_symbol=symbol,
+            name="Synthetic futures listing", type="futures", exchange=exchange,
+            currency="USD", vendor_mappings_json={"yahoo":symbol} if mapping else {}))
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("symbol,exchange", [("CL=F","NY Mercantile"),("GC=F","COMEX"),("SI=F","COMEX")])
+async def test_resolved_futures_quote_uses_exact_mapping_and_existing_quote_semantics(context,symbol,exchange):
+    seed_future(context,symbol,exchange=exchange)
+    resolved=await context.service.resolve(symbol)
+    assert resolved.status=="matches"
+    canonical=next(c.canonical_id for c in resolved.candidates if c.provider_symbol==symbol)
+    context.state.payload={"symbol":symbol,"regularMarketPrice":123.45,"currency":"USD","regularMarketTime":1760000000}
+    result=await context.service.quote(canonical)
+    assert result.status=="available" and result.price==123.45 and result.price_unit=="USD"
+    assert result.instrument.asset_type=="futures" and result.source=="yahoo"
+    assert result.quote_time==datetime.fromtimestamp(1760000000,timezone.utc)
+    assert result.freshness=="not_established" and context.state.calls==[symbol]
+    # Enabling quote routing does not silently enable futures evidence history.
+    assert (await context.service.history(canonical)).status=="unsupported"
+    assert (await context.service.technical(canonical)).status=="unsupported"
+    assert context.state.calls==[symbol]
+
+
+@pytest.mark.asyncio
+async def test_futures_partial_metadata_and_symbol_mismatch_remain_honest(context):
+    seed_future(context,"GC=F")
+    context.state.payload={"symbol":"GC=F","regularMarketPrice":123.45}
+    result=await context.service.quote("YAHOO:GC=F")
+    assert result.status=="partial" and result.price==123.45
+    assert result.price_unit is None and result.quote_time is None
+    assert result.issues==["price_unit_unavailable","market_timestamp_unavailable"]
+    context.state.payload["symbol"]="GC=F.NS"
+    result=await context.service.quote("YAHOO:GC=F")
+    assert result.price is None and result.issues==["provider_symbol_mismatch"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("symbol,exchange,mapping,issue",[
+    ("CL=F","NSE",True,"instrument_type_or_venue_not_supported"),
+    ("GC=F","BSE",True,"instrument_type_or_venue_not_supported"),
+    ("CL=F","NYMEX",False,"provider_identity_unavailable"),
+    ("CL","NYMEX",True,"futures_provider_symbol_not_supported"),
+    ("GC=F.NS","COMEX",True,"futures_provider_symbol_not_supported"),
+])
+async def test_futures_require_supported_native_mapping_without_guessing(context,symbol,exchange,mapping,issue):
+    seed_future(context,symbol,exchange=exchange,mapping=mapping)
+    result=await context.service.quote("YAHOO:"+symbol)
+    assert result.price is None and result.issues==[issue] and not context.state.calls
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("symbol",["CL=F","GC=F","SI=F"])
+@pytest.mark.parametrize("chart_fallback",[False,True])
+async def test_mcp_futures_through_real_fetcher_skips_equity_classification_and_providers(context,monkeypatch,symbol,chart_fallback):
+    from backend.core import unified_fetcher as uf
+    seed_future(context,symbol)
+    calls=[]
+    payload={"symbol":symbol,"regularMarketPrice":123.45,"currency":"USD","regularMarketTime":1760000000}
+    async def forbidden(*args,**kwargs):
+        calls.append(("forbidden",));raise AssertionError("Futures must bypass equity classification/providers")
+    def forbidden_sync(*args,**kwargs):
+        calls.append(("forbidden",));raise AssertionError("Futures must bypass equity adapters/Kite")
+    async def quotes(symbols):
+        calls.append(("quotes",symbols))
+        return [] if chart_fallback else [payload]
+    async def chart(ticker,period,interval):
+        calls.append(("chart",ticker,period,interval))
+        return {"chart":{"result":[{"meta":payload}]}}
+    monkeypatch.setattr(uf.market_classifier,"classify",forbidden)
+    monkeypatch.setattr(uf,"get_adapter_registry",forbidden_sync)
+    fetcher=uf.UnifiedFetcher(nse=SimpleNamespace(get_quote_equity=forbidden),
+        yahoo=SimpleNamespace(get_quotes=quotes,get_chart=chart),fmp=SimpleNamespace(get_quote=forbidden),
+        finnhub=None,kite=SimpleNamespace(resolve_access_token=forbidden_sync))
+    async def factory():return fetcher
+    context.service.fetcher_factory=factory
+    result=await context.service.quote("YAHOO:"+symbol)
+    assert result.status=="available" and result.price==123.45 and result.price_unit=="USD"
+    assert result.source==("yahoo_chart" if chart_fallback else "yahoo")
+    assert result.quote_time==datetime.fromtimestamp(1760000000,timezone.utc)
+    assert calls==[("quotes",[symbol])]+([("chart",symbol,"5d","1d")] if chart_fallback else [])

@@ -1,5 +1,18 @@
 # External-agent project context
 
+Current fix (2026-12-08): #385 merged; installed Journal import acceptance still
+pending. Maintainer reports MCP resolves CL=F/GC=F/SI=F but quotes unsupported while
+REST works. Root is MCP type gate excluding futures. Quote-only fix accepts type
+futures with validated explicit Yahoo-native =F mappings; history/technicals remain
+unsupported. Shared fetch_quote skips equity classification/adapters/Kite/NSE/FMP
+for =F, using exact Yahoo quote then chart metadata fallback. Preserve symbol/unit/
+time checks, missing/partial states and positive-finite quote contract; no guessed
+mapping, contract multiplier/notional/expiry verification or live-price claim.
+No new scope/env/migration/reauth; market:read unchanged. Synthetic direct and real
+fetcher-chain tests cover all three symbols, both feeds, excluded providers and
+history separation. CI/live futures acceptance pending. See MARKET_TOOLS.md.
+Older implementation snapshots below are historical.
+
 Current slice (2026-12-07): #384 merged, installed Hermes unknown-unit review/gap
 paging/window-rejection accepted. No private trade counts/content/IDs copied here;
 missing-outcome and known-unit variants remain automated coverage, not live claims.
