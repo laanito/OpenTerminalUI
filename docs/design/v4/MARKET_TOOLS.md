@@ -88,8 +88,10 @@ for resolution. The existing shared quote chain handles the provider request, an
 the returned symbol must match that mapping exactly. Equity/ETF/crypto are supported.
 The 2026-12-08 compatibility fix also admits catalogue type `futures` with an
 explicit Yahoo-native `=F` mapping, including `CL=F`, `GC=F` and `SI=F`. Their quote
-chain skips equity classification, adapters, Kite/NSE and FMP equity fallbacks;
-Yahoo quotes and its existing chart-metadata fallback receive the exact mapping.
+chain skips equity classification (including FMP profile lookup), adapters and
+Kite/NSE. It preserves existing quote priority: Yahoo quotes, then FMP quotes,
+then Yahoo chart metadata when both quote sources are unavailable. Each receives
+the exact provider mapping; a working FMP quote is not bypassed by chart metadata.
 Missing mappings, provider-symbol mismatches and missing unit/time metadata retain
 their existing explicit failure/partial states. Other futures symbol formats,
 other asset types and NSE/BSE venues remain unsupported. Futures history and

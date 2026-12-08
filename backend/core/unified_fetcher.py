@@ -414,13 +414,12 @@ class UnifiedFetcher:
         except Exception as e:
              logger.debug(f"Yahoo quote failed for {symbol}: {e}")
 
-        if not native_future:
-            try:
-                data = await self.fmp.get_quote(symbol)
-                if data and _extract_quote_price(data)[0] is not None:
-                    return data
-            except Exception as e:
-                logger.debug(f"FMP quote failed for {symbol}: {e}")
+        try:
+            data = await self.fmp.get_quote(symbol)
+            if data and _extract_quote_price(data)[0] is not None:
+                return data
+        except Exception as e:
+            logger.debug(f"FMP quote failed for {symbol}: {e}")
 
         # Native futures/FX/index symbols bypass equity adapters, and Yahoo's
         # quote endpoint can fail while its chart endpoint remains available.

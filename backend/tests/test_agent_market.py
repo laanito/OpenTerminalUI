@@ -221,8 +221,8 @@ async def test_futures_require_supported_native_mapping_without_guessing(context
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("symbol",["CL=F","GC=F","SI=F"])
-@pytest.mark.parametrize("chart_fallback",[False,True])
-async def test_mcp_futures_through_real_fetcher_skips_equity_classification_and_providers(context,monkeypatch,symbol,chart_fallback):
+@pytest.mark.parametrize("feed",["yahoo","fmp","yahoo_chart"])
+async def test_mcp_futures_preserve_quote_priority_without_equity_classification(context,monkeypatch,symbol,feed):
     from backend.core import unified_fetcher as uf
     seed_future(context,symbol)
     calls=[]
@@ -233,19 +233,25 @@ async def test_mcp_futures_through_real_fetcher_skips_equity_classification_and_
         calls.append(("forbidden",));raise AssertionError("Futures must bypass equity adapters/Kite")
     async def quotes(symbols):
         calls.append(("quotes",symbols))
-        return [] if chart_fallback else [payload]
+        return [payload] if feed=="yahoo" else []
+    async def fmp(ticker):
+        calls.append(("fmp",ticker))
+        return {"symbol":ticker,"price":123.45,"currency":"USD","timestamp":1760000000} if feed=="fmp" else {}
     async def chart(ticker,period,interval):
         calls.append(("chart",ticker,period,interval))
         return {"chart":{"result":[{"meta":payload}]}}
     monkeypatch.setattr(uf.market_classifier,"classify",forbidden)
     monkeypatch.setattr(uf,"get_adapter_registry",forbidden_sync)
     fetcher=uf.UnifiedFetcher(nse=SimpleNamespace(get_quote_equity=forbidden),
-        yahoo=SimpleNamespace(get_quotes=quotes,get_chart=chart),fmp=SimpleNamespace(get_quote=forbidden),
+        yahoo=SimpleNamespace(get_quotes=quotes,get_chart=chart),fmp=SimpleNamespace(get_quote=fmp),
         finnhub=None,kite=SimpleNamespace(resolve_access_token=forbidden_sync))
     async def factory():return fetcher
     context.service.fetcher_factory=factory
     result=await context.service.quote("YAHOO:"+symbol)
     assert result.status=="available" and result.price==123.45 and result.price_unit=="USD"
-    assert result.source==("yahoo_chart" if chart_fallback else "yahoo")
+    assert result.source==feed
     assert result.quote_time==datetime.fromtimestamp(1760000000,timezone.utc)
-    assert calls==[("quotes",[symbol])]+([("chart",symbol,"5d","1d")] if chart_fallback else [])
+    expected=[("quotes",[symbol])]
+    if feed!="yahoo":expected.append(("fmp",symbol))
+    if feed=="yahoo_chart":expected.append(("chart",symbol,"5d","1d"))
+    assert calls==expected

@@ -3,7 +3,10 @@
 Current fix (2026-12-08): #385 merged; Journal import installed acceptance remains
 pending. MCP native futures quote compatibility is fixed separately from roadmap
 work. Quote type gate now permits mapped =F futures; exact Yahoo quote/chart route
-skips equity classification/providers. History/technicals and contract specifications
+skips equity classification/FMP profiles and Indian providers, retaining Yahoo quote
+then FMP quote then chart metadata priority. Initial #386 FMP quote bypass caused
+a CI failure; restored and covered through all three feeds per symbol.
+History/technicals and contract specifications
 are not broadened. No new scopes/env/migration/reauth. MARKET_TOOLS.md records scope.
 
 - [ ] **Installed futures quote acceptance/CI.** Resolve CL=F, GC=F, SI=F and quote
