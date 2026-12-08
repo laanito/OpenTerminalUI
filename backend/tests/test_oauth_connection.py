@@ -209,6 +209,10 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
         return ResolutionResult(status="no_matches", query=query, checked_at=datetime.now(timezone.utc), issues=["synthetic-fixture-result"])
     async def quote(self, canonical_id):
         calls.append(canonical_id)
+        if canonical_id == "fixture:BTC":
+            return QuoteResult(status="available", canonical_id=canonical_id, price=123.45,
+                price_unit="USD", source="coingecko", quote_time=datetime(2026,1,1,tzinfo=timezone.utc),
+                quote_time_semantics="provider_update_time", retrieved_at=datetime.now(timezone.utc))
         return QuoteResult(status="not_found", canonical_id=canonical_id, retrieved_at=datetime.now(timezone.utc))
     async def history(self, canonical_id, lookback_calendar_days=90):
         calls.append((canonical_id, lookback_calendar_days))
@@ -468,6 +472,12 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                     if market_access:
                         assert search.structured_content["status"] == "no_matches"
                         assert quoted.structured_content["status"] == "not_found"
+                        crypto_quote = await client.call_tool("instrument_quote", {"canonical_id":"fixture:BTC"})
+                        assert not crypto_quote.is_error, crypto_quote
+                        assert crypto_quote.structured_content["source"] == "coingecko"
+                        assert crypto_quote.structured_content["quote_time"] == "2026-01-01T00:00:00Z"
+                        assert crypto_quote.structured_content["quote_time_semantics"] == "provider_update_time"
+                        assert crypto_quote.structured_content["freshness"] == "not_established"
                         before = len(calls)
                         invalid = await client.call_tool("instrument_resolve", {"query": "x" * 81})
                         assert invalid.is_error and len(calls) == before

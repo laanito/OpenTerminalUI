@@ -19,6 +19,7 @@ from starlette.concurrency import run_in_threadpool
 from backend.instruments.models import InstrumentMaster
 from backend.instruments.search import search_instruments
 from backend.core.unified_fetcher import extract_quote_price
+from backend.core.quote_metadata import QuoteSource, QuoteTimeSemantics, quote_metadata
 from backend.services.technical_inputs import TechnicalInstrumentInput
 from backend.services.technical_snapshots import TechnicalSnapshot, TechnicalSnapshotRequest, collect_technical_snapshot
 
@@ -63,8 +64,9 @@ class QuoteResult(BaseModel):
     instrument: InstrumentReference | None = None
     price: float | None = None
     price_unit: str | None = Field(default=None, max_length=16)
-    source: Literal["adapter", "nse", "yahoo", "yahoo_chart", "fmp", "finnhub"] | None = None
+    source: QuoteSource | None = None
     quote_time: datetime | None = None
+    quote_time_semantics: QuoteTimeSemantics = "unavailable"
     retrieved_at: datetime
     freshness: Literal["not_established"] = "not_established"
     issues: list[str] = Field(default_factory=list, max_length=5)
@@ -118,21 +120,6 @@ def reference(row, vendor_mappings) -> InstrumentReference:
         name=row.name, asset_type=row.type, exchange=row.exchange,
         catalogue_currency=row.currency,
         provider_symbol=symbol if symbol and _SYMBOL.fullmatch(symbol) else None)
-
-
-def reported_time(payload, source) -> datetime | None:
-    # Adapter `ts` is not reliable market time: some adapters set retrieval time.
-    raw = payload.get("regularMarketTime") if source in {"yahoo", "yahoo_chart"} else payload.get("timestamp") if source == "fmp" else None
-    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        return None
-    try:
-        value = float(raw)
-        if not math.isfinite(value) or value <= 0 or value > utc_now().timestamp() + 300:
-            return None
-        return datetime.fromtimestamp(value, timezone.utc)
-    except (ValueError, OverflowError, OSError):
-        return None
-
 
 
 class MarketResearch:
@@ -216,7 +203,8 @@ class MarketResearch:
         if price is None or isinstance(raw_price, bool) or not math.isfinite(price) or price <= 0:
             result.issues = ["valid_price_unavailable"]
             return result
-        result.price, result.source = price, source
+        result.price = price
+        result.source, result.quote_time, result.quote_time_semantics = quote_metadata(payload, source)
         currency = payload.get("currency")
         result.price_unit = currency.strip() if isinstance(currency, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,15}", currency.strip()) else None
         if result.price_unit is None:
@@ -224,10 +212,9 @@ class MarketResearch:
         elif item.catalogue_currency and result.price_unit != item.catalogue_currency:
             # GBp vs GBP is meaningful; retain the provider's reported unit.
             result.issues.append("price_unit_differs_from_catalogue")
-        result.quote_time = reported_time(payload, source)
         if result.quote_time is None:
             result.issues.append("market_timestamp_unavailable")
-        if source == "adapter":
+        if source == "adapter" and result.source == "adapter":
             result.issues.append("adapter_provider_not_identified")
         result.status = "partial" if result.issues else "available"
         return result

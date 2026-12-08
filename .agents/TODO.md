@@ -1,5 +1,20 @@
 # Current project state and backlog
 
+Current fix (2026-12-08): #386 merged. BTC quote provenance follow-up preserves
+actual CoinGecko update time/Yahoo market time through adapter -> shared fetcher ->
+REST/MCP. Existing REST timestamp/source are response/application metadata; newly
+explicit fields separate them from upstream. No time fabricated from retrieval,
+freshness remains unestablished, generic adapters stay partial. Shared helper and
+synthetic REST/MCP/SDK coverage; no new scopes/env/migration/reauth. See MARKET_TOOLS.md.
+
+- [ ] **Installed metadata acceptance/CI.** Resolve BTC-USD, quote its exact ID;
+      report actual provider/time semantics and remaining issues. REST meta.timestamp
+      must not be interpreted as market freshness. Missing provider time is valid
+      partial coverage. Separate calls need not share one price/timestamp snapshot.
+      Do not publish private book/grant details. Prior import/futures gates unchanged.
+
+Earlier implementation snapshots and their checkboxes below are historical.
+
 CI follow-up (2026-12-08, #386): fixed real Journal chart-tooltip overflow on mobile
 by bounding/wrapping tooltip content; deterministic hover regression retained main
 bounds checks. Fixed native-zoom test attempting to dismiss PWA banner behind modal:

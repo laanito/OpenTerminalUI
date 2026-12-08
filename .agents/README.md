@@ -1,5 +1,23 @@
 # External-agent project context
 
+Current fix (2026-12-08): #386 merged; no new live futures/import acceptance inferred.
+BTC REST/MCP discrepancy: public quote meta.timestamp is response time and source
+openterminalui identifies wrapper; CryptoDataAdapter.ts also retrieval, so MCP was
+correct not to call it market time. Real gap: adapter discarded provider identity/
+Yahoo time and omitted CoinGecko update-time request. New optional QuoteResponse
+provider/time/semantics metadata preserves actual coingecko/yahoo via shared fetcher.
+Pure quote_metadata helper is shared REST/MCP; generic adapters remain opaque and
+partial. CoinGecko include_last_updated_at true yields provider_update_time; Yahoo
+regularMarketTime yields provider_market_time. Invalid/missing/naive/future times
+never replaced by now. Explicit source stays known if time missing. Legacy ts and
+REST meta.timestamp/source stay compatible, with added response_generated_at and
+quote_source/time/semantics/freshness fields. MCP source enum adds coingecko and
+quote_time_semantics; freshness always not_established. Refresh discovery, no reauth/
+scope/env/dependency/migration/provider change. Synthetic end-to-end metadata and
+SDK compatibility tests pass; CI/installed acceptance pending. MARKET_TOOLS.md has
+semantics/source link; no production provider/client/database actions were taken.
+Prior implementation snapshots below are historical.
+
 CI follow-up (2026-12-08, #386): Journal Analytics at 390px overflowed when pointer
 position activated the equity tooltip: default nowrap text for unknown monetary
 units exceeded the chart. Reproduced through real hover; chart tooltips now constrain

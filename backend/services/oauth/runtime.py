@@ -120,7 +120,7 @@ def build_runtime(sessions, settings):
 
     @mcp.tool(annotations=read_only)
     async def instrument_quote(canonical_id: CatalogueID) -> QuoteResult:
-        """Read one exact catalogue listing's quote through existing providers: equity, ETF, crypto or mapped Yahoo-native futures (=F). No contract multiplier/notional or expiry verification. Returns reported units/times or explicit gaps; retrieval time is not proof of live pricing."""
+        """Read one exact catalogue listing's quote through existing providers: equity, ETF, crypto or mapped Yahoo-native futures (=F). Known crypto sources retain CoinGecko provider-update time or Yahoo market time; inspect quote_time_semantics. Missing timestamps remain missing, never retrieval time. No contract multiplier/notional or expiry verification; freshness is not established."""
         return await research.quote(canonical_id)
 
     @mcp.tool(annotations=read_only)

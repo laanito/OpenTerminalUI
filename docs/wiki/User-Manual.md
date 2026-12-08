@@ -209,6 +209,12 @@ see [API reference](../API_REFERENCE.md) for actual route/scope support. API bro
 is available at the backend's `/docs`. Account password changes require the current
 password; operator recovery is described in [Password Management](Password-Management.md).
 
+For quote integrations, REST `meta.timestamp` is response-generation time and
+`meta.source` identifies OTUI. Use `meta.quote_source`, `meta.quote_time` and
+`meta.quote_time_semantics` for upstream provenance; MCP returns the same provider
+fields as `source`, `quote_time` and `quote_time_semantics`. A fresh response does
+not establish a fresh quote. See [market-tool metadata](../design/v4/MARKET_TOOLS.md).
+
 For failed retrieval, refresh the affected panel; observe whether old results were
 cleared or are explicitly labelled previous. For a failed model run, check its
 status and retry manually. For an uncertain financial/research save, inspect the

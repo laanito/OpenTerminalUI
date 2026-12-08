@@ -53777,6 +53777,7 @@
     },
     "/api/v1/quote/{symbol}": {
       "get": {
+        "description": "Read a quote; meta.timestamp is response time, not provider market time.\n\nmeta.source identifies OTUI. quote_source/quote_time/quote_time_semantics\npreserve known provider identity and distinguish market time from provider\nupdate time. Missing provider time stays null; freshness is not established.",
         "operationId": "get_public_quote_api_v1_quote__symbol__get",
         "parameters": [
           {
