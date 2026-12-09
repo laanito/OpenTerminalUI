@@ -6483,11 +6483,12 @@
                     "notes:write",
                     "journal:write",
                     "journal:delete",
-                    "portfolio:read"
+                    "portfolio:read",
+                    "portfolio:holdings"
                   ],
                   "type": "string"
                 },
-                "maxItems": 10,
+                "maxItems": 11,
                 "type": "array"
               },
               {

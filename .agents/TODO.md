@@ -1,5 +1,36 @@
 # Current project state and backlog
 
+Current slice (2026-12-09): #390 merged. Recorded holdings reads implemented;
+see `docs/design/v4/HOLDINGS_READS.md`.
+
+- [x] **Holdings/lot reads with separate authority.** portfolio_holdings/get,
+      additional portfolio:holdings + parent portfolio:read, shared account selection,
+      old-grant isolation and dependency UI/backend. Bounded joined SQL, stable UUID
+      paging/anchors, unknown cost versus zero, stored lot notes with truncation.
+      No ledger valuation/providers/models/embeddings/DDL/source writes or content
+      clock. Delivery validates actual current lot/account binding as well as grant/
+      owner, withholding moved/deleted or no-longer-permitted private source rows.
+- [x] **Local checks.** Offline backend2452 pass/7 PG skips/18 isolated cases,
+      coverage80.43%;17 real SDK profiles and standalone scripting timeout pass;
+      frontend1366/build and desktop/mobile consent tests pass. Actual disposable
+      migrated PostgreSQL projections/paging/Unicode truncation/null-vs-zero and
+      moved-source denial pass, without bypassing pytest PG guard.
+- [ ] **Holdings PR CI and installed acceptance.** Preserve desired client ceiling
+      scopes, add portfolio:holdings (requires portfolio:read), reconnect/approve
+      accounts and refresh worker discovery. No env edit. Use HOLDINGS_READS.md's
+      read-only prompt; no private values/narratives/IDs in public documentation.
+      Prior installed account-settings acceptance is not holdings acceptance.
+- [ ] **Next Portfolio v4 work.** Bounded ledger/transaction and reporting evidence
+      under additional authority; safe denomination/currency change, receipts,
+      content-aware destructive deletion and full operation/correction/research/
+      evidence/import/export/separate-fund contracts remain. No current financial
+      MCP writes. Broader private/saved research/synthesis and ops/remote gates remain.
+- [ ] **Earlier deferrals stay open.** Installed Journal CSV explicitly deferred;
+      no new installed crypto retest claimed. Legacy scripting worker termination
+      and inherited provider-dependent test isolation remain v5 follow-ups.
+
+Earlier implementation snapshots and their checkboxes below are historical.
+
 Current slice (2026-12-09): #389 merged; installed Portfolio account SETTINGS reads
 accepted for the tested all-owned/single-account case. See
 `docs/design/v4/PORTFOLIO_READS.md`.

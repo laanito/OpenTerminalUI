@@ -211,9 +211,17 @@ and future owned portfolios**. Approval starts with no account selection. Settin
 → Agents shows the scope of that connection and lets you revoke it. Existing
 connections need fresh consent after the host enables this capability. These tools
 read account settings, mandates and recorded opening cash; opening cash is not
-current cash or portfolio valuation. Holdings, transactions, reports and changes
-are separate future workflows. See [Portfolio MCP account reads](../design/v4/PORTFOLIO_READS.md)
+current cash or portfolio valuation. Transactions, reports and changes
+remain separate future workflows. See [Portfolio MCP account reads](../design/v4/PORTFOLIO_READS.md)
 for setup and a read-only acceptance prompt.
+
+**Portfolio holdings reading** additionally permits recorded open-lot summaries and
+the notes stored on an individual lot. It requires account reading and uses the
+same account selection. Existing grants need fresh consent for this extra scope.
+Unknown cost remains unknown; stored unit costs and observation dates are not
+verified ledger cost or acquisition dates. Quotes, valuation, contextual Notes,
+transaction history and changes are excluded. See
+[recorded holdings through MCP](../design/v4/HOLDINGS_READS.md) for setup and testing.
 
 Terminal API keys are separate from model/provider keys;
 see [API reference](../API_REFERENCE.md) for actual route/scope support. API browsing

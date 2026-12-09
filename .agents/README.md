@@ -1,5 +1,34 @@
 # External-agent project context
 
+Current slice (2026-12-09): #390 merged. Next PR adds portfolio_holdings and
+portfolio_holding_get under additional portfolio:holdings PLUS portfolio:read,
+using the same explicit account allowlist. Old grants gain nothing; host must
+retain desired existing scopes, add the new one, then fresh owner consent and
+actual agent/worker discovery refresh. No env/dependency/migration change. Parent
+checkbox/backend prerequisite enforced; removing account read clears holdings.
+Connection status adds portfolio_holdings_reads; financial_writes remains false.
+Bounded joined owner/account SQL, UUID lot paging (limit1..20), safe not_found/
+empty/invalid_cursor/unavailable, null unknown versus recorded zero cost; no lot
+narratives in list. Detail bounds stored h.notes only, excluding contextual Notes/
+ledger/opening JSON/Brain. Recorded dates can be opening observations; costs are
+not ledger replay or quotes/valuation; shares not verified contract exposure.
+Nonpositive shares flagged partial. No content revision or snapshot; parent account
+revision is not a lot/ledger clock. Post-result authority rechecks actual lot-to-
+account binding too: transfer/delete/revocation/restriction/owner changes withhold
+output. Closed discovery/dispatch; no provider/model/FX/index/source writes.
+Synthetic checks/17 SDK profiles (all11 public scopes and paired read scopes)/
+desktop+mobile Chrome/build pass; offline coverage2452 pass/7 PG skips/18 separate,
+coverage80.43%;1366 frontend tests pass. Isolated legacy scripting timeout passes.
+Actual disposable migrated PG probe covers joins/null-zero cost/duplicate labels/
+Unicode bounds/paging/moved-source denial without bypassing PG pytest guard.
+PR CI and installed holdings acceptance pending; HOLDINGS_READS.md has read-only
+prompt. Prior account-settings all-owned single-account acceptance remains distinct;
+no private IDs/values copied. Journal CSV stays explicitly deferred, crypto retest
+not newly claimed. Ledger/reporting reads, receipts/safe account writes/corrections/
+research/import/export/funds and remaining v4 remote/ops/research gates remain.
+Legacy daemon/provider test-isolation follow-ups stay v5. No production DB/client/
+deployment actions. Earlier snapshots below are historical.
+
 Current slice (2026-12-09): #389 merged. It adds portfolio_list/get/primary_get
 for account SETTINGS only under independent portfolio:read and explicit browser
 account selection. Scope's settings-only meaning is fixed; holdings/ledger/reporting
