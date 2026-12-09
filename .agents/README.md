@@ -1,5 +1,28 @@
 # External-agent project context
 
+Current fix (2026-12-09): #391 merged; installed OAuth rejected explicit Portfolio
+scopes with invalid_scope. Reproduced actual GET /oauth/authorize400 for even
+connection:read+portfolio:read: Authlib protocol registry still had old9 while
+discovery/store/enrollment knew11. New PUBLIC_SCOPES shared by protocol/discovery/
+CLI/store removes drift, preserving legacy research:read storage-only support and
+existing host ceilings/consent/tool/account checks. No auth bypass or scope auto-
+grant; no env/dependency/migration/client/token rewrite. Valid explicit holdings
+request needs connection:read portfolio:read portfolio:holdings; missing parent
+still rejected. Temporary affected-host workaround: keep host enrollment intact,
+request scope=connection:read in initial OAuth, explicitly enable both Portfolio
+permissions/accounts in consent. Queryless access logs are deliberate redaction;
+new warning logs fixed OAuth error code only, never URL/state/codes/body.
+Direct HTTP regressions prove valid explicit account/holdings/all11 requests reach
+consent and token exchange; registry/schema parity, no grants on invalid scopes,
+client ceiling/parent/unknown checks and safe logging tested. Prior SDK used the
+connection-only challenge path plus browser-selected scopes, missing this initial
+query branch; do not infer direct-request coverage from SDK matrix alone.
+Local97 scope/store/account/holding cases and17 real SDK profiles pass; full offline
+backend2459 pass/7 PG skips/18 isolated, coverage80.45%. Isolated scripting timeout
+and API/surface/mock guards pass. No frontend/runtime-data changes. PR CI pending.
+No new installed holdings acceptance claimed; Journal CSV
+still explicitly deferred. Earlier implementation snapshots below are historical.
+
 Current slice (2026-12-09): #390 merged. Next PR adds portfolio_holdings and
 portfolio_holding_get under additional portfolio:holdings PLUS portfolio:read,
 using the same explicit account allowlist. Old grants gain nothing; host must

@@ -30,6 +30,12 @@ account reading and using the same account selection. Stored lot records/notes
 are not ledger-replayed cost or current valuation. Existing grants gain nothing;
 enroll the extra scope, reconnect and refresh discovery to use them.
 
+Initial authorization URLs requesting holdings explicitly must include
+`connection:read portfolio:read portfolio:holdings`. Discovery and Authlib use the
+same public scope registry. Authorization failures log their fixed OAuth error
+code only; access-log queries stay intentionally redacted, so a bare-looking
+`GET /oauth/authorize` log does not establish that the agent omitted parameters.
+
 The [public market tools](MARKET_TOOLS.md) add catalogue resolution and quotes,
 requiring an explicitly enabled `market:read` client ceiling plus fresh owner
 consent. Existing grants are never expanded automatically. That document contains

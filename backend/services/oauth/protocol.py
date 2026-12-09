@@ -12,6 +12,7 @@ from authlib.oauth2.rfc6749 import InvalidRequestError
 from starlette.responses import JSONResponse
 
 from backend.models.oauth import OAuthClient
+from backend.services.oauth.scopes import PUBLIC_SCOPES
 
 
 class PublicClient:
@@ -77,7 +78,7 @@ class RefreshGrant(RefreshTokenGrant):
 
 class OAuthProtocol(AuthorizationServer):
     def __init__(self, store):
-        super().__init__(scopes_supported=["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete"])
+        super().__init__(scopes_supported=list(PUBLIC_SCOPES))
         self.store = store
         self.register_grant(CodeGrant, [S256Only(required=True)])
         self.register_grant(RefreshGrant)

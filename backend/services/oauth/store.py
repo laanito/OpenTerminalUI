@@ -26,8 +26,9 @@ from backend.models.core import PortfolioORM, PortfolioHoldingORM
 from backend.models.oauth import OAuthAccessToken, OAuthAuditEvent, OAuthClient, OAuthCode, OAuthGrant, OAuthRefreshToken, OAuthTokenFamily
 from backend.models.user import User
 from backend.services.oauth.settings import OAuthSettings, canonical_url
+from backend.services.oauth.scopes import PUBLIC_SCOPES
 
-SUPPORTED_SCOPES = frozenset({"research:read", "connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings"})
+SUPPORTED_SCOPES = frozenset({"research:read", *PUBLIC_SCOPES})
 _VERIFIER = re.compile(r"[A-Za-z0-9._~-]{43,128}\Z")
 _CHALLENGE = re.compile(r"[A-Za-z0-9_-]{43}\Z")
 
