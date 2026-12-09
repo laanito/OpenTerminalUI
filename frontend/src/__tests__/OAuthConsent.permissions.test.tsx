@@ -114,3 +114,38 @@ test("removing Journal reading also removes selected edit and delete authority",
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read"]));
 });
+
+const portfolioOptions = [{ id, name: "Core" }, { id: "22222222-2222-4222-8222-222222222222", name: "Europe" }];
+test("Portfolio reading needs an explicit account selection without implying other private scopes", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "portfolio:read", "journal:read"], portfolio_options: portfolioOptions });
+  page(); const box = await screen.findByRole("checkbox", { name: /Allow Portfolio account reading/ });
+  expect(box).not.toBeChecked(); fireEvent.click(box);
+  expect(screen.getByRole("radio", { name: "Only selected portfolios" })).toBeChecked();
+  expect(screen.getByRole("radio", { name: "All current and future owned portfolios" })).not.toBeChecked();
+  expect(screen.getByRole("button", { name: "Approve connection" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox", { name: /^Core/ }));
+  expect(screen.getByRole("checkbox", { name: /Allow Journal reading/ })).not.toBeChecked();
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read"], { portfolio_ids: [id], all_portfolios: false }));
+});
+
+test("all-owned Portfolio consent is explicit, includes future accounts, and sends no conflicting IDs", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, scopes: ["connection:read", "portfolio:read"], available_scopes: ["connection:read", "portfolio:read"], portfolio_options: portfolioOptions, portfolio_has_more: true });
+  page(); expect(await screen.findByRole("button", { name: "Approve connection" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("checkbox", { name: /^Core/ }));
+  fireEvent.click(screen.getByRole("radio", { name: "All current and future owned portfolios" }));
+  expect(screen.getByText(/The first 100 accounts/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read"], { portfolio_ids: [], all_portfolios: true }));
+});
+
+test("removing and readding Portfolio reading resets account authority; denial needs no account", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, scopes: ["connection:read", "portfolio:read"], available_scopes: ["connection:read", "portfolio:read"], portfolio_options: portfolioOptions });
+  page(); fireEvent.click(await screen.findByRole("radio", { name: "All current and future owned portfolios" }));
+  const box = screen.getByRole("checkbox", { name: /Allow Portfolio account reading/ });
+  fireEvent.click(box); fireEvent.click(box);
+  expect(screen.getByRole("radio", { name: "Only selected portfolios" })).toBeChecked();
+  expect(screen.getByRole("button", { name: "Approve connection" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "Deny connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "deny", ["connection:read", "portfolio:read"]));
+});

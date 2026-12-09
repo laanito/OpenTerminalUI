@@ -4,7 +4,8 @@ Callers establish browser/admin authority before client registration or consent.
 Each public operation owns a fresh database transaction. Never call it inside an
 existing financial transaction. No provider/LLM/network work occurs under locks.
 Named Notes and Journal capabilities require explicit host enrollment and owner
-consent. Journal deletion is separate; none grants Portfolio or broker authority.
+consent. Journal deletion is separate. Independent portfolio:read grants bounded
+account-settings access only; no scope here grants financial writes or broker authority.
 """
 from __future__ import annotations
 
@@ -26,7 +27,7 @@ from backend.models.oauth import OAuthAccessToken, OAuthAuditEvent, OAuthClient,
 from backend.models.user import User
 from backend.services.oauth.settings import OAuthSettings, canonical_url
 
-SUPPORTED_SCOPES = frozenset({"research:read", "connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete"})
+SUPPORTED_SCOPES = frozenset({"research:read", "connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read"})
 _VERIFIER = re.compile(r"[A-Za-z0-9._~-]{43,128}\Z")
 _CHALLENGE = re.compile(r"[A-Za-z0-9_-]{43}\Z")
 
@@ -317,6 +318,24 @@ class OAuthStore:
             return None
         return Principal(grant.user_id, grant.client_id, grant.id, frozenset(grant.scopes),
                          tuple(grant.portfolio_ids) if grant.portfolio_ids is not None else None, saved.expires_at)
+
+    def verify_portfolio_delivery(self, token: str, *, portfolio_ids: list[str], account_scope: str) -> bool:
+        """Recheck live read authority and every delivered owner/account after work."""
+        if len(portfolio_ids) > 20:
+            return False
+        with self.sessions.begin() as db:
+            principal = self.verify_access_in_session(db, token, resource=self.settings.resource,
+                required_scopes=frozenset({"connection:read", "portfolio:read"}))
+            if principal is None:
+                return False
+            expected_scope = "all_owned_current_and_future" if principal.portfolio_ids is None else "selected_owned"
+            if account_scope != expected_scope:
+                return False
+            targets = set(portfolio_ids)
+            if principal.portfolio_ids is not None and not targets <= set(principal.portfolio_ids):
+                return False
+            owned = set(db.scalars(select(PortfolioORM.id).where(PortfolioORM.user_id == principal.owner_id, PortfolioORM.id.in_(targets))))
+            return owned == targets
 
     def list_grants(self, *, owner_id: str, limit: int = 50, offset: int = 0) -> list[GrantView]:
         if type(limit) is not int or type(offset) is not int or not 1 <= limit <= 100 or not 0 <= offset <= 10000:

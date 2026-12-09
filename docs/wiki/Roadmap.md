@@ -199,9 +199,12 @@ installed acceptance for tested unknown-unit coverage, paging and window rejecti
 CSV preview/submit/recovery under existing Journal writing, original batch/row
 outcomes and no implicit indexing. The maintainer defers installed CSV acceptance
 (2026-12-08); it is not passed. The
-[shared account prerequisite](../design/v4/PORTFOLIO_ACCOUNTS.md) extracts owned
+[shared account prerequisite](../design/v4/PORTFOLIO_ACCOUNTS.md) merged as #388 with owned
 Portfolio settings services, revisions and derived-research cleanup for REST reuse.
-It enables no Portfolio MCP authority. Receipt/recovery, opening-cash denomination
+The [account read slice](../design/v4/PORTFOLIO_READS.md) now exposes account
+settings list/detail/primary under independent Portfolio reading and explicit
+selected/all-owned consent; installed acceptance is pending. It does not expose
+holdings, ledger, reporting or changes. Receipt/recovery, opening-cash denomination
 guards, content-aware deletion and full Portfolio management remain v4 work.
 Broader source/domain research and explicit
 Brain synthesis remain work;

@@ -18,6 +18,12 @@ expanded. The [Journal lifecycle](JOURNAL_LIFECYCLE.md) adds separately approved
 editing and deletion permissions, both requiring Journal read access. Portfolio
 writes remain unavailable.
 
+[Portfolio account reads](PORTFOLIO_READS.md) add separately enrolled and freshly
+approved `portfolio:read`, with an explicit selected-account or all-current-and-
+future choice. The three tools expose settings and recorded opening cash, not
+current balances, holdings, ledger, reports or writes. Existing grants gain
+nothing from deployment or discovery refresh; reconnect for this permission.
+
 The [public market tools](MARKET_TOOLS.md) add catalogue resolution and quotes,
 requiring an explicitly enabled `market:read` client ceiling plus fresh owner
 consent. Existing grants are never expanded automatically. That document contains

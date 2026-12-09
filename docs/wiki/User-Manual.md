@@ -204,6 +204,17 @@ row identities without reimporting after a lost response. Every row must validat
 no Portfolio transaction or embedding is created. See
 [MCP Journal import](../design/v4/JOURNAL_IMPORT.md) for row keys, limits, migration
 and a synthetic acceptance prompt. This does not add a browser import dialog.
+
+**Portfolio account reading** is a separate agent permission. On the consent page,
+select the owned accounts the agent may inspect, or explicitly choose **All current
+and future owned portfolios**. Approval starts with no account selection. Settings
+→ Agents shows the scope of that connection and lets you revoke it. Existing
+connections need fresh consent after the host enables this capability. These tools
+read account settings, mandates and recorded opening cash; opening cash is not
+current cash or portfolio valuation. Holdings, transactions, reports and changes
+are separate future workflows. See [Portfolio MCP account reads](../design/v4/PORTFOLIO_READS.md)
+for setup and a read-only acceptance prompt.
+
 Terminal API keys are separate from model/provider keys;
 see [API reference](../API_REFERENCE.md) for actual route/scope support. API browsing
 is available at the backend's `/docs`. Account password changes require the current

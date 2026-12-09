@@ -12,6 +12,9 @@ TOOL_SCOPES = {
     "instrument_history": frozenset({"connection:read", "market:history"}),
     "instrument_technical": frozenset({"connection:read", "market:technical"}),
     "research_search": frozenset({"connection:read", "research:notes"}),
+    "portfolio_list": frozenset({"connection:read", "portfolio:read"}),
+    "portfolio_get": frozenset({"connection:read", "portfolio:read"}),
+    "portfolio_primary_get": frozenset({"connection:read", "portfolio:read"}),
     "journal_list": frozenset({"connection:read", "journal:read"}),
     "journal_get": frozenset({"connection:read", "journal:read"}),
     "journal_stats": frozenset({"connection:read", "journal:read"}),
@@ -34,6 +37,11 @@ TOOL_SCOPES = {
 
 
 TOOL_ANY_SCOPES = {"journal_operation_get": frozenset({"journal:write", "journal:delete"})}
+PORTFOLIO_ARGUMENTS = {
+    "portfolio_list": frozenset({"limit", "after_id"}),
+    "portfolio_get": frozenset({"portfolio_id"}),
+    "portfolio_primary_get": frozenset(),
+}
 
 
 def tool_allowed(name, scopes):
@@ -56,14 +64,26 @@ class ScopedMCPServer(MCPServer):
         principal = await principal_for(self.grant_store, TOOL_SCOPES["connection_status"])
         if principal is None:
             return []
-        return [tool for tool in await super().list_tools()
-                if tool_allowed(tool.name, principal.scopes)]
+        tools = []
+        for tool in await super().list_tools():
+            if not tool_allowed(tool.name, principal.scopes):
+                continue
+            if tool.name in PORTFOLIO_ARGUMENTS:
+                # The SDK ignores surplus top-level arguments by default. Keep
+                # discovery and our explicit dispatch validation consistent.
+                tool = tool.model_copy(update={"input_schema": {**tool.input_schema, "additionalProperties": False}})
+            tools.append(tool)
+        return tools
 
     async def call_tool(self, name, arguments, context=None):
         required = TOOL_SCOPES.get(name)
         principal = await principal_for(self.grant_store, required) if required is not None else None
         if principal is None or not tool_allowed(name, principal.scopes):
             raise ToolError("Tool access denied. Reconnect with the required permissions and owner approval.")
+        if name in PORTFOLIO_ARGUMENTS and arguments is not None and (
+            not isinstance(arguments, dict) or set(arguments) - PORTFOLIO_ARGUMENTS[name]
+        ):
+            raise ToolError("Use only the declared Portfolio tool arguments; account ownership comes from the connection.")
         result = await super().call_tool(name, arguments, context)
         # Recovery is discoverable under either Journal mutation scope, but a
         # returned receipt must retain its ORIGINAL action's authority at delivery.
@@ -89,4 +109,21 @@ class ScopedMCPServer(MCPServer):
                 recovery = "journal_import_get" if name == "journal_import" else "notes_operation_get" if name == "notes_upsert_external" else "journal_operation_get"
                 raise ToolError(f"Connection permission changed; the action may already have committed. After reconnecting, use {recovery} with the SAME operation_id before retrying. Do not create a replacement ID.")
             raise ToolError("Connection permission changed before the result completed. Reconnect before retrying.")
+        if name in {"portfolio_list", "portfolio_get", "portfolio_primary_get"}:
+            structured = getattr(result, "structured_content", None)
+            if isinstance(structured, BaseModel):
+                structured = structured.model_dump(mode="json")
+            if not isinstance(structured, dict):
+                raise ToolError("Portfolio read result unavailable")
+            rows = structured.get("accounts", []) if name == "portfolio_list" else ([structured["account"]] if structured.get("account") else [])
+            if not isinstance(rows, list) or any(not isinstance(row, dict) or not isinstance(row.get("id"), str) for row in rows):
+                raise ToolError("Portfolio read result unavailable")
+            token = get_access_token()
+            try:
+                allowed = await run_in_threadpool(self.grant_store.verify_portfolio_delivery,
+                    token.token if token else "", portfolio_ids=[row["id"] for row in rows], account_scope=structured.get("account_scope"))
+            except Exception:
+                raise ToolError("Portfolio read authority could not be confirmed before delivery.") from None
+            if not allowed:
+                raise ToolError("Portfolio permission changed before delivery. Reconnect and review the permitted accounts.")
         return result

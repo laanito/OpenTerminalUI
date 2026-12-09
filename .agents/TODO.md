@@ -1,5 +1,36 @@
 # Current project state and backlog
 
+Current slice (2026-12-09): #388 merged; new Portfolio account SETTINGS reads
+implemented. See `docs/design/v4/PORTFOLIO_READS.md`.
+
+- [x] **Bounded account reads/consent.** portfolio_list/get/primary_get under
+      separate portfolio:read; explicit selected/all-owned accounts (future accounts
+      only with explicit all choice), no auto-creation/primary substitution, bounded
+      SQL projections/text/cursors and post-result owner/account authority rechecks.
+      Closed discovery/input dispatch. No financial writes, models/providers/index
+      work, new dependency/env/migration. Scope does not grow to other private data.
+- [x] **Local checks.** Offline coverage2440 pass/7 PG skips/17 isolated cases;
+      coverage80.51%. All16 real SDK scope profiles and standalone scripting timeout
+      pass;1365 frontend/build, desktop/mobile Chrome consent flow, API/surface/mock
+      guards and standalone actual migrated PG read/consent/delivery probe pass.
+      Focused added invalid-cash and safe delivery-failure cases also pass.
+- [ ] **PR CI and installed account-read acceptance.** Update host client ceiling
+      retaining existing desired scopes, add portfolio:read, reconnect and approve
+      accounts explicitly. No env edit. Use read-only prompt in PORTFOLIO_READS.md;
+      don't publish mandates/cash/account IDs. SDK tests are not installed sign-off.
+- [ ] **Remaining Portfolio v4 workflows.** Holdings/lots, ledger/reporting evidence
+      with additional explicit read authority; receipts/recovery, safe opening-cash
+      denomination/base changes and content-aware destructive deletion; operation
+      management/corrections, research/evidence repair, import/export and separate
+      funds. Current settings revision is not a ledger/holdings clock.
+- [ ] **Deferred/remaining gates stay open.** Installed Journal CSV explicitly
+      deferred by maintainer, installed crypto metadata retest unresolved; broader
+      private/saved research and synthesis, operational lifecycle/capacity and remote
+      release acceptance remain v4. Legacy scripting worker termination and inherited
+      test-provider isolation remain recorded below for v5; no scope creep here.
+
+Earlier implementation snapshots and their checkboxes below are historical.
+
 Current slice (2026-12-08): #387 merged. Portfolio account-domain prerequisite
 implemented; no Portfolio MCP authority enabled. See
 `docs/design/v4/PORTFOLIO_ACCOUNTS.md` for precise contracts and remaining gates.

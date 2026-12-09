@@ -9,7 +9,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import and_, or_, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Query, Session
 from sqlalchemy.orm.exc import StaleDataError
 
 from backend.models import (
@@ -75,9 +75,7 @@ def owned_account(
             and not connection.connection.driver_connection.in_transaction
         ):
             connection.exec_driver_sql("BEGIN IMMEDIATE")
-    query = db.query(PortfolioORM).filter(
-        PortfolioORM.id == portfolio_id, PortfolioORM.user_id == str(owner_id)
-    )
+    query = owned_accounts(db, owner_id).filter(PortfolioORM.id == portfolio_id)
     if lock:
         query = query.with_for_update().populate_existing()
     row = query.first()
@@ -86,10 +84,14 @@ def owned_account(
     return row
 
 
+def owned_accounts(db: Session, owner_id: str) -> Query[PortfolioORM]:
+    """Owner-bound query for bounded read projections as well as ORM lookups."""
+    return db.query(PortfolioORM).filter(PortfolioORM.user_id == str(owner_id))
+
+
 def primary_account(db: Session, owner_id: str) -> PortfolioORM | None:
     return (
-        db.query(PortfolioORM)
-        .filter(PortfolioORM.user_id == str(owner_id))
+        owned_accounts(db, owner_id)
         .order_by(PortfolioORM.created_at.asc(), PortfolioORM.id.asc())
         .first()
     )

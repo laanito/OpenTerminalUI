@@ -5,6 +5,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { decideConnection, reviewConnection, type ConsentReview } from "../api/oauth";
 
 const scopeDescriptions: Record<string, string> = {
+  "portfolio:read": "Read selected Portfolio account settings, mandates and recorded opening cash. Opening cash is not current cash or valuation. No holdings, ledger, reports, changes, embeddings or answer generation in this slice.",
   "connection:read": "Check this agent’s connection and approved capabilities.",
   "market:read": "Search the public instrument catalogue and retrieve quotes from configured market-data providers.",
   "market:history": "Read bounded daily closing-price history from configured market-data providers.",
@@ -16,6 +17,7 @@ const scopeDescriptions: Record<string, string> = {
   "journal:read": "Read your Journal entries, recorded trade details and narratives, plus bounded statistics, calendar, P&L curves and missing-field checks. Monetary results stay separate by recorded unit. No portfolio access, changes or answer generation.",
 };
 const optionalPermissions: Array<{ scope: string; label: string; requires?: string }> = [
+  { scope: "portfolio:read", label: "Allow Portfolio account reading: inspect settings for accounts you select below." },
   { scope: "notes:write", label: "Allow Note ingestion: create or replace supported external Notes and optionally index them." },
   { scope: "market:read", label: "Allow public market research: search listings and read quotes." },
   { scope: "market:history", label: "Allow public price history: read bounded daily closing prices." },
@@ -32,13 +34,15 @@ export function OAuthConsentPage() {
   const id = params.get("request") || "";
   const [review, setReview] = useState<ConsentReview | null>(null);
   const [selectedScopes, setSelectedScopes] = useState<string[]>([]);
+  const [portfolioIds, setPortfolioIds] = useState<string[]>([]);
+  const [allPortfolios, setAllPortfolios] = useState(false);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const writing = useRef(false);
   useEffect(() => {
     let live = true;
-    setReview(null); setError("");
+    setReview(null); setError(""); setPortfolioIds([]); setAllPortfolios(false);
     if (!/^[a-f0-9-]{36}$/i.test(id)) { setError("This connection request is missing or invalid. Start again from your agent."); return; }
     void reviewConnection(id).then(value => {
       if (live) { setReview(value); setName(value.client_name); setSelectedScopes(value.scopes); }
@@ -47,13 +51,17 @@ export function OAuthConsentPage() {
   }, [id, user?.id]);
   const understood = review && [...review.scopes, ...(review.available_scopes || [])].every(scope => Object.prototype.hasOwnProperty.call(scopeDescriptions, scope));
   function selectScope(scope: string, checked: boolean) {
+    if (scope === "portfolio:read" && !checked) { setPortfolioIds([]); setAllPortfolios(false); }
     setSelectedScopes(current => checked ? [...new Set([...current, scope])] : current.filter(value => value !== scope && !(scope === "journal:read" && ["journal:write", "journal:delete"].includes(value))));
   }
   async function decide(decision: "approve" | "deny") {
-    if (!review || writing.current || (decision === "approve" && (!name.trim() || !understood))) return;
+    if (!review || writing.current || (decision === "approve" && (!name.trim() || !understood || (selectedScopes.includes("portfolio:read") && !allPortfolios && !portfolioIds.length)))) return;
     writing.current = true; setBusy(true); setError("");
     try {
-      const result = await decideConnection(id, review.csrf_token, name.trim() || review.client_name, decision, selectedScopes);
+      const base = [id, review.csrf_token, name.trim() || review.client_name, decision, selectedScopes] as const;
+      const result = selectedScopes.includes("portfolio:read") && decision === "approve"
+        ? await decideConnection(...base, { portfolio_ids: allPortfolios ? [] : portfolioIds, all_portfolios: allPortfolios })
+        : await decideConnection(...base);
       // Destination comes only from the server-validated registered redirect,
       // never the browser query. No tokens are stored in this page.
       const target = new URL(result.redirect_url);
@@ -70,12 +78,21 @@ export function OAuthConsentPage() {
         <p className="break-words text-sm">Signed in as {user?.email}</p>
         <ul aria-label="Requested permissions" className="list-disc space-y-2 pl-5 text-sm">{selectedScopes.map(scope => <li key={scope}>{Object.prototype.hasOwnProperty.call(scopeDescriptions, scope) ? scopeDescriptions[scope] : `Unrecognized permission: ${scope}`}</li>)}</ul>
         {optionalPermissions.filter(permission => review.available_scopes?.includes(permission.scope)).map(permission => <label key={permission.scope} className="flex items-start gap-3 text-sm"><input className="mt-1" type="checkbox" checked={selectedScopes.includes(permission.scope)} disabled={busy || Boolean(permission.requires && !selectedScopes.includes(permission.requires))} onChange={event => selectScope(permission.scope, event.target.checked)} /><span>{permission.label}</span></label>)}
-        <p className="text-sm">{selectedScopes.includes("notes:write") ? "This connection can create or replace the supported external Notes described above. " : "Note ingestion is not enabled. "}{selectedScopes.includes("research:notes") ? "Private Notes search is enabled. " : "Private Notes search is not enabled. "}{selectedScopes.includes("journal:read") ? "Journal reading is enabled. " : "Journal reading is not enabled. "}{selectedScopes.includes("journal:write") ? "Journal editing is enabled. " : "Journal editing is not enabled. "}{selectedScopes.includes("journal:delete") ? "Journal deletion is enabled. " : "Journal deletion is not enabled. "}It cannot access portfolios or financial/promoted-Brain Notes, or place broker trades.</p>
+        {selectedScopes.includes("portfolio:read") && <fieldset disabled={busy} className="min-w-0 space-y-3 rounded border border-terminal-border p-3 text-sm">
+          <legend className="px-1">Portfolio account access</legend>
+          <label className="flex items-start gap-3"><input type="radio" name="portfolio-access" checked={!allPortfolios} onChange={() => setAllPortfolios(false)} /><span>Only selected portfolios</span></label>
+          <label className="flex items-start gap-3"><input type="radio" name="portfolio-access" checked={allPortfolios} onChange={() => setAllPortfolios(true)} /><span>All current and future owned portfolios</span></label>
+          {!allPortfolios && <div className="max-h-64 space-y-2 overflow-y-auto" role="group" aria-label="Select portfolios">{(review.portfolio_options || []).map(account => <label key={account.id} className="flex min-w-0 items-start gap-3"><input className="mt-1" type="checkbox" checked={portfolioIds.includes(account.id)} onChange={event => setPortfolioIds(current => event.target.checked ? [...current, account.id] : current.filter(value => value !== account.id))} /><span className="min-w-0 break-words">{account.name}<span className="block break-all text-xs text-terminal-muted">{account.id}</span></span></label>)}{!review.portfolio_options?.length && <p>No portfolios available for selection.</p>}</div>}
+          {review.portfolio_has_more && <p>The first 100 accounts are listed. You can select from these or explicitly allow all current and future owned portfolios.</p>}
+          {!allPortfolios && !portfolioIds.length && <p role="status">Select at least one portfolio to approve Portfolio reading.</p>}
+          <p>Selected accounts stay fixed. All-owned access also includes accounts you create later. These tools read account settings, not balances or transactions.</p>
+        </fieldset>}
+        <p className="text-sm">{selectedScopes.includes("notes:write") ? "This connection can create or replace the supported external Notes described above. " : "Note ingestion is not enabled. "}{selectedScopes.includes("research:notes") ? "Private Notes search is enabled. " : "Private Notes search is not enabled. "}{selectedScopes.includes("journal:read") ? "Journal reading is enabled. " : "Journal reading is not enabled. "}{selectedScopes.includes("journal:write") ? "Journal editing is enabled. " : "Journal editing is not enabled. "}{selectedScopes.includes("journal:delete") ? "Journal deletion is enabled. " : "Journal deletion is not enabled. "}{selectedScopes.includes("portfolio:read") ? "Portfolio account reading is enabled for your selection. " : "Portfolio access is not enabled. "}It cannot change portfolios, read financial/promoted-Brain Notes, or place broker trades.</p>
         {!understood && <p role="alert" className="text-sm">This browser cannot describe all requested permissions. Approval is unavailable; deny or update the terminal first.</p>}
         <details className="rounded border border-terminal-border p-3"><summary className="cursor-pointer text-sm">Connection details</summary><dl className="mt-3 space-y-2 break-all text-sm"><dt>Registered callback</dt><dd>{review.redirect_uri}</dd><dt>Requested scope</dt><dd>{review.scopes.join(", ")}</dd><dt>Request expires</dt><dd>{new Date(review.expires_at * 1000).toLocaleString()}</dd></dl></details>
         <label className="block space-y-1"><span className="text-sm">Connection name</span><input className={AUTH_INPUT_CLASS} value={name} onChange={event => setName(event.target.value)} maxLength={128} disabled={busy} /></label>
         <p className="text-sm text-terminal-muted">Once connected, the agent can run permitted tasks without asking again. Revoke access from Settings → Agents.</p>
-        <div className="flex flex-wrap gap-3"><button className={AUTH_BUTTON_CLASS} disabled={busy || !name.trim() || !understood} onClick={() => void decide("approve")}>Approve connection</button><button className={AUTH_BUTTON_CLASS} disabled={busy} onClick={() => void decide("deny")}>Deny connection</button></div>
+        <div className="flex flex-wrap gap-3"><button className={AUTH_BUTTON_CLASS} disabled={busy || !name.trim() || !understood || (selectedScopes.includes("portfolio:read") && !allPortfolios && !portfolioIds.length)} onClick={() => void decide("approve")}>Approve connection</button><button className={AUTH_BUTTON_CLASS} disabled={busy} onClick={() => void decide("deny")}>Deny connection</button></div>
       </>}
       {error && <p role="alert" className="rounded border border-terminal-neg p-3 text-sm">{error}</p>}
       <Link to="/equity/settings" className="inline-block text-sm text-terminal-accent underline">Return to Settings</Link>
