@@ -1,6 +1,6 @@
 # External-agent project context
 
-Current slice (2026-12-09): #388 merged. Next PR adds portfolio_list/get/primary_get
+Current slice (2026-12-09): #389 merged. It adds portfolio_list/get/primary_get
 for account SETTINGS only under independent portfolio:read and explicit browser
 account selection. Scope's settings-only meaning is fixed; holdings/ledger/reporting
 and other private-source access need additional explicit authority, not silent
@@ -25,7 +25,15 @@ projections/paging/true-primary/selected+all consent/delivery checks pass. Offli
 coverage2440 pass/7 PG skips/17 separately run; coverage80.51%. All16 loopback SDK
 cases and isolated legacy scripting timeout pass;1365 frontend/build and API/
 surface/mock guards pass. Additional bad-cash/delivery-error focused checks pass.
-CI and installed account-read acceptance pending. Journal CSV acceptance stays
+Installed Hermes all-owned single-account flow accepted after fresh consent:
+connection/capabilities/read-only flag, available list with no continuation,
+detail revision/currency/description-length/no-truncation and correct opening-cash/
+time caveats, same permitted primary, no source changes. No private IDs, mandates,
+description lengths or amounts copied to repo. Paging, selected-account exclusion,
+empty/not-found/truncation and in-flight changes remain automated-only coverage;
+no new live claims for them or independent economic/history verification.
+See PORTFOLIO_READS.md. This acceptance update is documentation-only; no new tests
+or deployment/provider/client actions. Journal CSV acceptance stays
 explicitly deferred; no installed crypto retest or new financial authority inferred.
 Full Portfolio management/corrections/research/import/export/funds and remaining
 v4 research/remote/operations gates remain. Legacy timeout/provider test-isolation

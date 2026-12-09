@@ -1,6 +1,6 @@
 # Portfolio account reads through MCP
 
-After merged #388, three tools reuse the shared owned account query:
+Merged as #389 after the shared account prerequisite #388, three tools reuse the owned account query:
 `portfolio_list`, `portfolio_get`, and `portfolio_primary_get`. They expose account
 settings under new, independent `portfolio:read` consent. They do not expose
 holdings, ledger entries, valuation/reporting, contextual Notes, funds, or writes.
@@ -100,7 +100,23 @@ paging, selected/all browser-consent flow and delivery checks. No PostgreSQL pyt
 guard is bypassed. Real OAuth/SDK tests exercise the new scope alone and all ten
 public scopes together, including closed schemas and denied cross-owner reads.
 Desktop/mobile Chrome checks exercise explicit selection, approval, connection
-review and revocation. Installed acceptance is still pending.
+review and revocation.
+
+Installed Hermes acceptance was reported on 2026-12-09 after scope enrollment and
+fresh OAuth consent. The tested grant allowed all current and future owned
+accounts. Connection discovery/capabilities and the read-only authority flag were
+correct. A single-account list returned `available`, no further page and no cursor;
+detail included settings revision, recorded currency, description length, no text
+truncation, and the opening-cash/time caveats. Primary lookup returned the same
+permitted account as `available`. The workflow reported no source modifications;
+Journal CSV import was not tested. No private IDs, mandates or monetary values are
+retained in this acceptance record.
+
+This accepts the installed **all-owned, single-account flow**. Pagination,
+selected-account exclusion, empty/not-found cases, truncation and in-flight
+authority changes remain automated coverage; this run did not independently
+exercise them. Separate live calls are not a persisted snapshot or independent
+verification of account history, currency, balances or primary ordering.
 
 After host enrollment and fresh consent, give Hermes this prompt:
 

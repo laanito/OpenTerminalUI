@@ -203,7 +203,9 @@ outcomes and no implicit indexing. The maintainer defers installed CSV acceptanc
 Portfolio settings services, revisions and derived-research cleanup for REST reuse.
 The [account read slice](../design/v4/PORTFOLIO_READS.md) now exposes account
 settings list/detail/primary under independent Portfolio reading and explicit
-selected/all-owned consent; installed acceptance is pending. It does not expose
+selected/all-owned consent. Merged as #389, its tested all-owned/single-account
+connection/list/detail/primary flow has installed acceptance; other scenarios
+remain automated coverage. It does not expose
 holdings, ledger, reporting or changes. Receipt/recovery, opening-cash denomination
 guards, content-aware deletion and full Portfolio management remain v4 work.
 Broader source/domain research and explicit
