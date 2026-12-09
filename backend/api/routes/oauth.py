@@ -1,5 +1,6 @@
 """OAuth discovery/authorization/token transport and strict browser control plane."""
 from dataclasses import asdict
+import logging
 import re
 import secrets
 from typing import Literal
@@ -17,10 +18,12 @@ from backend.auth.jwt import decode_token, browser_credential_version
 from backend.models.user import User
 from backend.services.oauth.store import OAuthError, GrantView
 from backend.services.oauth.consent import ConsentReview
+from backend.services.oauth.scopes import PUBLIC_SCOPES
 
 router = APIRouter(tags=["oauth"])
 COOKIE = "otui_oauth_browser"
 bearer = HTTPBearer(auto_error=False)
+logger = logging.getLogger(__name__)
 
 
 def runtime(request: Request):
@@ -80,7 +83,7 @@ def authorization_metadata(request: Request):
     issuer = value.store.settings.issuer
     return {"issuer": issuer, "authorization_endpoint": issuer + "/oauth/authorize", "token_endpoint": issuer + "/oauth/token",
         "response_types_supported": ["code"], "grant_types_supported": ["authorization_code", "refresh_token"],
-        "token_endpoint_auth_methods_supported": ["none"], "scopes_supported": ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings"],
+        "token_endpoint_auth_methods_supported": ["none"], "scopes_supported": list(PUBLIC_SCOPES),
         "code_challenge_methods_supported": ["S256"], "authorization_response_iss_parameter_supported": True}
 
 
@@ -103,7 +106,9 @@ async def authorize(request: Request):
         response.set_cookie(COOKIE, browser, max_age=600, httponly=True, secure=value.store.settings.issuer.startswith("https:"), samesite="lax", path="/")
         return response
     except (OAuthError, OAuth2Error) as error:
-        return protocol_error(error.code if isinstance(error, OAuthError) else error.error)
+        code = error.code if isinstance(error, OAuthError) else error.error
+        logger.warning("OAuth authorization rejected (%s)", code)
+        return protocol_error(code)
 
 
 @router.post("/oauth/token", include_in_schema=False)

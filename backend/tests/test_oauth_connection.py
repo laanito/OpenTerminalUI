@@ -133,6 +133,66 @@ def test_http_consent_token_rotation_revocation_and_security_headers(data):
         assert client.get("/mcp", headers={"Authorization": "Bearer " + rotated.json()["access_token"]}).status_code == 401
 
 
+@pytest.mark.parametrize("scopes", [
+    ["connection:read", "portfolio:read"],
+    ["connection:read", "portfolio:read", "portfolio:holdings"],
+    ["connection:read", "market:read", "market:history", "market:technical", "research:notes",
+     "journal:read", "journal:write", "journal:delete", "notes:write", "portfolio:read", "portfolio:holdings"],
+])
+def test_authorize_accepts_explicit_portfolio_scopes_before_browser_consent(data, scopes):
+    data.store.set_client_scopes(client_id=data.client, scopes=scopes)
+    with browser(data) as client:
+        response = client.get("/oauth/authorize", params=query(data, scope=" ".join(scopes)), follow_redirects=False)
+        assert response.status_code == 303, response.text
+        request_id = parse_qs(urlparse(response.headers["location"]).query)["request"][0]
+        headers = {"Authorization": "Bearer " + jwt(data), "Origin": SETTINGS.issuer}
+        review = client.get(f"/api/oauth/consent/{request_id}", headers=headers)
+        assert review.status_code == 200 and set(review.json()["scopes"]) == set(scopes)
+        result = client.post(f"/api/oauth/consent/{request_id}", headers=headers, json={
+            "decision": "approve", "name": "Explicit requested scopes", "csrf_token": review.json()["csrf_token"],
+            "scopes": scopes, "portfolio_ids": [data.portfolio]})
+        assert result.status_code == 200, result.text
+        code = parse_qs(urlparse(result.json()["redirect_url"]).query)["code"][0]
+        issued = client.post("/oauth/token", data=dict(grant_type="authorization_code", client_id=data.client,
+            resource=RESOURCE, redirect_uri=REDIRECT, code=code, code_verifier=VERIFIER))
+        assert issued.status_code == 200, issued.text
+        principal = client.app.state.oauth_runtime.store.verify_access(issued.json()["access_token"], resource=RESOURCE)
+        assert principal.scopes == frozenset(scopes) and principal.portfolio_ids == (data.portfolio,)
+
+
+def test_public_scope_discovery_protocol_and_decision_schema_agree(data):
+    from backend.api.routes.oauth import Decision
+    from backend.services.oauth.scopes import PUBLIC_SCOPES
+    from backend.services.oauth.store import SUPPORTED_SCOPES
+    with browser(data) as client:
+        published = client.get("/.well-known/oauth-authorization-server").json()["scopes_supported"]
+        assert published == list(PUBLIC_SCOPES)
+        assert client.app.state.oauth_runtime.protocol.scopes_supported == published
+    choices = Decision.model_json_schema()["properties"]["scopes"]["anyOf"][0]["items"]["enum"]
+    assert set(choices) == set(published)
+    assert SUPPORTED_SCOPES == frozenset({"research:read", *published})
+    assert "research:read" not in published
+
+
+@pytest.mark.parametrize("scope,client_scopes", [
+    ("connection:read portfolio:holdings", ["connection:read", "portfolio:read", "portfolio:holdings"]),
+    ("connection:read portfolio:read", ["connection:read"]),
+    ("connection:read portfolio:write", ["connection:read", "portfolio:read", "portfolio:holdings"]),
+])
+def test_authorize_scope_failures_keep_authority_checks_and_log_only_code(data, scope, client_scopes, caplog):
+    data.store.set_client_scopes(client_id=data.client, scopes=client_scopes)
+    with browser(data) as client, caplog.at_level("WARNING", logger="backend.api.routes.oauth"):
+        response = client.get("/oauth/authorize", params=query(data, scope=scope, state="PRIVATE_STATE_MUST_NOT_LOG"), follow_redirects=False)
+        assert response.status_code == 400
+        assert set(response.json()) == {"error"}
+    messages = [r.getMessage() for r in caplog.records if r.name == "backend.api.routes.oauth"]
+    assert len(messages) == 1 and messages[0] == f"OAuth authorization rejected ({response.json()['error']})"
+    assert "PRIVATE_" not in messages[0] and "portfolio:" not in messages[0]
+    with data.sessions() as db:
+        assert db.scalar(select(func.count()).select_from(OAuthConsentRequest).where(OAuthConsentRequest.client_id == data.client)) == 0
+        assert len(data.store.list_grants(owner_id=data.owner)) == 1
+
+
 @pytest.mark.parametrize("changes", [{"redirect_uri": "https://evil.example/callback"}, {"resource": "https://wrong.example/mcp"}, {"client_id": "unknown"}, {"code_challenge_method": "plain"}])
 def test_bad_authorization_never_redirects_or_creates_request(data, changes):
     with browser(data) as client:

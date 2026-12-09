@@ -28,6 +28,16 @@ scope/account combinations need separate connections. No account is auto-selecte
 tool names appear only with both. `financial_writes` remains false. Journal, Notes
 and market permissions grant no holdings access.
 
+For an explicit initial OAuth `scope` parameter, include the complete set
+`connection:read portfolio:read portfolio:holdings`. Holdings without account
+reading is intentionally rejected. A regression after #391 left Authlib's scope
+registry behind discovery: even a valid explicit Portfolio scope request returned
+`invalid_scope`. The fix shares one public registry across discovery, protocol,
+host enrollment and storage support. No grant/client rewrite is needed.
+On an affected deployment, keep the host ceiling unchanged, start OAuth with only
+`scope=connection:read`, then explicitly check both Portfolio permissions and
+accounts in browser consent. This workaround preserves all consent/owner guards.
+
 ## Contract and interpretation
 
 | Tool | Behavior |

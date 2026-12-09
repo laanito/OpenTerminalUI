@@ -1,5 +1,33 @@
 # Current project state and backlog
 
+Current fix (2026-12-09): #391 merged; OAuth explicit-scope regression reproduced
+and fixed. See HOLDINGS_READS.md and CONNECTION.md.
+
+- [x] **OAuth scope registry parity.** Share public scopes between Authlib,
+      discovery, CLI enrollment and store support; direct explicit Portfolio
+      initial requests formerly failed400 invalid_scope despite SDK/browser-add
+      coverage. Preserve client ceilings, owner consent and parent/target guards;
+      internal research:read stays storage-only. Fixed-code auth rejection logging
+      preserves query/state/credential redaction.
+- [x] **Focused checks.**97 OAuth/store/account/holding checks and17 real SDK
+      profiles pass. Explicit account/holdings/all11 URL scopes reach consent and
+      token exchange; unknown/unregistered/missing-parent scopes reject without
+      new grants. Registry versus advertised/decision schema parity is guarded.
+- [x] **Current fix local verification.** Offline backend2459 pass/7 PG skips/18
+      isolated, coverage80.45%;17 SDK cases plus standalone scripting timeout and
+      API/surface/mock guards pass. Frontend and database shapes unchanged.
+- [ ] **Hotfix PR CI / installed retest.** No new environment/migration/dependency/
+      client changes; no installed holdings
+      sign-off inferred. For explicit requests require connection:read portfolio:read
+      portfolio:holdings. Affected-host workaround: request connection:read only,
+      then approve both permissions/accounts in browser, preserving host ceiling.
+- [ ] **Remaining v4 gates unchanged.** Installed holdings acceptance pending;
+      Journal CSV explicitly deferred, prior account-read acceptance remains
+      distinct. Ledger/reporting reads, full management/corrections/receipts and
+      broader research/operations/remote gates remain work.
+
+Earlier implementation snapshots and their checkboxes below are historical.
+
 Current slice (2026-12-09): #390 merged. Recorded holdings reads implemented;
 see `docs/design/v4/HOLDINGS_READS.md`.
 
