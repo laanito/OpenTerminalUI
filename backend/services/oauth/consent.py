@@ -9,10 +9,18 @@ from urllib.parse import urlencode
 from sqlalchemy import delete, func, or_, select, update
 from backend.models.oauth import OAuthClient, OAuthConsentRequest
 from backend.models.user import User
+from backend.models import PortfolioORM
+from backend.services.portfolio_accounts import owned_accounts
 from backend.auth.jwt import browser_credential_version
 from backend.services.oauth.store import OAuthError, OAuthStore, _CHALLENGE, digest
 
-OPTIONAL_SCOPES = frozenset({"market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete"})
+OPTIONAL_SCOPES = frozenset({"market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read"})
+
+
+@dataclass(frozen=True)
+class ConsentPortfolio:
+    id: str
+    name: str
 
 
 @dataclass(frozen=True)
@@ -23,6 +31,8 @@ class ConsentReview:
     expires_at: int
     csrf_token: str = field(repr=False)
     available_scopes: tuple[str, ...] = ()
+    portfolio_options: tuple[ConsentPortfolio, ...] = ()
+    portfolio_has_more: bool = False
 
 
 class ConsentStore(OAuthStore):
@@ -78,10 +88,12 @@ class ConsentStore(OAuthStore):
         with self.sessions.begin() as db:
             saved, client = self._pending(db, request_id, owner_id, browser, claim=True)
             saved.csrf_digest = digest(csrf)
+            available = tuple(sorted(set(saved.scopes) | (set(client.scopes) & OPTIONAL_SCOPES)))
+            rows = owned_accounts(db, owner_id).with_entities(PortfolioORM.id, func.substr(PortfolioORM.name, 1, 128)).order_by(PortfolioORM.id).limit(101).all() if "portfolio:read" in available else []
             return ConsentReview(client.name, saved.redirect_uri, tuple(saved.scopes), saved.expires_at, csrf,
-                tuple(sorted(set(saved.scopes) | (set(client.scopes) & OPTIONAL_SCOPES))))
+                available, tuple(ConsentPortfolio(row[0], row[1]) for row in rows[:100]), len(rows)>100)
 
-    def decide(self, *, request_id: str, owner_id: str, browser: str, csrf_token: str, approve: bool, name: str, credential_version: str, scopes: list[str] | None = None) -> str:
+    def decide(self, *, request_id: str, owner_id: str, browser: str, csrf_token: str, approve: bool, name: str, credential_version: str, scopes: list[str] | None = None, portfolio_ids: list[str] | None = None, all_portfolios: bool = False) -> str:
         with self.sessions.begin() as db:
             # Same lock order as verified password replacement: owner, then
             # pending request/grant. A stale browser cannot re-grant after reset.
@@ -102,8 +114,14 @@ class ConsentStore(OAuthStore):
                 allowed = set(saved.scopes) | (set(client.scopes) & OPTIONAL_SCOPES)
                 if not set(granted) <= allowed or (scopes is not None and "connection:read" not in granted):
                     raise OAuthError("invalid_scope")
+                if type(all_portfolios) is not bool or (all_portfolios and portfolio_ids):
+                    raise OAuthError("invalid_request")
+                if "portfolio:read" not in granted and (all_portfolios or portfolio_ids):
+                    raise OAuthError("invalid_scope")
+                if "portfolio:read" in granted and not all_portfolios and not portfolio_ids:
+                    raise OAuthError("invalid_request")
                 grant_id = self._create_grant(db, owner_id=owner_id, client_id=client.id,
-                    name=name, scopes=granted, portfolio_ids=[])
+                    name=name, scopes=granted, portfolio_ids=None if all_portfolios else (portfolio_ids or []))
                 params["code"] = self._issue_code(db, owner_id=owner_id, grant_id=grant_id,
                     client_id=client.id, resource=saved.resource, redirect_uri=saved.redirect_uri, challenge=saved.challenge)
             else:

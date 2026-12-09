@@ -80,7 +80,7 @@ def authorization_metadata(request: Request):
     issuer = value.store.settings.issuer
     return {"issuer": issuer, "authorization_endpoint": issuer + "/oauth/authorize", "token_endpoint": issuer + "/oauth/token",
         "response_types_supported": ["code"], "grant_types_supported": ["authorization_code", "refresh_token"],
-        "token_endpoint_auth_methods_supported": ["none"], "scopes_supported": ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete"],
+        "token_endpoint_auth_methods_supported": ["none"], "scopes_supported": ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read"],
         "code_challenge_methods_supported": ["S256"], "authorization_response_iss_parameter_supported": True}
 
 
@@ -124,7 +124,9 @@ class Decision(BaseModel):
     decision: Literal["approve", "deny"]
     csrf_token: str = Field(min_length=1, max_length=256)
     name: str = Field(min_length=1, max_length=128)
-    scopes: list[Literal["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete"]] | None = Field(default=None, max_length=9)
+    scopes: list[Literal["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read"]] | None = Field(default=None, max_length=10)
+    portfolio_ids: list[UUID] = Field(default_factory=list, max_length=100)
+    all_portfolios: bool = Field(default=False, strict=True)
 
 
 class HostStatus(BaseModel):
@@ -156,7 +158,8 @@ def decide(request_id: UUID, payload: Decision, request: Request, owner: str = D
     try:
         redirect = value.store.decide(request_id=str(request_id), owner_id=owner, browser=request.cookies.get(COOKIE, ""),
             csrf_token=payload.csrf_token, approve=payload.decision == "approve", name=payload.name,
-            credential_version=request.state.oauth_credential_version, scopes=payload.scopes)
+            credential_version=request.state.oauth_credential_version, scopes=payload.scopes,
+            portfolio_ids=[str(value) for value in payload.portfolio_ids], all_portfolios=payload.all_portfolios)
         return {"redirect_url": redirect}
     except OAuthError:
         raise HTTPException(409, "Approval was not confirmed. Review a new connection request from your agent.") from None

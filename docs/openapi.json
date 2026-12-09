@@ -4806,6 +4806,24 @@
         "title": "CompileResult",
         "type": "object"
       },
+      "ConsentPortfolio": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ConsentPortfolio",
+        "type": "object"
+      },
       "ConsentReview": {
         "properties": {
           "available_scopes": {
@@ -4827,6 +4845,19 @@
           "expires_at": {
             "title": "Expires At",
             "type": "integer"
+          },
+          "portfolio_has_more": {
+            "default": false,
+            "title": "Portfolio Has More",
+            "type": "boolean"
+          },
+          "portfolio_options": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ConsentPortfolio"
+            },
+            "title": "Portfolio Options",
+            "type": "array"
           },
           "redirect_uri": {
             "title": "Redirect Uri",
@@ -6404,6 +6435,11 @@
       "Decision": {
         "additionalProperties": false,
         "properties": {
+          "all_portfolios": {
+            "default": false,
+            "title": "All Portfolios",
+            "type": "boolean"
+          },
           "csrf_token": {
             "maxLength": 256,
             "minLength": 1,
@@ -6424,6 +6460,15 @@
             "title": "Name",
             "type": "string"
           },
+          "portfolio_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Portfolio Ids",
+            "type": "array"
+          },
           "scopes": {
             "anyOf": [
               {
@@ -6437,11 +6482,12 @@
                     "journal:read",
                     "notes:write",
                     "journal:write",
-                    "journal:delete"
+                    "journal:delete",
+                    "portfolio:read"
                   ],
                   "type": "string"
                 },
-                "maxItems": 9,
+                "maxItems": 10,
                 "type": "array"
               },
               {

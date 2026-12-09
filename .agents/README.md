@@ -1,5 +1,37 @@
 # External-agent project context
 
+Current slice (2026-12-09): #388 merged. Next PR adds portfolio_list/get/primary_get
+for account SETTINGS only under independent portfolio:read and explicit browser
+account selection. Scope's settings-only meaning is fixed; holdings/ledger/reporting
+and other private-source access need additional explicit authority, not silent
+scope expansion. Shared owned query; limit1..20/live UUID keyset/cursor anchor guards;
+SQL text bounds, truncation and unavailable states. Opening cash is not current
+cash/value; revision remains settings-only. True owner primary only if permitted,
+never substitute first permitted or auto-create. New scope requires host ceiling
+enrollment AND fresh owner consent; existing grants/tokens gain nothing. No new
+env/dependency/migration or financial writes. Refresh actual agent/worker tool
+discovery after reconnect (connection_status capability enum also changes).
+Consent lists first100 owned IDs/names;
+explicit selected set or all current/future owned, default no accounts. Server
+rejects foreign/missing IDs/conflicting choices; existing no-Portfolio decisions
+remain empty set. Connection status adds portfolio_reads; financial_writes false.
+Read-only annotations, closed top-level Portfolio schemas AND dispatch validation
+(SDK otherwise ignores extras). Post-conversion delivery rechecks live owner and
+every returned account against current grant; failures withhold output safely.
+Settings/Agents displays account coverage and revokes. PORTFOLIO_READS.md includes
+enrollment/reauth guidance and a private-data-minimizing installed test prompt.
+Automated service/consent/SDK/desktop+mobile Chrome and disposable migrated PG
+projections/paging/true-primary/selected+all consent/delivery checks pass. Offline
+coverage2440 pass/7 PG skips/17 separately run; coverage80.51%. All16 loopback SDK
+cases and isolated legacy scripting timeout pass;1365 frontend/build and API/
+surface/mock guards pass. Additional bad-cash/delivery-error focused checks pass.
+CI and installed account-read acceptance pending. Journal CSV acceptance stays
+explicitly deferred; no installed crypto retest or new financial authority inferred.
+Full Portfolio management/corrections/research/import/export/funds and remaining
+v4 research/remote/operations gates remain. Legacy timeout/provider test-isolation
+follow-ups remain recorded for v5; no production DB/client/deployment actions.
+Earlier implementation snapshots and pending checkboxes below are historical.
+
 Current slice (2026-12-08): #387 merged. Maintainer defers installed Journal CSV
 import testing; deferred is not passed and does not block this prerequisite.
 Next PR adds shared owned Portfolio account lifecycle/primary lookup, settings-only
