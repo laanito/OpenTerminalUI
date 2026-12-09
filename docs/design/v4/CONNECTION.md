@@ -24,6 +24,12 @@ future choice. The three tools expose settings and recorded opening cash, not
 current balances, holdings, ledger, reports or writes. Existing grants gain
 nothing from deployment or discovery refresh; reconnect for this permission.
 
+[Recorded holdings](HOLDINGS_READS.md) add `portfolio_holdings` and
+`portfolio_holding_get` under additional `portfolio:holdings` consent, requiring
+account reading and using the same account selection. Stored lot records/notes
+are not ledger-replayed cost or current valuation. Existing grants gain nothing;
+enroll the extra scope, reconnect and refresh discovery to use them.
+
 The [public market tools](MARKET_TOOLS.md) add catalogue resolution and quotes,
 requiring an explicitly enabled `market:read` client ceiling plus fresh owner
 consent. Existing grants are never expanded automatically. That document contains

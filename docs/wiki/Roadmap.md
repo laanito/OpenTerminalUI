@@ -205,8 +205,11 @@ The [account read slice](../design/v4/PORTFOLIO_READS.md) now exposes account
 settings list/detail/primary under independent Portfolio reading and explicit
 selected/all-owned consent. Merged as #389, its tested all-owned/single-account
 connection/list/detail/primary flow has installed acceptance; other scenarios
-remain automated coverage. It does not expose
-holdings, ledger, reporting or changes. Receipt/recovery, opening-cash denomination
+remain automated coverage. The separate
+[recorded holdings slice](../design/v4/HOLDINGS_READS.md) now adds lot list/detail
+and stored row notes under additional holdings consent; installed acceptance is
+pending. These reads do not expose ledger, reporting or changes and do not verify
+stored cost against the ledger. Receipt/recovery, opening-cash denomination
 guards, content-aware deletion and full Portfolio management remain v4 work.
 Broader source/domain research and explicit
 Brain synthesis remain work;

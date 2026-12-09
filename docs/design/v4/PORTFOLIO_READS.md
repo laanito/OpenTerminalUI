@@ -4,7 +4,9 @@ Merged as #389 after the shared account prerequisite #388, three tools reuse the
 `portfolio_list`, `portfolio_get`, and `portfolio_primary_get`. They expose account
 settings under new, independent `portfolio:read` consent. They do not expose
 holdings, ledger entries, valuation/reporting, contextual Notes, funds, or writes.
-Those workflows remain v4 work. The account-settings meaning of this scope is
+The [separate holdings slice](HOLDINGS_READS.md) now adds recorded lots and their
+stored notes under additional explicit authority; the other workflows remain v4
+work. The account-settings meaning of this scope is
 fixed: future tools reading additional private source families need additional
 explicit authority, rather than silently broadening this grant.
 

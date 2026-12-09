@@ -149,3 +149,17 @@ test("removing and readding Portfolio reading resets account authority; denial n
   fireEvent.click(screen.getByRole("button", { name: "Deny connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "deny", ["connection:read", "portfolio:read"]));
 });
+
+test("holdings reading needs separate consent and is cleared with account reading", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "portfolio:read", "portfolio:holdings"], portfolio_options: portfolioOptions });
+  page(); const holdings = await screen.findByRole("checkbox", { name: /Allow Portfolio holdings reading/ });
+  expect(holdings).not.toBeChecked(); expect(holdings).toBeDisabled();
+  const accounts = screen.getByRole("checkbox", { name: /Allow Portfolio account reading/ });
+  fireEvent.click(accounts); fireEvent.click(screen.getByRole("checkbox", { name: /^Core/ }));
+  expect(holdings).not.toBeChecked(); fireEvent.click(holdings);
+  expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("not verified ledger cost");
+  fireEvent.click(accounts); expect(holdings).not.toBeChecked(); expect(holdings).toBeDisabled();
+  fireEvent.click(accounts); fireEvent.click(screen.getByRole("checkbox", { name: /^Core/ })); fireEvent.click(holdings);
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:holdings"], { portfolio_ids: [id], all_portfolios: false }));
+});

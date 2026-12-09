@@ -7,7 +7,7 @@ for (const width of [1440, 390]) {
   test(`@smoke OAuth consent, bounded connection cards and revocation at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 1000 });
     const marketEnabled = width === 1440;
-    const scopes = marketEnabled ? ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read"] : ["connection:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read"];
+    const scopes = marketEnabled ? ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings"] : ["connection:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings"];
     const writes: any[] = []; let revoked = false, failed = false;
     await page.routeWebSocket("**/*", socket => socket.close());
     await page.route("**/api/**", async route => {
@@ -28,6 +28,7 @@ for (const width of [1440, 390]) {
     await expect(approval.getByRole("heading", { name: title })).toBeVisible();
     await expect(approval).toContainText("Private Notes search is not enabled");
     await expect(approval.getByRole("checkbox", { name: /Allow Journal editing/ })).toBeDisabled();
+    await expect(approval.getByRole("checkbox", { name: /Allow Portfolio holdings reading/ })).toBeDisabled();
     await expect(approval.getByRole("checkbox", { name: /Allow Journal deletion/ })).toBeDisabled();
     if (marketEnabled) {
       const checkbox = approval.getByRole("checkbox", { name: /Allow public market research/ });
@@ -59,6 +60,9 @@ for (const width of [1440, 390]) {
     await expect(approval.getByRole("button", { name: "Approve connection", exact: true })).toBeDisabled();
     await expect(approval.getByRole("radio", { name: "Only selected portfolios", exact: true })).toBeChecked();
     await approval.getByRole("checkbox", { name: /^Core with a documented/ }).check();
+    await expect(approval.getByRole("checkbox", { name: /Allow Portfolio holdings reading/ })).not.toBeChecked();
+    await approval.getByRole("checkbox", { name: /Allow Portfolio holdings reading/ }).check();
+    await expect(approval.getByRole("list", { name: "Requested permissions" })).toContainText("not verified ledger cost");
     await approval.getByText("Connection details", { exact: true }).click();
     await expect(approval.getByText("http://127.0.0.1:49199/callback", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);

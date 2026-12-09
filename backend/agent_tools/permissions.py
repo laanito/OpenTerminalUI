@@ -15,6 +15,8 @@ TOOL_SCOPES = {
     "portfolio_list": frozenset({"connection:read", "portfolio:read"}),
     "portfolio_get": frozenset({"connection:read", "portfolio:read"}),
     "portfolio_primary_get": frozenset({"connection:read", "portfolio:read"}),
+    "portfolio_holdings": frozenset({"connection:read", "portfolio:read", "portfolio:holdings"}),
+    "portfolio_holding_get": frozenset({"connection:read", "portfolio:read", "portfolio:holdings"}),
     "journal_list": frozenset({"connection:read", "journal:read"}),
     "journal_get": frozenset({"connection:read", "journal:read"}),
     "journal_stats": frozenset({"connection:read", "journal:read"}),
@@ -41,6 +43,8 @@ PORTFOLIO_ARGUMENTS = {
     "portfolio_list": frozenset({"limit", "after_id"}),
     "portfolio_get": frozenset({"portfolio_id"}),
     "portfolio_primary_get": frozenset(),
+    "portfolio_holdings": frozenset({"portfolio_id", "limit", "after_id"}),
+    "portfolio_holding_get": frozenset({"portfolio_id", "holding_id"}),
 }
 
 
@@ -109,19 +113,27 @@ class ScopedMCPServer(MCPServer):
                 recovery = "journal_import_get" if name == "journal_import" else "notes_operation_get" if name == "notes_upsert_external" else "journal_operation_get"
                 raise ToolError(f"Connection permission changed; the action may already have committed. After reconnecting, use {recovery} with the SAME operation_id before retrying. Do not create a replacement ID.")
             raise ToolError("Connection permission changed before the result completed. Reconnect before retrying.")
-        if name in {"portfolio_list", "portfolio_get", "portfolio_primary_get"}:
+        if name in PORTFOLIO_ARGUMENTS:
             structured = getattr(result, "structured_content", None)
             if isinstance(structured, BaseModel):
                 structured = structured.model_dump(mode="json")
             if not isinstance(structured, dict):
                 raise ToolError("Portfolio read result unavailable")
-            rows = structured.get("accounts", []) if name == "portfolio_list" else ([structured["account"]] if structured.get("account") else [])
+            is_holding = name in {"portfolio_holdings", "portfolio_holding_get"}
+            plural, singular = ("holdings", "holding") if is_holding else ("accounts", "account")
+            rows = structured.get(plural, []) if name in {"portfolio_list", "portfolio_holdings"} else ([structured[singular]] if structured.get(singular) else [])
             if not isinstance(rows, list) or any(not isinstance(row, dict) or not isinstance(row.get("id"), str) for row in rows):
                 raise ToolError("Portfolio read result unavailable")
             token = get_access_token()
             try:
-                allowed = await run_in_threadpool(self.grant_store.verify_portfolio_delivery,
-                    token.token if token else "", portfolio_ids=[row["id"] for row in rows], account_scope=structured.get("account_scope"))
+                if is_holding:
+                    allowed = await run_in_threadpool(self.grant_store.verify_holdings_delivery,
+                        token.token if token else "", portfolio_id=structured.get("portfolio_id"),
+                        holdings=[(row["id"], row.get("portfolio_id")) for row in rows], account_scope=structured.get("account_scope"),
+                        not_found=structured.get("status") == "not_found")
+                else:
+                    allowed = await run_in_threadpool(self.grant_store.verify_portfolio_delivery,
+                        token.token if token else "", portfolio_ids=[row["id"] for row in rows], account_scope=structured.get("account_scope"))
             except Exception:
                 raise ToolError("Portfolio read authority could not be confirmed before delivery.") from None
             if not allowed:

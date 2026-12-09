@@ -14,7 +14,7 @@ from backend.services.portfolio_accounts import owned_accounts
 from backend.auth.jwt import browser_credential_version
 from backend.services.oauth.store import OAuthError, OAuthStore, _CHALLENGE, digest
 
-OPTIONAL_SCOPES = frozenset({"market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read"})
+OPTIONAL_SCOPES = frozenset({"market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings"})
 
 
 @dataclass(frozen=True)
@@ -40,6 +40,8 @@ class ConsentStore(OAuthStore):
                             scope: str, state: str, challenge: str, browser: str) -> str:
         scopes = self._scopes(scope.split())
         if {"journal:write", "journal:delete"} & set(scopes) and "journal:read" not in scopes:
+            raise OAuthError("invalid_scope")
+        if "portfolio:holdings" in scopes and "portfolio:read" not in scopes:
             raise OAuthError("invalid_scope")
         if resource != self.settings.resource or not _CHALLENGE.fullmatch(challenge):
             raise OAuthError("invalid_request")
@@ -110,6 +112,8 @@ class ConsentStore(OAuthStore):
             if approve:
                 granted = saved.scopes if scopes is None else self._scopes(scopes)
                 if {"journal:write", "journal:delete"} & set(granted) and "journal:read" not in granted:
+                    raise OAuthError("invalid_scope")
+                if "portfolio:holdings" in granted and "portfolio:read" not in granted:
                     raise OAuthError("invalid_scope")
                 allowed = set(saved.scopes) | (set(client.scopes) & OPTIONAL_SCOPES)
                 if not set(granted) <= allowed or (scopes is not None and "connection:read" not in granted):
