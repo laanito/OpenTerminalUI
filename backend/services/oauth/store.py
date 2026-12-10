@@ -22,7 +22,7 @@ from uuid import uuid4
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
 
-from backend.models.core import PortfolioORM, PortfolioHoldingORM
+from backend.models.core import PortfolioORM, PortfolioHoldingORM, PortfolioTransactionORM
 from backend.models.oauth import OAuthAccessToken, OAuthAuditEvent, OAuthClient, OAuthCode, OAuthGrant, OAuthRefreshToken, OAuthTokenFamily
 from backend.models.user import User
 from backend.services.oauth.settings import OAuthSettings, canonical_url
@@ -340,29 +340,38 @@ class OAuthStore:
 
     def verify_holdings_delivery(self, token: str, *, portfolio_id: str, holdings: list[tuple[str, str]], account_scope: str, not_found: bool = False) -> bool:
         """Recheck source-to-account binding, not merely the enclosing account."""
-        if len(holdings) > 20:
+        return self._verify_portfolio_rows_delivery(token, portfolio_id=portfolio_id, rows=holdings,
+            account_scope=account_scope, not_found=not_found, model=PortfolioHoldingORM, read_scope="portfolio:holdings")
+
+    def verify_transactions_delivery(self, token: str, *, portfolio_id: str, transactions: list[tuple[str, str]], account_scope: str, not_found: bool = False) -> bool:
+        return self._verify_portfolio_rows_delivery(token, portfolio_id=portfolio_id, rows=transactions,
+            account_scope=account_scope, not_found=not_found, model=PortfolioTransactionORM, read_scope="portfolio:ledger")
+
+    def _verify_portfolio_rows_delivery(self, token, *, portfolio_id, rows, account_scope, not_found, model, read_scope):
+        # Named callers fix the source policy; neither model nor scope is an MCP argument.
+        if len(rows) > 20:
             return False
         with self.sessions.begin() as db:
             principal = self.verify_access_in_session(db, token, resource=self.settings.resource,
-                required_scopes=frozenset({"connection:read", "portfolio:read", "portfolio:holdings"}))
+                required_scopes=frozenset({"connection:read", "portfolio:read", read_scope}))
             if principal is None:
                 return False
             expected_scope = "all_owned_current_and_future" if principal.portfolio_ids is None else "selected_owned"
             if account_scope != expected_scope:
                 return False
             # Missing/foreign/unapproved targets must remain indistinguishable.
-            if not_found and not holdings:
+            if not_found and not rows:
                 return True
             if principal.portfolio_ids is not None and portfolio_id not in principal.portfolio_ids:
                 return False
             if not db.scalar(select(PortfolioORM.id).where(PortfolioORM.id == portfolio_id, PortfolioORM.user_id == principal.owner_id)):
                 return False
-            if any(parent != portfolio_id for _, parent in holdings):
+            if any(parent != portfolio_id for _, parent in rows):
                 return False
-            targets = {identifier for identifier, _ in holdings}
-            current = set(db.scalars(select(PortfolioHoldingORM.id).join(PortfolioORM,
-                PortfolioORM.id == PortfolioHoldingORM.portfolio_id).where(PortfolioORM.user_id == principal.owner_id,
-                PortfolioORM.id == portfolio_id, PortfolioHoldingORM.id.in_(targets))))
+            targets = {identifier for identifier, _ in rows}
+            current = set(db.scalars(select(model.id).join(PortfolioORM,
+                PortfolioORM.id == model.portfolio_id).where(PortfolioORM.user_id == principal.owner_id,
+                PortfolioORM.id == portfolio_id, model.id.in_(targets))))
             return current == targets
 
     def list_grants(self, *, owner_id: str, limit: int = 50, offset: int = 0) -> list[GrantView]:

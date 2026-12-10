@@ -6,10 +6,26 @@ for (const width of [1440, 390]) {
     // Pause before the app registers timers, so host speed cannot add polls.
     await page.clock.install({ time: new Date("2026-11-15T16:29:00Z") });
     await page.clock.pauseAt(new Date("2026-11-15T16:30:00Z"));
+    // Shared storage uses the host date. Once it is >~25 days ahead of this
+    // clock, the auth refresh timeout overflows and fires during the first poll.
+    // Keep this synthetic session relative to the browser's fixed clock instead.
+    await page.addInitScript(() => {
+      const token = (seconds: number) => `x.${btoa(JSON.stringify({
+        sub: "e2e-user", email: "e2e@example.com", role: "trader",
+        exp: Math.floor(Date.now() / 1000) + seconds,
+      }))}.y`;
+      localStorage.setItem("ot-access-token", token(3600));
+      localStorage.setItem("ot-refresh-token", token(7200));
+    });
     let mode: "valid" | "failed" | "partial" | "old" = "valid";
     const requested: string[] = [];
+    const authRefreshes: string[] = [];
     await page.route("**/api/**", async (route) => {
       const path = new URL(route.request().url()).pathname;
+      if (path.endsWith("/auth/refresh")) {
+        authRefreshes.push(path);
+        await route.fulfill({ status: 401, json: { detail: "Unexpected auth refresh in fixed-clock history test" } }); return;
+      }
       if (path.endsWith("/portfolios/primary")) {
         await route.fulfill({ json: { portfolio_id: "primary-real-id", portfolio_name: "Long term", portfolio_currency: "USD",
           items: [{ symbol: "BTC-USD", ticker: "BTC-USD", quantity: 2, current_value: 999999, currency: "USD" }],
@@ -73,6 +89,7 @@ for (const width of [1440, 390]) {
       // One interval callback is enough; do not replay every clock/animation tick.
       await page.clock.fastForward(30001);
       await expect.poll(() => requested.length).toBe(previous + 1);
+      expect(authRefreshes).toEqual([]);
     };
     await poll("failed");
     await expect(panel).toContainText("History unavailable"); await expect(panel).toContainText("No previous curve is shown");

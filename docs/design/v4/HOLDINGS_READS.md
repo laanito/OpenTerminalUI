@@ -98,8 +98,15 @@ and all eleven public scopes together; older account-only grants are denied.
 Desktop/mobile Chrome covers explicit approval/account selection. A separate
 disposable migrated PostgreSQL probe checks actual joins, paging, duplicate labels,
 null/zero cost, Unicode SQL bounds and moved-lot denial; no pytest guard is bypassed.
-Installed Hermes acceptance is pending. Prior account-settings acceptance does not
-establish holdings coverage. Journal CSV acceptance stays deferred.
+Installed Hermes acceptance was reported after the OAuth fix #392: an all-owned
+grant listed two successive one-row pages, with further continuation still
+available, and inspected one exact lot by UUID. The lot had populated recorded
+cost/currency and empty notes, with no truncation; source caveats and read-only
+authority were reported correctly. Nothing was modified. No private IDs, symbols,
+quantities, costs, dates or narratives are copied into this record.
+This accepts that tested flow, not complete pagination, unknown/zero cost,
+nonempty/truncated notes, restricted-account or failure cases; those remain
+automated coverage. Journal CSV acceptance stays deferred.
 
 After enrollment and fresh consent, give Hermes this prompt:
 

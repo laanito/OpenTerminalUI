@@ -1,5 +1,45 @@
 # External-agent project context
 
+CI follow-up (2026-12-10, #393): Home history's frozen November clock used
+host-dated shared auth tokens. After ~25 days the refresh timeout overflowed,
+the generic API fixture returned no token, and the page navigated to login on
+the first simulated poll. The history test now seeds clock-relative synthetic
+tokens and asserts no unexpected auth refresh during each history state change.
+Keep fixture auth and fake time aligned; no production auth/history behavior changes.
+
+Current slice (2026-12-10): #392 merged and installed OAuth/holdings continuation
+test accepted for observed all-owned two-page + one exact-detail flow: available
+pages still had continuation; populated cost/currency, empty notes, no truncation,
+proper caveats and no writes. No private IDs/symbols/dates/amounts/narratives copied.
+Unknown/zero cost, nonempty/truncated notes, full exhaustion and failure/restricted
+variants remain automated coverage, not newly claimed installed cases.
+Next PR adds portfolio_transactions and portfolio_transaction_get under new
+portfolio:ledger PLUS portfolio:read, independent of holdings permission. Same
+explicit account selection; parent removal clears both children. PUBLIC_SCOPES
+feeds protocol/discovery/CLI; Decision schema updated12 and direct initial URL
+regression includes ledger/all12. Old grants gain nothing; host ceiling + fresh
+owner consent + worker discovery refresh; no env/dependency/migration change.
+Bounded joined SQL and UUID pages (not chronological), summaries omit rationale;
+detail20k rationale + original length. operation_data never selected: no opening/
+repair JSON/request hashes. Raw six event types carry explicit price semantics:
+buy/sell unit price; cash types cash amount (don't multiply by zero shares);
+opening stored non-cash cost/unknown. Native price and fee units independent,
+null distinct from zero; suspect legacy values partial, nonfinite unavailable.
+No totals/balances/PnL/FX/current quote/source verification or receipt claim; no
+content clock, account settings revision does not version ledger. Row UUID not
+holding UUID/lot label/Journal ID. Source/account delivery checks shared via named
+fixed-table policies; no generic remote selector. Providers/models/index/write
+work excluded, financial_writes false. Broad backend2471 pass/7 PG skips/19
+isolated, coverage80.62%;18 real SDK profiles + isolated legacy scripting timeout
+pass; frontend1367/build and desktop/mobile consent, API/surface/mock guards pass.
+Actual disposable migrated PG validates cash/opening meanings, independent units,
+Unicode bounds, no JSON read, paging and both source delivery policies. CI/installed
+ledger acceptance pending; LEDGER_READS.md has read-only prompt. Journal CSV stays
+explicitly deferred; no new crypto acceptance inferred. Reporting and full safe
+write/correction/receipt/import/export/fund/research/remote/ops v4 gates remain.
+Legacy daemon/provider test follow-ups remain v5; no live DB/client/deploy actions.
+Earlier implementation snapshots and pending checkboxes below are historical.
+
 Current fix (2026-12-09): #391 merged; installed OAuth rejected explicit Portfolio
 scopes with invalid_scope. Reproduced actual GET /oauth/authorize400 for even
 connection:read+portfolio:read: Authlib protocol registry still had old9 while

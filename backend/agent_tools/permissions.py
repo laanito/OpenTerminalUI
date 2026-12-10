@@ -17,6 +17,8 @@ TOOL_SCOPES = {
     "portfolio_primary_get": frozenset({"connection:read", "portfolio:read"}),
     "portfolio_holdings": frozenset({"connection:read", "portfolio:read", "portfolio:holdings"}),
     "portfolio_holding_get": frozenset({"connection:read", "portfolio:read", "portfolio:holdings"}),
+    "portfolio_transactions": frozenset({"connection:read", "portfolio:read", "portfolio:ledger"}),
+    "portfolio_transaction_get": frozenset({"connection:read", "portfolio:read", "portfolio:ledger"}),
     "journal_list": frozenset({"connection:read", "journal:read"}),
     "journal_get": frozenset({"connection:read", "journal:read"}),
     "journal_stats": frozenset({"connection:read", "journal:read"}),
@@ -45,6 +47,8 @@ PORTFOLIO_ARGUMENTS = {
     "portfolio_primary_get": frozenset(),
     "portfolio_holdings": frozenset({"portfolio_id", "limit", "after_id"}),
     "portfolio_holding_get": frozenset({"portfolio_id", "holding_id"}),
+    "portfolio_transactions": frozenset({"portfolio_id", "limit", "after_id"}),
+    "portfolio_transaction_get": frozenset({"portfolio_id", "transaction_id"}),
 }
 
 
@@ -120,13 +124,19 @@ class ScopedMCPServer(MCPServer):
             if not isinstance(structured, dict):
                 raise ToolError("Portfolio read result unavailable")
             is_holding = name in {"portfolio_holdings", "portfolio_holding_get"}
-            plural, singular = ("holdings", "holding") if is_holding else ("accounts", "account")
-            rows = structured.get(plural, []) if name in {"portfolio_list", "portfolio_holdings"} else ([structured[singular]] if structured.get(singular) else [])
+            is_ledger = name in {"portfolio_transactions", "portfolio_transaction_get"}
+            plural, singular = ("transactions", "transaction") if is_ledger else ("holdings", "holding") if is_holding else ("accounts", "account")
+            rows = structured.get(plural, []) if name in {"portfolio_list", "portfolio_holdings", "portfolio_transactions"} else ([structured[singular]] if structured.get(singular) else [])
             if not isinstance(rows, list) or any(not isinstance(row, dict) or not isinstance(row.get("id"), str) for row in rows):
                 raise ToolError("Portfolio read result unavailable")
             token = get_access_token()
             try:
-                if is_holding:
+                if is_ledger:
+                    allowed = await run_in_threadpool(self.grant_store.verify_transactions_delivery,
+                        token.token if token else "", portfolio_id=structured.get("portfolio_id"),
+                        transactions=[(row["id"], row.get("portfolio_id")) for row in rows], account_scope=structured.get("account_scope"),
+                        not_found=structured.get("status") == "not_found")
+                elif is_holding:
                     allowed = await run_in_threadpool(self.grant_store.verify_holdings_delivery,
                         token.token if token else "", portfolio_id=structured.get("portfolio_id"),
                         holdings=[(row["id"], row.get("portfolio_id")) for row in rows], account_scope=structured.get("account_scope"),

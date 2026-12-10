@@ -206,10 +206,13 @@ settings list/detail/primary under independent Portfolio reading and explicit
 selected/all-owned consent. Merged as #389, its tested all-owned/single-account
 connection/list/detail/primary flow has installed acceptance; other scenarios
 remain automated coverage. The separate
-[recorded holdings slice](../design/v4/HOLDINGS_READS.md) now adds lot list/detail
-and stored row notes under additional holdings consent; installed acceptance is
-pending. These reads do not expose ledger, reporting or changes and do not verify
-stored cost against the ledger. Receipt/recovery, opening-cash denomination
+[recorded holdings slice](../design/v4/HOLDINGS_READS.md) adds lot list/detail and
+stored row notes under additional holdings consent, with installed acceptance for
+the tested continuation/detail flow after #392. The independent
+[ledger slice](../design/v4/LEDGER_READS.md) now exposes recorded transaction rows
+and stored rationale with explicit event/unit semantics; installed acceptance is
+pending. These source reads do not expose verified balances, reporting, operation
+JSON/receipts or changes. Receipt/recovery, opening-cash denomination
 guards, content-aware deletion and full Portfolio management remain v4 work.
 Broader source/domain research and explicit
 Brain synthesis remain work;

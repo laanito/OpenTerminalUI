@@ -16,4 +16,5 @@ PUBLIC_SCOPES = (
     "journal:delete",
     "portfolio:read",
     "portfolio:holdings",
+    "portfolio:ledger",
 )
