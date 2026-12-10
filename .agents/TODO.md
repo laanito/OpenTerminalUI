@@ -1,5 +1,36 @@
 # Current project state and backlog
 
+Current slice (2026-12-10): #393 merged; ledger observed-case acceptance recorded.
+
+- [x] **Installed ledger acceptance.** All-owned two-page buy/sell summaries with
+      continuation still present; exact-buy detail, independent amount/fee unit
+      states, zero fees/empty rationale/no truncation and read-only flags. No private
+      data copied; other event/narrative/failure/exhaustion variants remain automated.
+- [x] **Current report read slice.** portfolio_report for one exact permitted
+      account + explicit reporting currency under independent portfolio:report and
+      parent account reading. Same shared dated-FX reporting engine, metric
+      completeness/known components, FX/quote caveats, bounded SQL/provider/output,
+      safe errors and delivery-time authority/source-membership fingerprint.
+      No content revision/snapshot/receipt, narratives/raw JSON/models or writes.
+      Public13-scope registry/consent/SDK parity. See PORTFOLIO_REPORTS.md.
+- [x] **Local verification.** Offline backend2490 pass/7 guarded PG skips, coverage
+      80.58%;19 actual SDK profiles + isolated legacy scripting timeout pass.
+      Frontend1368/build, desktop/mobile consent and API/surface/mock guards pass.
+      All21 reporting contracts pass. Standalone migrated disposable PostgreSQL
+      validates JSON leaf/native fee FX, shared metrics, no narratives and source
+      membership delivery. No guard bypass.
+- [ ] **Report PR CI and installed acceptance.** Keep desired client scopes, add
+      portfolio:report, refresh OAuth approval/account selection and actual worker
+      discovery; no env/dependency/migration change. Prompt in PORTFOLIO_REPORTS.md.
+- [ ] **Remaining v4.** Safe financial mutations/receipts/recovery, base-currency
+      denomination/content-aware deletion, operation/correction/evidence/research/
+      import/export/separate funds, broader saved research/synthesis and remote/
+      admission/lifecycle gates. Multi-account/history/detail report expansion
+      remains work. Journal CSV installed test explicitly deferred; legacy test-
+      runtime/provider and retained-method repairs remain v5.
+
+Earlier implementation snapshots and checkboxes below are historical.
+
 Current slice (2026-12-10): #392 merged; holdings tested-case acceptance recorded
 and bounded ledger/transaction reads implemented. See LEDGER_READS.md.
 

@@ -43,6 +43,16 @@ operation receipts. For explicit initial requests include
 `connection:read portfolio:read portfolio:ledger`; existing grants need fresh
 owner consent for the extra capability and refreshed worker discovery.
 
+[Current Portfolio reports](PORTFOLIO_REPORTS.md) add `portfolio_report` under
+new `portfolio:report` plus account reading, independently of raw holdings/ledger
+permissions. This explicitly permits bounded market snapshot and dated-FX work,
+shared current accounting totals and coverage evidence, with required reporting
+currency. Old grants gain nothing; keep desired enrollment scopes, add the new
+one, reconnect/approve accounts and reporting, then refresh discovery. No env or
+migration change. Public registry and explicit initial consent support all thirteen
+scopes. This report does not verify complete history, regenerate AI answers or
+change accounts/financial records.
+
 The [public market tools](MARKET_TOOLS.md) add catalogue resolution and quotes,
 requiring an explicitly enabled `market:read` client ceiling plus fresh owner
 consent. Existing grants are never expanded automatically. That document contains

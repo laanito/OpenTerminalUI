@@ -338,6 +338,26 @@ class OAuthStore:
             owned = set(db.scalars(select(PortfolioORM.id).where(PortfolioORM.user_id == principal.owner_id, PortfolioORM.id.in_(targets))))
             return owned == targets
 
+    def verify_report_delivery(self, token: str, *, portfolio_id: str, account_scope: str, fingerprint: str | None, not_found: bool = False) -> bool:
+        """Fixed report policy: recheck authority and bounded source membership."""
+        from backend.agent_tools.reporting import MAX_HOLDINGS, MAX_TRANSACTIONS, membership_fingerprint
+        with self.sessions.begin() as db:
+            principal = self.verify_access_in_session(db, token, resource=self.settings.resource,
+                required_scopes=frozenset({"connection:read", "portfolio:read", "portfolio:report"}))
+            if principal is None: return False
+            expected = "all_owned_current_and_future" if principal.portfolio_ids is None else "selected_owned"
+            if account_scope != expected: return False
+            if not_found and fingerprint is None: return True
+            if principal.portfolio_ids is not None and portfolio_id not in principal.portfolio_ids: return False
+            if not db.scalar(select(PortfolioORM.id).where(PortfolioORM.id == portfolio_id, PortfolioORM.user_id == principal.owner_id)): return False
+            if fingerprint is None: return True  # unavailable/oversized results disclose no financial data
+            def rows(model, maximum):
+                return db.execute(select(model.id).join(PortfolioORM, PortfolioORM.id == model.portfolio_id).where(
+                    PortfolioORM.id == portfolio_id, PortfolioORM.user_id == principal.owner_id).order_by(model.id).limit(maximum+1)).all()
+            holdings, transactions = rows(PortfolioHoldingORM, MAX_HOLDINGS), rows(PortfolioTransactionORM, MAX_TRANSACTIONS)
+            if len(holdings)>MAX_HOLDINGS or len(transactions)>MAX_TRANSACTIONS: return False
+            return membership_fingerprint(holdings, transactions) == fingerprint
+
     def verify_holdings_delivery(self, token: str, *, portfolio_id: str, holdings: list[tuple[str, str]], account_scope: str, not_found: bool = False) -> bool:
         """Recheck source-to-account binding, not merely the enclosing account."""
         return self._verify_portfolio_rows_delivery(token, portfolio_id=portfolio_id, rows=holdings,

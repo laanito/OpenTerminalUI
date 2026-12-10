@@ -109,8 +109,16 @@ real OAuth/SDK profiles cover independent ledger authority and all scopes togeth
 Desktop/mobile Chrome checks cover consent. A separate disposable migrated
 PostgreSQL probe checks native fields, Unicode bounds, absent JSON reads, paging,
 null cost/cash meanings and both named source-delivery policies. No pytest guard
-is bypassed. Installed ledger acceptance remains pending; holdings acceptance does
-not establish ledger coverage. Journal CSV acceptance remains explicitly deferred.
+is bypassed. After merged #393, the maintainer accepts the installed Hermes all-owned flow:
+healthy newly consented connection, available buy/sell summaries on two one-row
+pages with continuation still present, and available exact-buy detail. That detail
+had populated quantity/price/amount currency, a null independent fee currency,
+recorded zero fees, empty rationale and no truncation/issues. No totals/latest
+inferred; operation JSON and generated-answer flags false, no writes. No private
+identifiers, symbols, amounts, dates or rationale copied. Cash/opening events,
+nonempty/truncated rationale, full exhaustion and empty/partial/failure/restricted
+cases were not exercised live; they remain automated coverage. Journal CSV
+acceptance remains explicitly deferred.
 
 After enrollment and fresh consent, give Hermes this prompt:
 

@@ -6485,11 +6485,12 @@
                     "journal:delete",
                     "portfolio:read",
                     "portfolio:holdings",
-                    "portfolio:ledger"
+                    "portfolio:ledger",
+                    "portfolio:report"
                   ],
                   "type": "string"
                 },
-                "maxItems": 12,
+                "maxItems": 13,
                 "type": "array"
               },
               {
