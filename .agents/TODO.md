@@ -1,5 +1,39 @@
 # Current project state and backlog
 
+Current slice (2026-12-10): #392 merged; holdings tested-case acceptance recorded
+and bounded ledger/transaction reads implemented. See LEDGER_READS.md.
+
+- [x] **Installed holdings observed-case acceptance.** All-owned account, two
+      successive one-row pages with more still available, exact-lot detail with
+      populated cost/currency and empty notes, correct caveats/read-only flags.
+      No private values copied. Unknown/zero cost, nonempty/truncated notes, full
+      exhaustion and failure/restricted cases remain automated coverage.
+- [x] **Ledger source reads with separate consent.** portfolio_transactions/get,
+      portfolio:ledger + parent account read (not holdings), shared selected/all
+      account choice, public registry/12-scope direct auth parity and UI dependency.
+      SQL text bounds/live UUID pages, explicit per-event price meanings and
+      independent recorded native fee units; detail rationale only. No operation
+      JSON, totals/balances/returns, source completeness or durable receipt claim.
+      Named source-delivery policies recheck current owner/account binding for
+      holdings and transactions; no financial writes or content-version guarantee.
+- [x] **Local checks.** Backend2471 pass/7 PG skips/19 isolated, coverage80.62%;
+      18 real SDK profiles + standalone scripting timeout pass;1367 frontend/build,
+      desktop/mobile consent and API/surface/mock guards pass. Actual disposable
+      migrated PG checks event meanings/null versus zero/independent units/Unicode
+      bounds/JSON exclusion/paging and both source-binding policies; no PG guard bypass.
+- [ ] **Ledger PR CI / installed acceptance.** Keep desired client ceiling scopes,
+      add portfolio:ledger with portfolio:read, reconnect/approve accounts and
+      refresh actual worker discovery. No env edit. Use LEDGER_READS.md's prompt;
+      don't publish private IDs/values/rationale. Holdings acceptance is distinct.
+- [ ] **Remaining v4 Portfolio/research/ops gates.** Reporting/accounting evidence
+      under explicit authority, receipts/recovery, safe currency/denomination and
+      content-aware deletion, operation/correction/research/evidence/import/export/
+      separate funds and broader saved research/synthesis/remote/capacity controls.
+      Journal CSV installed testing remains explicitly deferred; legacy test-
+      runtime/provider isolation follow-ups remain v5, no new crypto retest claim.
+
+Earlier implementation snapshots and their checkboxes below are historical.
+
 Current fix (2026-12-09): #391 merged; OAuth explicit-scope regression reproduced
 and fixed. See HOLDINGS_READS.md and CONNECTION.md.
 

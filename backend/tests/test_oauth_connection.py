@@ -136,8 +136,9 @@ def test_http_consent_token_rotation_revocation_and_security_headers(data):
 @pytest.mark.parametrize("scopes", [
     ["connection:read", "portfolio:read"],
     ["connection:read", "portfolio:read", "portfolio:holdings"],
+    ["connection:read", "portfolio:read", "portfolio:ledger"],
     ["connection:read", "market:read", "market:history", "market:technical", "research:notes",
-     "journal:read", "journal:write", "journal:delete", "notes:write", "portfolio:read", "portfolio:holdings"],
+     "journal:read", "journal:write", "journal:delete", "notes:write", "portfolio:read", "portfolio:holdings", "portfolio:ledger"],
 ])
 def test_authorize_accepts_explicit_portfolio_scopes_before_browser_consent(data, scopes):
     data.store.set_client_scopes(client_id=data.client, scopes=scopes)
@@ -229,8 +230,8 @@ def test_runtime_is_default_off_and_requires_explicit_same_origin_urls(monkeypat
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("permissions", [
-    ("market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings"),
-    ("portfolio:read",), ("portfolio:read", "portfolio:holdings"),
+    ("market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger"),
+    ("portfolio:read",), ("portfolio:read", "portfolio:holdings"), ("portfolio:read", "portfolio:ledger"),
     ("journal:read", "journal:write"), ("journal:read", "journal:delete"), ("journal:read", "journal:write", "journal:delete"),
     ("notes:write",), (), ("market:read",), ("market:history",), ("market:read", "market:history"),
     ("market:technical",), ("market:read", "market:history", "market:technical"),
@@ -245,6 +246,14 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     write_access = "notes:write" in permissions
     portfolio_access = "portfolio:read" in permissions
     holding_access = "portfolio:holdings" in permissions
+    ledger_access = "portfolio:ledger" in permissions
+    from backend.models import PortfolioTransactionORM
+    if ledger_access:
+        if data.engine.dialect.name == "sqlite": PortfolioTransactionORM.__table__.create(data.engine,checkfirst=True)
+        with data.sessions.begin() as db:
+            tx = PortfolioTransactionORM(portfolio_id=data.portfolio,symbol="CASH",type="deposit",shares=0,price=100,currency="EUR",fees=0,date="2026-01-02",notes="Synthetic SDK rationale",operation_data={"must_not_appear":"private"})
+            db.add(tx);db.flush();transaction_id=tx.id
+    else: transaction_id=str(uuid4())
     from backend.models import PortfolioHoldingORM
     if holding_access:
         if data.engine.dialect.name == "sqlite": PortfolioHoldingORM.__table__.create(data.engine,checkfirst=True)
@@ -338,7 +347,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     requested_scope = " ".join(["connection:read", *permissions])
     if permissions:
         # Host eligibility alone must not expand the owner's selected grant.
-        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings"])
+        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger"])
     sock = socket.socket(); sock.bind(("127.0.0.1", 0))
     base = f"http://127.0.0.1:{sock.getsockname()[1]}"
     settings = replace(SETTINGS, issuer=base, resource=base + "/mcp", allow_loopback_http=True)
@@ -385,7 +394,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         if tool.name.startswith("portfolio_"):
                             assert tool.input_schema["additionalProperties"] is False
                     expected = ["connection_status", "instrument_resolve", "instrument_quote"] if market_access else ["connection_status"]
-                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else []) + (["portfolio_list", "portfolio_get", "portfolio_primary_get"] if portfolio_access else []) + (["portfolio_holdings", "portfolio_holding_get"] if holding_access else []) + (["journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps"] if journal_access else []) + (["notes_external_status", "notes_upsert_external", "notes_operation_get"] if write_access else []) + (["journal_create", "journal_update", "journal_close", "journal_reopen"] if journal_write else []) + (["journal_delete"] if journal_delete else []) + (["journal_operation_get"] if journal_write or journal_delete else []) + (["journal_import_preview", "journal_import", "journal_import_get"] if journal_write else [])
+                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else []) + (["portfolio_list", "portfolio_get", "portfolio_primary_get"] if portfolio_access else []) + (["portfolio_holdings", "portfolio_holding_get"] if holding_access else []) + (["portfolio_transactions", "portfolio_transaction_get"] if ledger_access else []) + (["journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps"] if journal_access else []) + (["notes_external_status", "notes_upsert_external", "notes_operation_get"] if write_access else []) + (["journal_create", "journal_update", "journal_close", "journal_reopen"] if journal_write else []) + (["journal_delete"] if journal_delete else []) + (["journal_operation_get"] if journal_write or journal_delete else []) + (["journal_import_preview", "journal_import", "journal_import_get"] if journal_write else [])
                     portfolios = await client.call_tool("portfolio_list", {"limit": 1})
                     account = await client.call_tool("portfolio_get", {"portfolio_id": data.portfolio})
                     primary = await client.call_tool("portfolio_primary_get", {})
@@ -411,6 +420,18 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         assert (await client.call_tool("portfolio_holdings", {"portfolio_id":data.portfolio,"owner_id":data.other})).is_error
                     else:
                         assert lot_page.is_error and lot_detail.is_error
+                    tx_page = await client.call_tool("portfolio_transactions", {"portfolio_id":data.portfolio,"limit":1})
+                    tx_detail = await client.call_tool("portfolio_transaction_get", {"portfolio_id":data.portfolio,"transaction_id":transaction_id})
+                    if ledger_access:
+                        assert not tx_page.is_error and tx_page.structured_content["transactions"][0]["id"]==transaction_id
+                        assert not tx_detail.is_error and tx_detail.structured_content["transaction"]["price_semantics"]=="recorded_cash_amount"
+                        assert tx_detail.structured_content["transaction"]["notes"]=="Synthetic SDK rationale" and not tx_detail.structured_content["operation_data_included"]
+                        assert "must_not_appear" not in str(tx_detail)
+                        assert (await client.call_tool("portfolio_transactions", {"portfolio_id":data.foreign})).structured_content["status"]=="not_found"
+                        assert (await client.call_tool("portfolio_transactions", {"portfolio_id":data.portfolio,"limit":21})).is_error
+                        assert (await client.call_tool("portfolio_transactions", {"portfolio_id":data.portfolio,"owner_id":data.other})).is_error
+                    else:
+                        assert tx_page.is_error and tx_detail.is_error
                     identity = {"source": "youtube", "external_id": "synthetic-sdk-item"}
                     state = await client.call_tool("notes_external_status", {"identity": identity})
                     if write_access:
@@ -592,6 +613,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                     assert result.structured_content["private_research"] is (note_access or journal_access or portfolio_access)
                     assert result.structured_content["portfolio_reads"] is portfolio_access
                     assert result.structured_content["portfolio_holdings_reads"] is holding_access
+                    assert result.structured_content["portfolio_ledger_reads"] is ledger_access
                     first = storage.tokens.refresh_token
                     provider.context.token_expiry_time = time.time() - 1
                     result = await client.call_tool("connection_status", {})

@@ -36,6 +36,13 @@ same public scope registry. Authorization failures log their fixed OAuth error
 code only; access-log queries stay intentionally redacted, so a bare-looking
 `GET /oauth/authorize` log does not establish that the agent omitted parameters.
 
+[Recorded ledger reads](LEDGER_READS.md) add two transaction tools under
+`portfolio:ledger` plus account reading, independently of holdings authority.
+They expose native recorded rows/rationale, not balances, returns or durable
+operation receipts. For explicit initial requests include
+`connection:read portfolio:read portfolio:ledger`; existing grants need fresh
+owner consent for the extra capability and refreshed worker discovery.
+
 The [public market tools](MARKET_TOOLS.md) add catalogue resolution and quotes,
 requiring an explicitly enabled `market:read` client ceiling plus fresh owner
 consent. Existing grants are never expanded automatically. That document contains

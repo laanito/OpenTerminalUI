@@ -163,3 +163,19 @@ test("holdings reading needs separate consent and is cleared with account readin
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:holdings"], { portfolio_ids: [id], all_portfolios: false }));
 });
+
+test("ledger reading is independent of holdings and both depend on account reading", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "portfolio:read", "portfolio:holdings", "portfolio:ledger"], portfolio_options: portfolioOptions });
+  page(); const ledger = await screen.findByRole("checkbox", { name: /Allow Portfolio ledger reading/ });
+  const holdings = screen.getByRole("checkbox", { name: /Allow Portfolio holdings reading/ });
+  const accounts = screen.getByRole("checkbox", { name: /Allow Portfolio account reading/ });
+  expect(ledger).toBeDisabled(); expect(holdings).toBeDisabled();
+  fireEvent.click(accounts); fireEvent.click(ledger); fireEvent.click(holdings);
+  fireEvent.click(accounts);
+  for (const child of [ledger, holdings]) { expect(child).not.toBeChecked(); expect(child).toBeDisabled(); }
+  fireEvent.click(accounts); fireEvent.click(screen.getByRole("checkbox", { name: /^Core/ })); fireEvent.click(ledger);
+  expect(holdings).not.toBeChecked();
+  expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("cash amount or opening cost");
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:ledger"], { portfolio_ids: [id], all_portfolios: false }));
+});

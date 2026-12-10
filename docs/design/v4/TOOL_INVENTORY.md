@@ -46,7 +46,12 @@ contracts, receipts and the rest of full Portfolio management remain work.
 The [recorded holdings slice](HOLDINGS_READS.md) now adds lot list/detail and stored
 lot notes under additional `portfolio:holdings` consent, requiring account reading.
 This does not turn stored unit cost into ledger-replayed cost or current valuation.
-Installed holdings acceptance remains pending.
+Its tested all-owned two-page continuation and exact-lot detail flow has installed
+acceptance after #392; unobserved cost/narrative/failure variants remain automated
+coverage. The [ledger slice](LEDGER_READS.md) now adds recorded transaction list/
+detail and stored rationale under independent `portfolio:ledger` plus account
+reading. No balances, returns, operation JSON or durable receipts; installed ledger
+acceptance remains pending.
 OHLCV/intraday, expanded analysis, broader private-source reads and explicit Brain
 synthesis below remain work.
 
@@ -69,7 +74,8 @@ mean a generic `action + arbitrary JSON` tool or HTTP endpoint passthrough.
 | `portfolio_list`, `portfolio_get`, `portfolio_primary_get` | Shared owned account query and `backend/agent_tools/portfolio.py` | Implemented as #389 with installed all-owned/single-account tested-case acceptance. Bounded SQL projections, live paging, explicit selected/all-owner consent and delivery-time owner/account checks; other scenarios remain automated coverage. Actual primary is earliest-created/UUID tie-break, never substituted or auto-created. See PORTFOLIO_READS.md. Expanded private source reads require additional explicit authority. |
 | `portfolio_create`, `portfolio_update`, `portfolio_delete` | REST router and shared `backend/services/portfolio_accounts.py` | Shared ownership/settings-revision/invalidation foundation implemented; MCP writes, receipts and deletion policy still required. Settings revision does not cover ledger/holdings changes. Guard opening-cash denomination before remote base-currency edits. See PORTFOLIO_ACCOUNTS.md. |
 | `portfolio_holdings`, `portfolio_holding_get` | `backend/agent_tools/holdings.py`; recorded lot rows | Implemented under additional portfolio:holdings plus parent account reading and existing account selection. Bounded SQL, UUID paging, original lot identity and unknown cost, stored row notes only; live source/account binding rechecked at delivery. No provider, ledger, valuation or financial writes. Installed acceptance pending; see HOLDINGS_READS.md. |
-| `portfolio_report`, transaction/ledger inspection | Portfolio router; reporting/accounting/history services | Remain work under additional explicit authority. Preserve selected accounts, reporting currency and date/method limits, original IDs/native amounts/coverage; do not pool ledgers or invent consolidated analytics. |
+| `portfolio_transactions`, `portfolio_transaction_get` | `backend/agent_tools/ledger.py`; recorded transaction rows | Implemented under portfolio:ledger plus parent account reading, independently of holdings. SQL bounds and UUID paging, explicit event-specific price meaning, native amount/fee units, rationale only in detail; no operation JSON, totals or durable write-receipt claim. Source/account binding checked at delivery. Installed acceptance pending; see LEDGER_READS.md. |
+| `portfolio_report`, accounting/valuation inspection | Portfolio router; reporting/accounting/history services | Remain work under additional explicit authority. Preserve selected accounts, reporting currency and date/method limits, original IDs/native amounts/coverage; do not pool ledgers or invent consolidated analytics. |
 | `portfolio_operation_record`, `portfolio_operation_get` | Portfolio router; `PortfolioTransactionCreate`, operation helpers | Reuse stable operation IDs and current atomic operation rules for buys/sells, cash/dividends and non-cash openings. Reconciliation lookup follows an uncertain acknowledgement. Do not emulate this with legacy holding creation. |
 | Opening-evidence read/repair; holding/transaction currency repair | Portfolio router, corresponding evidence/currency routes | Preserve expected revision and repair identity; bind target ownership and economic meaning. General correction needs a separate coherent contract. |
 | Transaction correction/reversal/amendment | No general transaction update/delete operation in current router | Required discovery/prerequisite for full management. Specify effects on lots, cash, fees, later sales, opening evidence, research references and audit history. Never make a ledger-row change that leaves its derived state inconsistent. |
