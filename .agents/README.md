@@ -1,5 +1,12 @@
 # External-agent project context
 
+CI follow-up (2026-12-10, #393): Home history's frozen November clock used
+host-dated shared auth tokens. After ~25 days the refresh timeout overflowed,
+the generic API fixture returned no token, and the page navigated to login on
+the first simulated poll. The history test now seeds clock-relative synthetic
+tokens and asserts no unexpected auth refresh during each history state change.
+Keep fixture auth and fake time aligned; no production auth/history behavior changes.
+
 Current slice (2026-12-10): #392 merged and installed OAuth/holdings continuation
 test accepted for observed all-owned two-page + one exact-detail flow: available
 pages still had continuation; populated cost/currency, empty notes, no truncation,
