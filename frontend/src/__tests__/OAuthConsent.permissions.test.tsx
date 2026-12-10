@@ -193,3 +193,17 @@ test("reporting is independent of raw holdings/ledger and cleared with account a
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:report"], { portfolio_ids: [id], all_portfolios: false }));
 });
+
+test("account editing requires separate parent consent and discloses zero-cash/all-owned creation", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "portfolio:read", "portfolio:report", "portfolio:accounts:write"], portfolio_options: portfolioOptions });
+  page(); const edit = await screen.findByRole("checkbox", { name: /Allow Portfolio account editing/ });
+  const accounts = screen.getByRole("checkbox", { name: /Allow Portfolio account reading/ });
+  expect(edit).toBeDisabled(); fireEvent.click(accounts); fireEvent.click(edit);
+  expect(screen.getByRole("checkbox", { name: /Allow Portfolio reporting/ })).not.toBeChecked();
+  expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("No funding, currency edits, trades or deletion");
+  expect(screen.getByText(/Creation requires all-owned consent; selected-account access/)).toBeVisible();
+  fireEvent.click(accounts); expect(edit).not.toBeChecked(); expect(edit).toBeDisabled();
+  fireEvent.click(accounts); fireEvent.click(screen.getByRole("checkbox", { name: /^Core/ })); fireEvent.click(edit);
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:accounts:write"], { portfolio_ids: [id], all_portfolios: false }));
+});

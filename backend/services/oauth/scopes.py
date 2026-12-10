@@ -18,4 +18,5 @@ PUBLIC_SCOPES = (
     "portfolio:holdings",
     "portfolio:ledger",
     "portfolio:report",
+    "portfolio:accounts:write",
 )

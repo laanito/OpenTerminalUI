@@ -212,7 +212,7 @@ and future owned portfolios**. Approval starts with no account selection. Settin
 connections need fresh consent after the host enables this capability. These tools
 read account settings, mandates and recorded opening cash; opening cash is not
 current cash or portfolio valuation. Reporting requires its own permission;
-financial changes remain future workflows. See [Portfolio MCP account reads](../design/v4/PORTFOLIO_READS.md)
+account editing and financial changes require distinct workflows. See [Portfolio MCP account reads](../design/v4/PORTFOLIO_READS.md)
 for setup and a read-only acceptance prompt.
 
 **Portfolio holdings reading** additionally permits recorded open-lot summaries and
@@ -244,6 +244,21 @@ Retain existing enrollment scopes when adding this permission, refresh OAuth
 approval and actual worker discovery. See
 [current reports through MCP](../design/v4/PORTFOLIO_REPORTS.md) for limits and a
 read-only acceptance prompt.
+
+**Portfolio account editing** separately permits `portfolio_create`,
+`portfolio_update` and `portfolio_account_operation_get` under
+`portfolio:accounts:write` plus account reading. New creation needs explicit
+all-current-and-future-owned account approval and starts at zero opening cash;
+a selected-account connection can only edit approved metadata. Updates require
+the reviewed account-settings revision and accept name, mandate and benchmark
+only. They cannot change currency/cash, fund accounts, trade or delete portfolios.
+Exact retries return original receipts without repeating the change. On an
+uncertain acknowledgement, recover the same operation ID before retrying.
+No automatic reindex runs; a committed receipt is separate from index readiness.
+Keep desired existing enrollment scopes, add the new permission, then refresh
+OAuth approval and actual worker discovery. See
+[account metadata through MCP](../design/v4/PORTFOLIO_ACCOUNT_WRITES.md) for precise
+null/clear behavior, limits and a synthetic-account-only test prompt.
 
 Terminal API keys are separate from model/provider keys;
 see [API reference](../API_REFERENCE.md) for actual route/scope support. API browsing

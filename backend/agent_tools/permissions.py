@@ -20,6 +20,9 @@ TOOL_SCOPES = {
     "portfolio_transactions": frozenset({"connection:read", "portfolio:read", "portfolio:ledger"}),
     "portfolio_transaction_get": frozenset({"connection:read", "portfolio:read", "portfolio:ledger"}),
     "portfolio_report": frozenset({"connection:read", "portfolio:read", "portfolio:report"}),
+    "portfolio_create": frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"}),
+    "portfolio_update": frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"}),
+    "portfolio_account_operation_get": frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"}),
     "journal_list": frozenset({"connection:read", "journal:read"}),
     "journal_get": frozenset({"connection:read", "journal:read"}),
     "journal_stats": frozenset({"connection:read", "journal:read"}),
@@ -49,6 +52,9 @@ PORTFOLIO_ARGUMENTS = {
     "portfolio_holdings": frozenset({"portfolio_id", "limit", "after_id"}),
     "portfolio_holding_get": frozenset({"portfolio_id", "holding_id"}),
     "portfolio_report": frozenset({"portfolio_id", "reporting_currency"}),
+    "portfolio_create": frozenset({"operation_id", "account"}),
+    "portfolio_update": frozenset({"operation_id", "portfolio_id", "expected_revision", "changes"}),
+    "portfolio_account_operation_get": frozenset({"operation_id"}),
     "portfolio_transactions": frozenset({"portfolio_id", "limit", "after_id"}),
     "portfolio_transaction_get": frozenset({"portfolio_id", "transaction_id"}),
 }
@@ -115,11 +121,32 @@ class ScopedMCPServer(MCPServer):
         # Authorization may have changed while work or output conversion ran.
         principal = await principal_for(self.grant_store, delivery_required)
         if principal is None or not tool_allowed(name, principal.scopes):
-            if name in {"notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import"}:
-                recovery = "journal_import_get" if name == "journal_import" else "notes_operation_get" if name == "notes_upsert_external" else "journal_operation_get"
+            if name in {"notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import", "portfolio_create", "portfolio_update"}:
+                recovery = "portfolio_account_operation_get" if name in {"portfolio_create", "portfolio_update"} else "journal_import_get" if name == "journal_import" else "notes_operation_get" if name == "notes_upsert_external" else "journal_operation_get"
                 raise ToolError(f"Connection permission changed; the action may already have committed. After reconnecting, use {recovery} with the SAME operation_id before retrying. Do not create a replacement ID.")
             raise ToolError("Connection permission changed before the result completed. Reconnect before retrying.")
-        if name in PORTFOLIO_ARGUMENTS:
+        if name in {"portfolio_create", "portfolio_update", "portfolio_account_operation_get"}:
+            structured = getattr(result, "structured_content", None)
+            if isinstance(structured, BaseModel): structured = structured.model_dump(mode="json")
+            if not isinstance(structured, dict): raise ToolError("Portfolio account result unavailable; reconcile the SAME operation_id.")
+            receipt = structured.get("receipt")
+            lookup = name == "portfolio_account_operation_get"
+            if lookup and (structured.get("status") not in {"found", "not_found"} or (structured["status"] == "found") != isinstance(receipt, dict)):
+                raise ToolError("Portfolio account recovery result unavailable")
+            if receipt is not None:
+                original = receipt.get("tool") if isinstance(receipt, dict) else None
+                if original not in {"portfolio_create", "portfolio_update"} or (not lookup and original != name):
+                    raise ToolError("Portfolio account receipt unavailable; reconcile the SAME operation_id.")
+                token = get_access_token()
+                try:
+                    allowed = await run_in_threadpool(self.grant_store.verify_account_receipt_delivery,
+                        token.token if token else "", target_id=receipt.get("target_id"))
+                except Exception: allowed = False
+                if not allowed:
+                    raise ToolError("Portfolio account authority changed before delivery; an action may already have committed. Reconnect and use portfolio_account_operation_get with the SAME operation_id before retrying.")
+            elif not lookup:
+                raise ToolError("Portfolio account receipt unavailable; reconcile the SAME operation_id.")
+        elif name in PORTFOLIO_ARGUMENTS:
             structured = getattr(result, "structured_content", None)
             if isinstance(structured, BaseModel):
                 structured = structured.model_dump(mode="json")
