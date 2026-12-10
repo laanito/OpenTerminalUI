@@ -19,6 +19,7 @@ TOOL_SCOPES = {
     "portfolio_holding_get": frozenset({"connection:read", "portfolio:read", "portfolio:holdings"}),
     "portfolio_transactions": frozenset({"connection:read", "portfolio:read", "portfolio:ledger"}),
     "portfolio_transaction_get": frozenset({"connection:read", "portfolio:read", "portfolio:ledger"}),
+    "portfolio_report": frozenset({"connection:read", "portfolio:read", "portfolio:report"}),
     "journal_list": frozenset({"connection:read", "journal:read"}),
     "journal_get": frozenset({"connection:read", "journal:read"}),
     "journal_stats": frozenset({"connection:read", "journal:read"}),
@@ -47,6 +48,7 @@ PORTFOLIO_ARGUMENTS = {
     "portfolio_primary_get": frozenset(),
     "portfolio_holdings": frozenset({"portfolio_id", "limit", "after_id"}),
     "portfolio_holding_get": frozenset({"portfolio_id", "holding_id"}),
+    "portfolio_report": frozenset({"portfolio_id", "reporting_currency"}),
     "portfolio_transactions": frozenset({"portfolio_id", "limit", "after_id"}),
     "portfolio_transaction_get": frozenset({"portfolio_id", "transaction_id"}),
 }
@@ -131,7 +133,12 @@ class ScopedMCPServer(MCPServer):
                 raise ToolError("Portfolio read result unavailable")
             token = get_access_token()
             try:
-                if is_ledger:
+                if name == "portfolio_report":
+                    allowed = await run_in_threadpool(self.grant_store.verify_report_delivery,
+                        token.token if token else "", portfolio_id=structured.get("portfolio_id"),
+                        account_scope=structured.get("account_scope"), fingerprint=structured.get("source_membership_fingerprint"),
+                        not_found=structured.get("status") == "not_found")
+                elif is_ledger:
                     allowed = await run_in_threadpool(self.grant_store.verify_transactions_delivery,
                         token.token if token else "", portfolio_id=structured.get("portfolio_id"),
                         transactions=[(row["id"], row.get("portfolio_id")) for row in rows], account_scope=structured.get("account_scope"),

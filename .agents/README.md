@@ -1,5 +1,36 @@
 # External-agent project context
 
+Current slice (2026-12-10): #393 merged; installed ledger acceptance recorded for
+available all-owned buy/sell summaries on two one-row pages (continuation remains)
+and exact-buy detail. Populated amount unit, null fee unit, zero fees, empty
+rationale/no truncation; source-read caveats/false output/write flags respected.
+No private data copied. Cash/opening/narrative/failure/full-page-exhaustion cases
+remain automated coverage. Journal CSV stays explicitly deferred.
+Next PR adds portfolio_report under portfolio:report + account reading, independent
+of holdings/ledger consent. Explicit one-account UUID and reporting currency;
+shared consolidate_portfolios dated-FX metrics, coverage and known components,
+FX/quote evidence; no narrative/raw operation JSON/model/index/financial writes.
+Reads bounded100 lots/500 transactions/20 held symbols; only bounded acquisition-
+date JSON leaf used internally to preserve shared opening FX. Provider concurrency4,
+8s attempts/30s report-work budget, max50 resolver calls/evidence rows; overbounds
+withhold totals. Issues/reasons first20 + full counts. Null totals remain unknown,
+known_value not complete; snapshot market time not established. Unsupported
+recorded unit casing rejected (GBp cannot become GBP); safe resolver errors.
+Fixed delivery policy rechecks grant/account and all source membership via bounded
+UUID fingerprint; it is NOT content revision/snapshot/receipt. Amounts/settings
+may change during work. New13th public scope participates in shared registry,
+initial-request/decision parity, UI parent removal and actual SDK discovery.
+No env/dependency/migration or live DB/client/deploy action. Full offline backend
+2490 pass/7 PG skips/20 separately exercised; coverage80.58%.19 SDK profiles and
+standalone scripting timeout pass;1368 frontend/build and desktop/mobile consent,
+API/surface/mock guards pass.21 report contracts pass incl unit/degradation/FX
+binding cases. Actual disposable migrated PostgreSQL projection, shared metrics/
+native fees, ownership and membership delivery passed without PG pytest guard
+bypass; container removed. PR CI/installed reporting acceptance pending;
+PORTFOLIO_REPORTS.md includes setup/prompt. Safe writes/receipts/corrections,
+evidence/research/import/export/funds and broader remote/operational gates remain
+v4; provider/test-runtime fixes stay v5. Earlier snapshots below are historical.
+
 CI follow-up (2026-12-10, #393): Home history's frozen November clock used
 host-dated shared auth tokens. After ~25 days the refresh timeout overflowed,
 the generic API fixture returned no token, and the page navigated to login on

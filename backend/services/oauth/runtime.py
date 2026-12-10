@@ -14,7 +14,7 @@ class ConnectionCheck(BaseModel):
     connected: Literal[True] = True
     client_id: str
     grant_id: str
-    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get", "portfolio_list", "portfolio_get", "portfolio_primary_get", "portfolio_holdings", "portfolio_holding_get", "portfolio_transactions", "portfolio_transaction_get"]]
+    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get", "portfolio_list", "portfolio_get", "portfolio_primary_get", "portfolio_holdings", "portfolio_holding_get", "portfolio_transactions", "portfolio_transaction_get", "portfolio_report"]]
     private_research: bool = False
     financial_writes: Literal[False] = False
     note_writes: bool = False
@@ -23,6 +23,7 @@ class ConnectionCheck(BaseModel):
     portfolio_reads: bool = False
     portfolio_holdings_reads: bool = False
     portfolio_ledger_reads: bool = False
+    portfolio_reports: bool = False
 
 
 @dataclass
@@ -53,6 +54,7 @@ def configured_settings():
 
 
 def build_runtime(sessions, settings):
+    from backend.agent_tools.reporting import PortfolioReports, ReportResult, ReportingCurrency
     from backend.agent_tools.ledger import LedgerReads, TransactionsResult, TransactionResult
     from backend.agent_tools.holdings import HoldingReads, HoldingsResult, HoldingResult
     from backend.agent_tools.portfolio import PortfolioReads, AccountID, AccountLimit, AccountListResult, AccountGetResult
@@ -107,6 +109,7 @@ def build_runtime(sessions, settings):
             portfolio_reads="portfolio:read" in principal.scopes,
             portfolio_holdings_reads={"portfolio:read", "portfolio:holdings"} <= principal.scopes,
             portfolio_ledger_reads={"portfolio:read", "portfolio:ledger"} <= principal.scopes,
+            portfolio_reports={"portfolio:read", "portfolio:report"} <= principal.scopes,
             private_research=bool({"research:notes", "journal:read", "portfolio:read"} & principal.scopes),
             capabilities=[name for name, needed in TOOL_SCOPES.items() if tool_allowed(name, principal.scopes)])
 
@@ -116,6 +119,7 @@ def build_runtime(sessions, settings):
     portfolio_reads = PortfolioReads(sessions)
     holding_reads = HoldingReads(sessions)
     ledger_reads = LedgerReads(sessions)
+    reports = PortfolioReports(sessions)
     journal_review = JournalReview(sessions)
     note_writes = ExternalNoteTools(store)
     journal_writes = JournalMutations(store)
@@ -206,6 +210,13 @@ def build_runtime(sessions, settings):
         principal = await principal_for(store, TOOL_SCOPES["portfolio_transaction_get"])
         if principal is None: raise ToolError("Connection is no longer authorized")
         return await ledger_reads.get(principal.owner_id, principal.portfolio_ids, portfolio_id, transaction_id)
+
+    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True))
+    async def portfolio_report(portfolio_id: AccountID, reporting_currency: ReportingCurrency) -> ReportResult:
+        """Current shared accounting report for ONE exact permitted account, explicit reporting currency required. Requires portfolio:read AND portfolio:report; holdings/ledger consent is independent. May fetch current snapshots and dated FX, bounded100 lots/500 transactions/20 symbols/50 FX requests/30 provider-work seconds. Oversized scopes return no aggregates. Per-metric value is null when incomplete; known_value is only known components. Inspect accounting issues, coverage, FX and quote-input caveats. Market time/freshness is not established by snapshot adapter or valuation time. No narratives, raw operation JSON, models, historical returns, broker execution, repairs or financial writes. Membership fingerprint is not a content revision, durable snapshot or write receipt."""
+        principal = await principal_for(store, TOOL_SCOPES["portfolio_report"])
+        if principal is None: raise ToolError("Portfolio report access denied")
+        return await reports.get(principal.owner_id, principal.portfolio_ids, portfolio_id, reporting_currency)
 
     @mcp.tool(annotations=journal_read_only)
     async def journal_list(filters: JournalFilters | None = None, limit: Annotated[int, Field(ge=1, le=50, strict=True)] = 20, before_id: EntryID | None = None) -> JournalListResult:

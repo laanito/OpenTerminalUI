@@ -210,9 +210,14 @@ remain automated coverage. The separate
 stored row notes under additional holdings consent, with installed acceptance for
 the tested continuation/detail flow after #392. The independent
 [ledger slice](../design/v4/LEDGER_READS.md) now exposes recorded transaction rows
-and stored rationale with explicit event/unit semantics; installed acceptance is
-pending. These source reads do not expose verified balances, reporting, operation
-JSON/receipts or changes. Receipt/recovery, opening-cash denomination
+and stored rationale with explicit event/unit semantics; its observed two-page
+buy/sell and exact-buy detail flow has installed acceptance after #393. These
+source reads do not expose verified balances, operation JSON/receipts or changes.
+The [current report slice](../design/v4/PORTFOLIO_REPORTS.md) now adds one-account
+shared accounting totals/coverage/FX evidence under separate consent and explicit
+reporting currency. Provider/source/output limits and membership delivery checks
+apply; no historical-return, snapshot or independent verification claim. Installed
+report acceptance remains pending. Receipt/recovery, opening-cash denomination
 guards, content-aware deletion and full Portfolio management remain v4 work.
 Broader source/domain research and explicit
 Brain synthesis remain work;

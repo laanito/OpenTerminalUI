@@ -211,8 +211,8 @@ and future owned portfolios**. Approval starts with no account selection. Settin
 → Agents shows the scope of that connection and lets you revoke it. Existing
 connections need fresh consent after the host enables this capability. These tools
 read account settings, mandates and recorded opening cash; opening cash is not
-current cash or portfolio valuation. Reports and changes
-remain separate future workflows. See [Portfolio MCP account reads](../design/v4/PORTFOLIO_READS.md)
+current cash or portfolio valuation. Reporting requires its own permission;
+financial changes remain future workflows. See [Portfolio MCP account reads](../design/v4/PORTFOLIO_READS.md)
 for setup and a read-only acceptance prompt.
 
 **Portfolio holdings reading** additionally permits recorded open-lot summaries and
@@ -232,6 +232,18 @@ fee units stay independent and unknown units remain unknown. These reads do not
 calculate balances/returns, verify complete history, expose embedded operation
 JSON, or establish a durable write receipt. See
 [recorded ledger through MCP](../design/v4/LEDGER_READS.md) for setup and testing.
+
+**Portfolio reporting** separately permits `portfolio_report` for one approved
+account and an explicit reporting currency. It requires `portfolio:report` plus
+account reading; raw holdings and ledger consent are independent. It may fetch
+market snapshots and dated FX, and returns shared accounting totals, per-metric
+coverage, issues and evidence. A null total stays unavailable; known components
+are not complete totals. Valuation/check times do not establish quote freshness.
+No stored narratives, historical returns, repairs or financial changes are included.
+Retain existing enrollment scopes when adding this permission, refresh OAuth
+approval and actual worker discovery. See
+[current reports through MCP](../design/v4/PORTFOLIO_REPORTS.md) for limits and a
+read-only acceptance prompt.
 
 Terminal API keys are separate from model/provider keys;
 see [API reference](../API_REFERENCE.md) for actual route/scope support. API browsing
