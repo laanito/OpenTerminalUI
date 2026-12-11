@@ -21,7 +21,7 @@ from backend.models.oauth import OAuthClient
 from backend.models.user import User
 from backend.services.oauth.store import OAuthError
 
-MutationTool = Literal["notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import"]
+MutationTool = Literal["notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import", "portfolio_create", "portfolio_update"]
 TOOL = "notes_upsert_external"
 REQUIRED_SCOPES = frozenset({"connection:read", "notes:write"})
 _OPERATION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}\Z")
@@ -30,6 +30,8 @@ MAX_OWNER_RECEIPTS = 10000
 MAX_OWNER_WRITES_PER_MINUTE = 30
 # Server-selected, fixed policies. No client-supplied action/callback surface.
 POLICIES = {
+    "portfolio_create": (frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"}), frozenset({"created"})),
+    "portfolio_update": (frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"}), frozenset({"updated", "unchanged"})),
     "notes_upsert_external": (REQUIRED_SCOPES, frozenset({"created", "updated", "unchanged"})),
     "journal_create": (frozenset({"connection:read", "journal:read", "journal:write"}), frozenset({"created"})),
     "journal_update": (frozenset({"connection:read", "journal:read", "journal:write"}), frozenset({"updated", "unchanged"})),

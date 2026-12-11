@@ -16,7 +16,9 @@ approved `notes:write`: external Note create/replace, revision inspection and
 receipt recovery, with targeted post-commit indexing. Existing grants are not
 expanded. The [Journal lifecycle](JOURNAL_LIFECYCLE.md) adds separately approved
 editing and deletion permissions, both requiring Journal read access. Portfolio
-writes remain unavailable.
+funding/trades remain unavailable. The separately consented
+[account metadata tools](PORTFOLIO_ACCOUNT_WRITES.md) support zero-cash creation,
+name/mandate/benchmark edits and original receipt recovery only.
 
 [Portfolio account reads](PORTFOLIO_READS.md) add separately enrolled and freshly
 approved `portfolio:read`, with an explicit selected-account or all-current-and-
@@ -49,9 +51,21 @@ permissions. This explicitly permits bounded market snapshot and dated-FX work,
 shared current accounting totals and coverage evidence, with required reporting
 currency. Old grants gain nothing; keep desired enrollment scopes, add the new
 one, reconnect/approve accounts and reporting, then refresh discovery. No env or
-migration change. Public registry and explicit initial consent support all thirteen
-scopes. This report does not verify complete history, regenerate AI answers or
+migration change. Public registry and explicit initial consent share the current
+scope list. This report does not verify complete history, regenerate AI answers or
 change accounts/financial records.
+
+[Account metadata writes](PORTFOLIO_ACCOUNT_WRITES.md) require additional
+`portfolio:accounts:write` plus account reading and fresh owner/account consent.
+New creation requires all-current-and-future-owned approval and always starts
+with zero cash. Selected-account grants can edit metadata only. Read and financial
+permissions do not silently imply this authority; the public registry and consent
+support all fourteen scopes. Reconnect and refresh actual worker discovery after
+retaining desired existing enrollment scopes and adding the new one. No env or
+migration change. `portfolio_account_writes` identifies metadata capability while
+`financial_writes` stays false. Currency edits, funding, trading and deletion are
+not exposed; uncertain acknowledgements use the same operation ID with
+`portfolio_account_operation_get` before any retry.
 
 The [public market tools](MARKET_TOOLS.md) add catalogue resolution and quotes,
 requiring an explicitly enabled `market:read` client ceiling plus fresh owner

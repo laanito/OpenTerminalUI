@@ -1,5 +1,39 @@
 # External-agent project context
 
+Current slice (2026-12-10): #394 merged and installed one-account USD report
+accepted for observed partial realized-basis gaps, retained other metric coverage,
+quote/dated-FX caveats and false narrative/raw-JSON/generated-answer flags. No private
+IDs/symbols/amounts/dates/narratives copied; unobserved variants remain automated.
+FX rate_at is a rate observation; requested_date is a conversion date, neither
+establishes security valuation time. Journal CSV stays explicitly deferred.
+Next PR adds portfolio_create/update/account_operation_get under separate
+portfolio:accounts:write + account reading (PUBLIC_SCOPES14 / explicit-request /
+decision schema / browser dependency / SDK discovery parity). Zero-cash creation
+requires all-current/future-owned consent; selected grants cannot create/expand
+but can edit approved metadata. Explicit supported create currency; NO starting
+cash/currency update/trades/funding/deletion. financial_writes remains false;
+portfolio_account_writes is the narrow flag. Required SETTINGS revision (not child
+content), name/mandate/benchmark-only closed inputs and bounded legacy text. Shared
+REST domain and fixed AgentMutationStore policies: atomic source/receipt/audit,
+owner-op identity, exact original replay/conflict/recovery across grant rotation /
+source deletion, no recreation. Current target/account authority gates original
+receipts even after serialization; changed authority can withhold committed ack,
+so SAME operation ID recovery first. Changed name/mandate atomically invalidates
+only owned derived account chunks; benchmark/no-op/replay preserves index. No
+provider/model/embeddings; indexing_requested false, status not_checked. No new
+env/dependency/migration, live DB/client mutation or deployment. Local backend2508
+pass/7 PG skips/21 isolated, coverage80.62%;20 real SDK profiles and isolated legacy
+scripting timeout pass. Frontend1369/build, desktop/mobile consent and API/surface/
+production-mock guards pass.14 new account contracts incl races/delivery pass;
+actual migrated disposable PG validates concurrent create/revision conflict,
+zero cash/unit preservation, scoped JSON cleanup, selected-scope denial and deleted
+source receipt recovery; container removed, no PG pytest guard bypass. PR CI and
+installed synthetic-account acceptance pending; PORTFOLIO_ACCOUNT_WRITES.md has
+setup/prompt (leaves ONE synthetic account for manual review/removal, no MCP delete).
+Funded/currency/deletion/content guards, operations/corrections/evidence/research/
+import/export/funds and wider remote/ops gates remain v4. Earlier snapshots below
+are historical; provider/runtime-method repairs stay v5.
+
 Current slice (2026-12-10): #393 merged; installed ledger acceptance recorded for
 available all-owned buy/sell summaries on two one-row pages (continuation remains)
 and exact-buy detail. Populated amount unit, null fee unit, zero fees, empty

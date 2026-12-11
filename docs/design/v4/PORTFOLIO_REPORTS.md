@@ -103,7 +103,16 @@ bounds, opening acquisition-leaf semantics, safe failures, consent dependency,
 old-grant denial and in-flight source/authority changes. The same contract joins
 the guarded migrated PostgreSQL lane. Direct initial OAuth and actual SDK tests
 include independent reporting and all thirteen scopes; browser tests cover
-separate consent at desktop/mobile sizes. Installed acceptance is pending.
+separate consent at desktop/mobile sizes. After merged #394, the maintainer accepts the installed Hermes one-account USD
+report attempt: partial from realized_basis_unavailable accounting issues only;
+market value, cost, unrealized P&L, cash, net liquidation, fees and dividends kept
+their per-metric coverage, while realized P&L remained null. Known components were
+not substituted for complete totals. Quote inputs and historical/current dated FX
+were present with no degradation; narrative/raw-JSON/generated-answer flags false
+and no source changes. No private IDs, symbols, balances, amounts, dates or mandates
+copied. Other account/currency/budget/failure variants remain automated coverage.
+FX rate_at identifies the rate observation; requested_date is the requested
+conversion date. Neither establishes the valuation time of portfolio securities.
 Journal CSV testing remains explicitly deferred.
 
 After deployment/enrollment/consent, give Hermes this read-only prompt:

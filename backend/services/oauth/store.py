@@ -17,7 +17,7 @@ import secrets
 import time
 from dataclasses import dataclass, field
 from typing import Callable
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session, sessionmaker
@@ -337,6 +337,19 @@ class OAuthStore:
                 return False
             owned = set(db.scalars(select(PortfolioORM.id).where(PortfolioORM.user_id == principal.owner_id, PortfolioORM.id.in_(targets))))
             return owned == targets
+
+    def verify_account_receipt_delivery(self, token: str, *, target_id: str) -> bool:
+        """Receipt target authority survives deletion, never owner/account transfer."""
+        from backend.agent_tools.portfolio_mutations import ACCOUNT_WRITE_SCOPES
+        with self.sessions.begin() as db:
+            principal = self.verify_access_in_session(db, token, resource=self.settings.resource, required_scopes=ACCOUNT_WRITE_SCOPES)
+            if principal is None: return False
+            try:
+                if str(UUID(target_id)) != target_id: return False
+            except (TypeError, ValueError, AttributeError): return False
+            if principal.portfolio_ids is not None and target_id not in principal.portfolio_ids: return False
+            owner = db.scalar(select(PortfolioORM.user_id).where(PortfolioORM.id == target_id))
+            return owner is None or owner == principal.owner_id
 
     def verify_report_delivery(self, token: str, *, portfolio_id: str, account_scope: str, fingerprint: str | None, not_found: bool = False) -> bool:
         """Fixed report policy: recheck authority and bounded source membership."""

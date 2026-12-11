@@ -6,6 +6,11 @@ publishing Portfolio tools or expanding OAuth scopes. `financial_writes` remains
 false. Journal CSV import installed acceptance is deferred at the maintainer's
 request (2026-12-08), not passed; that does not block this prerequisite.
 
+The follow-on [MCP metadata slice](PORTFOLIO_ACCOUNT_WRITES.md) now reuses this
+foundation for zero-cash creation, revision-checked name/mandate/benchmark edits
+and durable receipt recovery under separate consent. Currency edits, funded
+creation, financial operations and deletion remain outside that permission.
+
 ## Shared lifecycle and ownership
 
 The service creates, looks up, updates and deletes owned accounts. It flushes

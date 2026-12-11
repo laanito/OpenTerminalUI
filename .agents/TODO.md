@@ -1,5 +1,38 @@
 # Current project state and backlog
 
+Current slice (2026-12-10): #394 merged; reporting observed-case acceptance recorded.
+
+- [x] **Installed report acceptance.** One-account USD attempt partial from realized
+      basis gaps only, other metric coverage retained, quotes/dated FX and time/
+      known-component caveats preserved, no narratives/raw JSON/generated answers
+      or source changes. No private data copied; other cases remain automated.
+- [x] **Account metadata writes + original receipts.** portfolio_create/update/
+      account_operation_get, separate portfolio:accounts:write + account read,
+      parent dependency and shared explicit account consent. NEW create requires
+      all-owned and always zero opening cash; selected-only cannot expand itself.
+      Metadata-only update needs reviewed settings revision. No funding, currency
+      edits, trades or deletion; financial_writes false. Shared REST domain/fixed
+      receipt policies, atomic invalidation, retry/conflict/rotation/deleted-source
+      recovery and post-conversion account-target authority. No providers/indexing
+      requests; index state explicitly not_checked. See PORTFOLIO_ACCOUNT_WRITES.md.
+- [x] **Local checks.** Backend2508 pass/7 PG skips, coverage80.62%;20 real SDK
+      profiles + isolated legacy scripting timeout pass. Frontend1369/build,
+      desktop/mobile consent, API/surface/mock guards pass.14 account contracts
+      include rollback, source/permission/delivery changes and concurrency. Actual
+      migrated disposable PostgreSQL validates replay/race/revision/native settings,
+      scoped JSON index cleanup and deleted-source recovery; no guard bypass.
+- [ ] **Account metadata PR CI / installed acceptance.** Keep desired client scopes,
+      add portfolio:accounts:write and refresh owner consent/account choice plus
+      actual worker discovery. No env/dependency/migration. Prompt authorizes one
+      synthetic zero-cash account only and leaves it for manual review/removal.
+- [ ] **Remaining v4.** Currency/opening-cash denomination, child-content/destructive
+      deletion, financial-operation receipts/corrections, evidence/research/import/
+      export/separate funds, broader saved research/synthesis and remote/admission/
+      lifecycle gates. Journal CSV installed testing remains explicitly deferred.
+      Provider/test-runtime/retained-method repairs remain v5.
+
+Earlier implementation snapshots and checkboxes below are historical.
+
 Current slice (2026-12-10): #393 merged; ledger observed-case acceptance recorded.
 
 - [x] **Installed ledger acceptance.** All-owned two-page buy/sell summaries with

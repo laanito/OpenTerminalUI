@@ -216,9 +216,14 @@ source reads do not expose verified balances, operation JSON/receipts or changes
 The [current report slice](../design/v4/PORTFOLIO_REPORTS.md) now adds one-account
 shared accounting totals/coverage/FX evidence under separate consent and explicit
 reporting currency. Provider/source/output limits and membership delivery checks
-apply; no historical-return, snapshot or independent verification claim. Installed
-report acceptance remains pending. Receipt/recovery, opening-cash denomination
-guards, content-aware deletion and full Portfolio management remain v4 work.
+apply; no historical-return, snapshot or independent verification claim. Its
+observed partial realized-basis-gap case has installed acceptance after #394;
+other scenarios remain automated coverage. The
+[account metadata slice](../design/v4/PORTFOLIO_ACCOUNT_WRITES.md) now adds zero-cash
+all-owned creation, revision-checked name/mandate/benchmark edits and original
+receipt recovery under separate consent. Installed write acceptance is pending.
+Opening-cash denomination guards, content-aware deletion, financial-operation
+receipts/corrections and full Portfolio management remain v4 work.
 Broader source/domain research and explicit
 Brain synthesis remain work;
 no private access or financial mutations follow from public-market permissions.

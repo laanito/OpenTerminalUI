@@ -6486,11 +6486,12 @@
                     "portfolio:read",
                     "portfolio:holdings",
                     "portfolio:ledger",
-                    "portfolio:report"
+                    "portfolio:report",
+                    "portfolio:accounts:write"
                   ],
                   "type": "string"
                 },
-                "maxItems": 13,
+                "maxItems": 14,
                 "type": "array"
               },
               {

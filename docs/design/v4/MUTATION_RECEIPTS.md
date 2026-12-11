@@ -14,7 +14,10 @@ create/update/close/reopen/delete policies. [Journal import](JOURNAL_IMPORT.md) 
 one fixed atomic-batch policy plus separately retained original row outcomes; its
 parent receipt has no integer source ID and manifest version 1. Existing grants
 do not gain new scopes; import uses already-approved Journal editing/reading.
-Portfolio/broker writes remain unavailable.
+[Portfolio account metadata](PORTFOLIO_ACCOUNT_WRITES.md) adds two fixed policies
+for zero-cash account creation and revision-checked metadata edits, with no integer
+record alias. Current account authority also gates replay/recovery after deletion.
+Funding, currency changes, trading and broker writes remain unavailable.
 
 ## Execution and recovery
 
