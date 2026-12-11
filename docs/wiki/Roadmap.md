@@ -221,9 +221,13 @@ observed partial realized-basis-gap case has installed acceptance after #394;
 other scenarios remain automated coverage. The
 [account metadata slice](../design/v4/PORTFOLIO_ACCOUNT_WRITES.md) now adds zero-cash
 all-owned creation, revision-checked name/mandate/benchmark edits and original
-receipt recovery under separate consent. Installed write acceptance is pending.
-Opening-cash denomination guards, content-aware deletion, financial-operation
-receipts/corrections and full Portfolio management remain v4 work.
+receipt recovery under separate consent. Its synthetic-only observed lifecycle,
+replay, stale conflict and recovery have installed acceptance after #395. The
+[reviewed deletion slice](../design/v4/PORTFOLIO_DELETION.md) now adds separate
+destructive consent, expiring full-source review, locked comparison, cascade and
+original deletion receipts; installed deletion acceptance remains pending.
+Opening-cash denomination guards, financial-operation receipts/corrections and
+full Portfolio management remain v4 work.
 Broader source/domain research and explicit
 Brain synthesis remain work;
 no private access or financial mutations follow from public-market permissions.

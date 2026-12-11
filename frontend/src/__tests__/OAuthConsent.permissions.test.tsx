@@ -207,3 +207,17 @@ test("account editing requires separate parent consent and discloses zero-cash/a
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:accounts:write"], { portfolio_ids: [id], all_portfolios: false }));
 });
+
+test("deletion is separately destructive, independent of editing, and cleared with account reading", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "portfolio:read", "portfolio:accounts:write", "portfolio:accounts:delete"], portfolio_options: portfolioOptions });
+  page(); const remove = await screen.findByRole("checkbox", { name: /Allow Portfolio account deletion/ });
+  const accounts = screen.getByRole("checkbox", { name: /Allow Portfolio account reading/ });
+  expect(remove).toBeDisabled(); fireEvent.click(accounts); fireEvent.click(remove);
+  expect(screen.getByRole("checkbox", { name: /Allow Portfolio account editing/ })).not.toBeChecked();
+  expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("Financial records can be removed");
+  expect(screen.getByText(/Destructive account deletion is enabled/)).toBeVisible();
+  fireEvent.click(accounts); expect(remove).not.toBeChecked(); expect(remove).toBeDisabled();
+  fireEvent.click(accounts); fireEvent.click(screen.getByRole("checkbox", { name: /^Core/ })); fireEvent.click(remove);
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:accounts:delete"], { portfolio_ids: [id], all_portfolios: false }));
+});

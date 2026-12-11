@@ -17,7 +17,10 @@ do not gain new scopes; import uses already-approved Journal editing/reading.
 [Portfolio account metadata](PORTFOLIO_ACCOUNT_WRITES.md) adds two fixed policies
 for zero-cash account creation and revision-checked metadata edits, with no integer
 record alias. Current account authority also gates replay/recovery after deletion.
-Funding, currency changes, trading and broker writes remain unavailable.
+[Reviewed Portfolio deletion](PORTFOLIO_DELETION.md) adds a separate fixed
+policy and destructive scope, with atomically consumed content review and last
+removed account-settings version in the receipt. Recovery retains original-action
+authority. Funding, currency changes, trading and broker writes remain unavailable.
 
 ## Execution and recovery
 

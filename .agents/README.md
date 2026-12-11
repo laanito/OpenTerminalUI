@@ -1,5 +1,47 @@
 # External-agent project context
 
+Current slice (2026-12-11): #395 merged; installed synthetic-only metadata flow
+accepted for create/exact replay/readback, edit/exact replay, stale conflict without
+auto-fix and original receipt recovery. Zero opening cash/revision progression,
+no embeddings/index readiness claim; prior account was not a write target. No
+private existing-account data/IDs copied. Synthetic source remains until authorized
+cleanup; account list presence is not proof of its full financial state. Receipt
+lookup replayed=true means existing receipt delivery, not a prior retry requirement.
+Next PR adds portfolio_delete_review/delete under independent
+portfolio:accounts:delete + account read, selected/all-owned account consent.
+New financial_writes=true identifies financial RECORD REMOVAL; no funding/trading/
+broker execution. portfolio_account_deletes is the narrow flag. Public15-scope
+registry/initial-request/decision/UI dependency/SDK parity; old grants gain nothing.
+Additive migration0034_portfolio_delete_reviews: owner-bound expiry/one-use/hash/
+counts/settings-version metadata only, no source FK or financial row rewrite.
+10-min reviews guard ALL bounded persisted account/holding/transaction fields,
+including narratives and full operation JSON (internal only, never output); not a
+membership/settings-only guard/history clock.100 lots/500 transactions/250k cast
+chars/1MiB canonical source; max100 manifests/owner, expired pruned next review.
+Review/delete use owner/client/grant/account/child locks; existing app child writers
+already lock parent. Source changes/wrong/used/expired review reject, expiry checked
+after waits too. Consumption/cascade/owned derived cleanup/receipt/audit atomic;
+independent Notes/Journal/saved evidence/receipts retained, possibly historical
+references. Exact replay skips new review checks after original commit, works after
+expiry/deletion; recovery requires ORIGINAL write versus delete authority and live
+target consent. Delivery rechecks proof/expiry/use/authority; withheld committed ack
+uses SAME operation ID. No providers/model/index generation, env/dependency change,
+live DB/client mutation or deploy. Source comparison not arbitrary admin SQL with
+constraints disabled; reindex concurrency remains broader research work.
+Full offline backend2531 pass/7 PG skips/22 isolated, coverage80.77%;21 real SDK
+profiles + isolated legacy scripting timeout pass. Frontend1370/build, desktop/
+mobile consent, API/surface/mock guards pass. Focused deletion/migration checks incl
+extra expiry/delivery cases pass. Actual disposable migrated PostgreSQL preserves
+populated prior-head financial rows; both child-writer/delete race orders, cascade,
+review consumption and expiry-safe receipt replay passed; container removed, no
+PG pytest guard bypass. PR CI/installed deletion acceptance pending. Deployment
+must apply0034; retain desired scopes/add delete/re-OAuth/discovery. Prompt in
+PORTFOLIO_DELETION.md authorizes ONLY prior synthetic account cleanup if name/
+mandate/USD/zero cash/zero children still match, else stop. Journal CSV stays
+explicitly deferred. Funding/currency/operations/corrections/evidence/research/
+import/export/funds and wider remote/ops gates remain v4; provider repairs stay v5.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-10): #394 merged and installed one-account USD report
 accepted for observed partial realized-basis gaps, retained other metric coverage,
 quote/dated-FX caveats and false narrative/raw-JSON/generated-answer flags. No private

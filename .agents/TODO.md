@@ -1,5 +1,39 @@
 # Current project state and backlog
 
+Current slice (2026-12-11): #395 merged; metadata synthetic-flow acceptance recorded.
+
+- [x] **Installed metadata acceptance.** Synthetic create/replay/readback, guarded
+      edit/replay, stale conflict without auto-fix, original receipt recovery and
+      not-requested/not-checked indexing. Only synthetic writes targeted; it remains
+      for authorized cleanup. No private existing-account values/IDs copied.
+- [x] **Reviewed account deletion.** Independent portfolio:accounts:delete + read,
+      separate from metadata editing, selected/all-owned targets. financial_writes
+      true reflects record removal only; no funding/trading. Persisted10-min one-use
+      full-source review guards bounded account/holdings/ledger content, not merely
+      metadata revision/membership. Owner/target/expiry/content checked under shared
+      parent/child locks; consumption/cascade/derived cleanup/original receipt atomic.
+      Independent Notes/Journal/saved evidence/receipts retained. Exact replay survives
+      expiry/source deletion; recovery/delivery require ORIGINAL action authority.
+      Additive metadata-only migration0034; no financial rewrite/env/dependency.
+- [x] **Local checks.** Backend2531 pass/7 PG skips, coverage80.77%;21 real SDK
+      profiles + isolated legacy scripting timeout pass. Frontend1370/build,
+      desktop/mobile consent and API/surface/mock guards pass. Focused deletion/
+      migration tests include extra expiry-after-wait and delivery invalidation.
+      Actual disposable migrated PostgreSQL proves prior financial data unchanged,
+      both writer/delete race orders, cascade/consumption and expiry-safe receipt
+      replay; no PG pytest guard bypass or live DB action.
+- [ ] **Deletion PR CI / installed acceptance.** Apply0034, keep desired enrollment
+      scopes/add deletion, refresh owner target/destructive consent and actual worker
+      discovery. PORTFOLIO_DELETION.md prompt permits ONLY the previous synthetic
+      account if expected test metadata/zero cash/zero children remain; else stop.
+- [ ] **Remaining v4.** Currency/opening-cash denomination, financial-operation
+      receipts/corrections, evidence/research/import/export/separate funds, broader
+      saved research/synthesis and remote/admission/lifecycle gates. Concurrent index
+      freshness and general cleanup remain work. Journal CSV installed testing
+      explicitly deferred; legacy provider/runtime/method repairs remain v5.
+
+Earlier implementation snapshots and checkboxes below are historical.
+
 Current slice (2026-12-10): #394 merged; reporting observed-case acceptance recorded.
 
 - [x] **Installed report acceptance.** One-account USD attempt partial from realized

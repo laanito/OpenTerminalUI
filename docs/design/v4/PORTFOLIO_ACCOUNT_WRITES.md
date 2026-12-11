@@ -3,7 +3,9 @@
 This slice adds `portfolio_create`, `portfolio_update` and
 `portfolio_account_operation_get`. They reuse the shared account domain and
 fixed mutation-receipt policies. They do not expose funding, trades, currency
-changes or deletion. Full Portfolio management remains required for v4.
+changes or deletion. The follow-on [reviewed deletion slice](PORTFOLIO_DELETION.md) adds an independent
+destructive permission and guarded removal. It is not included in account editing.
+Full Portfolio management remains required for v4.
 
 ## Authority and setup
 
@@ -29,7 +31,7 @@ is rejected under selected-account consent. Exact recovery/replay of an already
 committed create is allowed under a later grant explicitly approving that target.
 
 `connection_status.portfolio_account_writes` identifies this narrow authority.
-`financial_writes` remains false: the tools cannot deposit/withdraw money, record
+`financial_writes` remains false for this permission alone: the tools cannot deposit/withdraw money, record
 trades, change balances or convert/relabel an existing account's currency.
 Consent explains those limits and clears editing when account reading is removed.
 No broker authority follows from any of these permissions.
@@ -110,8 +112,16 @@ creation retries and competing edits, and delivery changes after commit. The sam
 contracts join guarded migrated PostgreSQL CI; local probes do not bypass that
 guard. Actual OAuth/SDK cases exercise independent editing and all fourteen scopes,
 closed inputs, creation/selection rules and receipt tools. Browser consent is
-checked at desktop/mobile sizes. Installed acceptance is pending. Journal CSV
-acceptance remains explicitly deferred.
+checked at desktop/mobile sizes. After merged #395, the maintainer accepts the installed Hermes synthetic-only
+create/replay/readback, settings edit/exact replay, deliberate stale-revision
+rejection without auto-fix, and original edit receipt recovery. Zero opening cash,
+metadata/revision progression and not-requested/not-checked indexing were observed.
+The synthetic source was left in place for manual review/removal; no pre-existing
+account was a write target. No private existing-account data or IDs copied.
+Other authority, rollback, cleanup, concurrency and deleted-source variants remain
+automated coverage. Receipt lookup reports replayed=true for delivery of an
+existing receipt even without a prior explicit retry. Journal CSV acceptance
+remains explicitly deferred.
 
 An installed write test must use a user-approved synthetic account only. The
 following prompt intentionally leaves that account for manual review/removal;

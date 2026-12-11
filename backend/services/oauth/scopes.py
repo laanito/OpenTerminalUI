@@ -19,4 +19,5 @@ PUBLIC_SCOPES = (
     "portfolio:ledger",
     "portfolio:report",
     "portfolio:accounts:write",
+    "portfolio:accounts:delete",
 )

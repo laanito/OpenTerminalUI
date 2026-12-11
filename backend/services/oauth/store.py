@@ -338,11 +338,12 @@ class OAuthStore:
             owned = set(db.scalars(select(PortfolioORM.id).where(PortfolioORM.user_id == principal.owner_id, PortfolioORM.id.in_(targets))))
             return owned == targets
 
-    def verify_account_receipt_delivery(self, token: str, *, target_id: str) -> bool:
+    def verify_account_receipt_delivery(self, token: str, *, target_id: str, tool: str) -> bool:
         """Receipt target authority survives deletion, never owner/account transfer."""
-        from backend.agent_tools.portfolio_mutations import ACCOUNT_WRITE_SCOPES
+        from backend.services.agent_mutations import POLICIES
+        if tool not in {"portfolio_create", "portfolio_update", "portfolio_delete"}: return False
         with self.sessions.begin() as db:
-            principal = self.verify_access_in_session(db, token, resource=self.settings.resource, required_scopes=ACCOUNT_WRITE_SCOPES)
+            principal = self.verify_access_in_session(db, token, resource=self.settings.resource, required_scopes=POLICIES[tool][0])
             if principal is None: return False
             try:
                 if str(UUID(target_id)) != target_id: return False
@@ -350,6 +351,20 @@ class OAuthStore:
             if principal.portfolio_ids is not None and target_id not in principal.portfolio_ids: return False
             owner = db.scalar(select(PortfolioORM.user_id).where(PortfolioORM.id == target_id))
             return owner is None or owner == principal.owner_id
+
+    def verify_delete_review_delivery(self, token: str, *, portfolio_id: str, review_id: str | None, status: str) -> bool:
+        from backend.agent_tools.portfolio_deletion import DELETE_SCOPES
+        from backend.models.agent_mutation import PortfolioDeleteReview
+        with self.sessions.begin() as db:
+            principal=self.verify_access_in_session(db,token,resource=self.settings.resource,required_scopes=DELETE_SCOPES)
+            if principal is None: return False
+            if status=="not_found" and review_id is None: return True
+            if principal.portfolio_ids is not None and portfolio_id not in principal.portfolio_ids: return False
+            if not db.scalar(select(PortfolioORM.id).where(PortfolioORM.id==portfolio_id,PortfolioORM.user_id==principal.owner_id)): return False
+            if status!="ready": return review_id is None
+            return db.scalar(select(PortfolioDeleteReview.id).where(PortfolioDeleteReview.id==review_id,
+                PortfolioDeleteReview.user_id==principal.owner_id,PortfolioDeleteReview.portfolio_id==portfolio_id,
+                PortfolioDeleteReview.expires_at>self._now(),PortfolioDeleteReview.used_at.is_(None))) is not None
 
     def verify_report_delivery(self, token: str, *, portfolio_id: str, account_scope: str, fingerprint: str | None, not_found: bool = False) -> bool:
         """Fixed report policy: recheck authority and bounded source membership."""
