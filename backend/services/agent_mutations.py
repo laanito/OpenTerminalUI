@@ -21,7 +21,7 @@ from backend.models.oauth import OAuthClient
 from backend.models.user import User
 from backend.services.oauth.store import OAuthError
 
-MutationTool = Literal["notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import", "portfolio_create", "portfolio_update"]
+MutationTool = Literal["notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import", "portfolio_create", "portfolio_update", "portfolio_delete"]
 TOOL = "notes_upsert_external"
 REQUIRED_SCOPES = frozenset({"connection:read", "notes:write"})
 _OPERATION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}\Z")
@@ -30,6 +30,7 @@ MAX_OWNER_RECEIPTS = 10000
 MAX_OWNER_WRITES_PER_MINUTE = 30
 # Server-selected, fixed policies. No client-supplied action/callback surface.
 POLICIES = {
+    "portfolio_delete": (frozenset({"connection:read", "portfolio:read", "portfolio:accounts:delete"}), frozenset({"deleted"})),
     "portfolio_create": (frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"}), frozenset({"created"})),
     "portfolio_update": (frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"}), frozenset({"updated", "unchanged"})),
     "notes_upsert_external": (REQUIRED_SCOPES, frozenset({"created", "updated", "unchanged"})),
@@ -59,7 +60,7 @@ class MutationOutcome(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     result_code: Literal["created", "updated", "unchanged", "deleted", "imported"]
     record_id: int | None = Field(default=None, ge=1, le=2147483647, strict=True, description="Original legacy integer locator, when applicable. It can be reused after deletion; target_id is the durable resource UUID.")
-    resource_revision: int = Field(ge=1, le=9223372036854775807, strict=True, description="Resulting stored revision, last removed version for Journal deletion, or immutable batch-manifest version 1 for Journal import. Recovery returns the original value, not the current source revision.")
+    resource_revision: int = Field(ge=1, le=9223372036854775807, strict=True, description="Resulting stored revision, last removed settings/entry version for account/Journal deletion, or immutable batch-manifest version 1 for Journal import. Recovery returns the original value, not the current source revision.")
 
 
 class MutationReceipt(MutationOutcome):

@@ -1,4 +1,4 @@
-"""Receipt-backed account metadata, never funding, currency edits or deletion."""
+"""Receipt-backed account metadata, never funding, currency edits or trading."""
 from __future__ import annotations
 
 from typing import Annotated, Literal
@@ -15,10 +15,10 @@ from backend.services.agent_mutations import (
 )
 from backend.services.portfolio_accounts import (
     PortfolioAccountError, PortfolioCreateRequest, PortfolioUpdateRequest,
-    create_account, update_account,
+    create_account, update_account, delete_account,
 )
 
-ACCOUNT_OPERATIONS = frozenset({"portfolio_create", "portfolio_update"})
+ACCOUNT_OPERATIONS = frozenset({"portfolio_create", "portfolio_update", "portfolio_delete"})
 ACCOUNT_WRITE_SCOPES = frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"})
 AccountRevision = Annotated[int, Field(ge=1, le=9223372036854775807, strict=True,
     description="Reviewed account SETTINGS revision, not a holdings/ledger content clock. Keep it unchanged on exact retries; never advance it automatically after conflict.")]
@@ -68,6 +68,15 @@ class AccountWriteResult(BaseModel):
     revision_semantics: Literal["account_settings_only_not_ledger_or_holdings_content"] = "account_settings_only_not_ledger_or_holdings_content"
 
 
+class AccountDeleteResult(BaseModel):
+    receipt: MutationReceipt
+    indexing_requested: Literal[False] = False
+    indexing_status: Literal["not_checked"] = "not_checked"
+    effect: Literal["account_and_holdings_ledger_removed_owned_derived_chunks_invalidated"] = "account_and_holdings_ledger_removed_owned_derived_chunks_invalidated"
+    retained: Literal["contextual_notes_journal_saved_evidence_and_receipts_preserved"] = "contextual_notes_journal_saved_evidence_and_receipts_preserved"
+    revision_semantics: Literal["last_removed_settings_revision_not_a_content_clock"] = "last_removed_settings_revision_not_a_content_clock"
+
+
 class AccountOperationResult(BaseModel):
     status: Literal["found", "not_found"]
     receipt: MutationReceipt | None = None
@@ -99,6 +108,11 @@ class PortfolioAccountMutations:
                     row = create_account(db, principal.owner_id,
                         PortfolioCreateRequest(**payload.model_dump(), starting_cash=0), portfolio_id=target)
                     return MutationOutcome(result_code="created", resource_revision=row.revision)
+                if tool == "portfolio_delete":
+                    from backend.agent_tools.portfolio_deletion import AccountDeletionReviews
+                    before=AccountDeletionReviews(self.oauth).check(db,principal,target,request["review_id"])
+                    delete_account(db,principal.owner_id,target,expected_revision=before)
+                    return MutationOutcome(result_code="deleted",resource_revision=before)
                 # Bound legacy text before the shared ORM writer materializes it.
                 header = db.execute(select(Account.revision, func.length(Account.name),
                     func.length(Account.description), func.length(Account.benchmark_symbol)).where(
@@ -126,12 +140,12 @@ class PortfolioAccountMutations:
     def execute(self, token, tool, operation_id, portfolio_id, request):
         receipt=self.stores[tool].execute(token,operation_id=operation_id,target_id=str(UUID(str(portfolio_id))),
             payload=request,authorize_target=self.authorize,apply=self.apply_for(tool))
-        return AccountWriteResult(receipt=receipt)
+        return (AccountDeleteResult if tool=="portfolio_delete" else AccountWriteResult)(receipt=receipt)
 
     def lookup(self, token, operation_id):
         operation_id=_operation_id(operation_id)
-        principal=self.oauth.verify_access(token,resource=self.oauth.settings.resource,required_scopes=ACCOUNT_WRITE_SCOPES)
-        if principal is None: raise MutationDenied()
+        principal=self.oauth.verify_access(token,resource=self.oauth.settings.resource,required_scopes=frozenset({"connection:read","portfolio:read"}))
+        if principal is None or not ({"portfolio:accounts:write","portfolio:accounts:delete"} & principal.scopes): raise MutationDenied()
         with self.sessions() as db:
             tool=db.scalar(select(AgentMutationReceipt.tool).where(AgentMutationReceipt.user_id==principal.owner_id,
                 AgentMutationReceipt.operation_id==operation_id,AgentMutationReceipt.tool.in_(ACCOUNT_OPERATIONS)))

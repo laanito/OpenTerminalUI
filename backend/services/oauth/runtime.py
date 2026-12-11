@@ -14,9 +14,9 @@ class ConnectionCheck(BaseModel):
     connected: Literal[True] = True
     client_id: str
     grant_id: str
-    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get", "portfolio_list", "portfolio_get", "portfolio_primary_get", "portfolio_holdings", "portfolio_holding_get", "portfolio_transactions", "portfolio_transaction_get", "portfolio_report", "portfolio_create", "portfolio_update", "portfolio_account_operation_get"]]
+    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get", "portfolio_list", "portfolio_get", "portfolio_primary_get", "portfolio_holdings", "portfolio_holding_get", "portfolio_transactions", "portfolio_transaction_get", "portfolio_report", "portfolio_create", "portfolio_update", "portfolio_account_operation_get", "portfolio_delete_review", "portfolio_delete"]]
     private_research: bool = False
-    financial_writes: Literal[False] = False
+    financial_writes: bool = False
     note_writes: bool = False
     journal_writes: bool = False
     journal_deletes: bool = False
@@ -25,6 +25,7 @@ class ConnectionCheck(BaseModel):
     portfolio_ledger_reads: bool = False
     portfolio_reports: bool = False
     portfolio_account_writes: bool = False
+    portfolio_account_deletes: bool = False
 
 
 @dataclass
@@ -55,7 +56,8 @@ def configured_settings():
 
 
 def build_runtime(sessions, settings):
-    from backend.agent_tools.portfolio_mutations import PortfolioAccountMutations, AccountCreate, AccountChanges, AccountRevision, AccountWriteResult, AccountOperationResult
+    from backend.agent_tools.portfolio_deletion import AccountDeletionReviews, DeleteReviewResult
+    from backend.agent_tools.portfolio_mutations import PortfolioAccountMutations, AccountCreate, AccountChanges, AccountRevision, AccountWriteResult, AccountOperationResult, AccountDeleteResult
     from backend.agent_tools.reporting import PortfolioReports, ReportResult, ReportingCurrency
     from backend.agent_tools.ledger import LedgerReads, TransactionsResult, TransactionResult
     from backend.agent_tools.holdings import HoldingReads, HoldingsResult, HoldingResult
@@ -113,6 +115,8 @@ def build_runtime(sessions, settings):
             portfolio_ledger_reads={"portfolio:read", "portfolio:ledger"} <= principal.scopes,
             portfolio_reports={"portfolio:read", "portfolio:report"} <= principal.scopes,
             portfolio_account_writes={"portfolio:read", "portfolio:accounts:write"} <= principal.scopes,
+            portfolio_account_deletes={"portfolio:read", "portfolio:accounts:delete"} <= principal.scopes,
+            financial_writes={"portfolio:read", "portfolio:accounts:delete"} <= principal.scopes,
             private_research=bool({"research:notes", "journal:read", "portfolio:read"} & principal.scopes),
             capabilities=[name for name, needed in TOOL_SCOPES.items() if tool_allowed(name, principal.scopes)])
 
@@ -124,6 +128,7 @@ def build_runtime(sessions, settings):
     ledger_reads = LedgerReads(sessions)
     reports = PortfolioReports(sessions)
     account_writes = PortfolioAccountMutations(store)
+    deletion_reviews = AccountDeletionReviews(store)
     journal_review = JournalReview(sessions)
     note_writes = ExternalNoteTools(store)
     journal_writes = JournalMutations(store)
@@ -232,7 +237,7 @@ def build_runtime(sessions, settings):
                 return await run_in_threadpool(account_writes.create, token.token if token else "", operation_id, request)
             return await run_in_threadpool(account_writes.execute, token.token if token else "", tool, operation_id, str(portfolio_id), request)
         except MutationError as exc:
-            raise ToolError(exc.code + ". Reconcile uncertain outcomes with portfolio_account_operation_get using the SAME operation_id. Do not auto-advance a conflicting settings revision.") from None
+            raise ToolError(exc.code + ". Reconcile uncertain outcomes with portfolio_account_operation_get using the SAME operation_id. Do not auto-advance a conflicting settings revision or auto-refresh a deletion review.") from None
         except Exception:
             raise ToolError("Portfolio account outcome unavailable. Reconcile the SAME operation_id before retrying.") from None
 
@@ -249,12 +254,26 @@ def build_runtime(sessions, settings):
 
     @mcp.tool(annotations=journal_read_only)
     async def portfolio_account_operation_get(operation_id: OperationID) -> AccountOperationResult:
-        """Recover original Portfolio account create/update receipt by SAME operation ID after response loss. Requires current portfolio:read + portfolio:accounts:write and target-account consent, even across token/grant rotation. Missing live account may retain a receipt; no account is recreated or edited. Receipt revision is original settings outcome, not current state/content. not_found does not prove an in-flight action cannot commit. No provider, model, indexing, financial operation or deletion."""
+        """Recover original Portfolio account create/update/delete receipt by SAME operation ID after response loss. Requires current portfolio:read plus the ORIGINAL action permission (portfolio:accounts:write for create/update; portfolio:accounts:delete for deletion), and target-account consent, even across token/grant rotation. Missing live account may retain a receipt; no account is recreated or edited. Receipt revision is original settings outcome, not current state/content. not_found does not prove an in-flight action cannot commit. No provider, model, indexing, financial operation or deletion."""
         token = get_access_token()
         try:
             return await run_in_threadpool(account_writes.lookup, token.token if token else "", operation_id)
         except MutationError as exc: raise ToolError(exc.code) from None
         except Exception: raise ToolError("Portfolio account operation lookup unavailable") from None
+
+    @mcp.tool(annotations=journal_read_only)
+    async def portfolio_delete_review(portfolio_id: AccountID) -> DeleteReviewResult:
+        """Prepare a persisted 10-minute deletion review for one exact permitted account. Requires portfolio:read + SEPARATE portfolio:accounts:delete; account editing alone is insufficient. Returns counts, recorded unit/opening-cash-nonzero flag and review UUID, never source bodies/market values. Removal covers account + all holdings/ledger rows and owned derived chunks; contextual Notes, Journal, saved evidence and receipts stay. Full bounded persisted source content is guarded, not just membership/settings revision. Scope bounds100 lots/500 transactions/1MiB; reject rather than sample. No provider/model/index generation. Review is metadata only; does not delete. Obtain explicit user authorization for the intended target before executing deletion."""
+        token=get_access_token()
+        try:
+            return await run_in_threadpool(deletion_reviews.review, token.token if token else "", portfolio_id)
+        except MutationError as exc: raise ToolError(exc.code) from None
+        except Exception: return DeleteReviewResult(status="unavailable",portfolio_id=portfolio_id)
+
+    @mcp.tool(annotations=account_update_annotations)
+    async def portfolio_delete(operation_id: OperationID, portfolio_id: AccountID, review_id: AccountID) -> AccountDeleteResult:
+        """DESTRUCTIVE: remove one permitted account and its recorded holdings/ledger; invalidate owned derived chunks. Requires portfolio:read + portfolio:accounts:delete, explicit target authorization and a matching unexpired portfolio_delete_review UUID. Full bounded source-content comparison runs under account/child locks. Changed source, expired/wrong review or scope excess rejects without deletion; never auto-refresh review to bypass a conflict. Contextual Notes, Journal, saved evidence and original receipts remain. This is data removal, NOT broker execution/cash transfer. Keep SAME operation ID/portfolio/review on exact retry; original committed receipt returns even after review expiry/source deletion. Reconcile response loss with portfolio_account_operation_get before retrying. No providers/models."""
+        return await account_action("portfolio_delete",operation_id,portfolio_id,{"review_id":str(review_id)})
 
     @mcp.tool(annotations=journal_read_only)
     async def journal_list(filters: JournalFilters | None = None, limit: Annotated[int, Field(ge=1, le=50, strict=True)] = 20, before_id: EntryID | None = None) -> JournalListResult:

@@ -260,6 +260,21 @@ OAuth approval and actual worker discovery. See
 [account metadata through MCP](../design/v4/PORTFOLIO_ACCOUNT_WRITES.md) for precise
 null/clear behavior, limits and a synthetic-account-only test prompt.
 
+**Portfolio account deletion** requires separate `portfolio:accounts:delete`
+plus account reading. `portfolio_delete_review` supplies a ten-minute impact and
+source-content review; `portfolio_delete` removes only the exact approved account
+and its holdings/ledger when that review still matches under lock. Source changes,
+expiry or oversized data reject the delete; do not auto-refresh a failed review.
+Independent Notes, Journal, saved evidence and receipts remain. Existing editing
+consent cannot delete. For uncertain results, recover the SAME operation ID with
+`portfolio_account_operation_get` before retrying; original-action permission is
+required. `portfolio_account_deletes=true` and `financial_writes=true` indicate
+record-removal authority, not funding/trading/broker capability. Apply additive
+migration0034, add the scope while retaining desired existing client scopes, and
+refresh OAuth consent plus worker discovery. See
+[reviewed deletion](../design/v4/PORTFOLIO_DELETION.md) for precise limits and a
+prompt restricted to removing the previous synthetic test account.
+
 Terminal API keys are separate from model/provider keys;
 see [API reference](../API_REFERENCE.md) for actual route/scope support. API browsing
 is available at the backend's `/docs`. Account password changes require the current

@@ -7,7 +7,7 @@ for (const width of [1440, 390]) {
   test(`@smoke OAuth consent, bounded connection cards and revocation at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 1000 });
     const marketEnabled = width === 1440;
-    const scopes = marketEnabled ? ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:report", "portfolio:accounts:write"] : ["connection:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:report", "portfolio:accounts:write"];
+    const scopes = marketEnabled ? ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete"] : ["connection:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete"];
     const writes: any[] = []; let revoked = false, failed = false;
     await page.routeWebSocket("**/*", socket => socket.close());
     await page.route("**/api/**", async route => {
@@ -32,6 +32,7 @@ for (const width of [1440, 390]) {
     await expect(approval.getByRole("checkbox", { name: /Allow Portfolio ledger reading/ })).toBeDisabled();
     await expect(approval.getByRole("checkbox", { name: /Allow Portfolio reporting/ })).toBeDisabled();
     await expect(approval.getByRole("checkbox", { name: /Allow Portfolio account editing/ })).toBeDisabled();
+    await expect(approval.getByRole("checkbox", { name: /Allow Portfolio account deletion/ })).toBeDisabled();
     await expect(approval.getByRole("checkbox", { name: /Allow Journal deletion/ })).toBeDisabled();
     if (marketEnabled) {
       const checkbox = approval.getByRole("checkbox", { name: /Allow public market research/ });
@@ -72,6 +73,9 @@ for (const width of [1440, 390]) {
     await expect(approval).toContainText("Current reporting may fetch market snapshots and dated FX");
     await approval.getByRole("checkbox", { name: /Allow Portfolio account editing/ }).check();
     await expect(approval).toContainText("creation requires all-owned consent");
+    await expect(approval.getByRole("checkbox", { name: /Allow Portfolio account deletion/ })).not.toBeChecked();
+    await approval.getByRole("checkbox", { name: /Allow Portfolio account deletion/ }).check();
+    await expect(approval).toContainText("can remove holdings/ledger after review");
     await expect(approval.getByRole("list", { name: "Requested permissions" })).toContainText("not verified ledger cost");
     await approval.getByText("Connection details", { exact: true }).click();
     await expect(approval.getByText("http://127.0.0.1:49199/callback", { exact: true })).toBeVisible();

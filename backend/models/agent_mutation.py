@@ -30,3 +30,20 @@ class AgentMutationEvent(Base):
     actor_client_id: Mapped[str] = mapped_column(String(128))
     actor_grant_id: Mapped[str] = mapped_column(String(36))
     created_at: Mapped[int] = mapped_column(BigInteger)
+
+
+class PortfolioDeleteReview(Base):
+    """Bounded expiring proof of reviewed source state; no source bodies or money."""
+    __tablename__ = "portfolio_delete_reviews"
+    __table_args__ = (Index("ix_portfolio_delete_reviews_owner_expiry", "user_id", "expires_at"),)
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"))
+    portfolio_id: Mapped[str] = mapped_column(String(36))  # No source FK: reviews/receipts survive deletion.
+    settings_revision: Mapped[int] = mapped_column(BigInteger)
+    source_fingerprint: Mapped[str] = mapped_column(String(64))
+    fingerprint_version: Mapped[int] = mapped_column(BigInteger, default=1)
+    holdings_count: Mapped[int] = mapped_column(BigInteger)
+    transactions_count: Mapped[int] = mapped_column(BigInteger)
+    created_at: Mapped[int] = mapped_column(BigInteger)
+    expires_at: Mapped[int] = mapped_column(BigInteger)
+    used_at: Mapped[int | None] = mapped_column(BigInteger, nullable=True)

@@ -60,12 +60,23 @@ change accounts/financial records.
 New creation requires all-current-and-future-owned approval and always starts
 with zero cash. Selected-account grants can edit metadata only. Read and financial
 permissions do not silently imply this authority; the public registry and consent
-support all fourteen scopes. Reconnect and refresh actual worker discovery after
+support the current public scopes. Reconnect and refresh actual worker discovery after
 retaining desired existing enrollment scopes and adding the new one. No env or
 migration change. `portfolio_account_writes` identifies metadata capability while
-`financial_writes` stays false. Currency edits, funding, trading and deletion are
+`financial_writes` stays false for account editing alone. Currency edits, funding, trading and deletion are
 not exposed; uncertain acknowledgements use the same operation ID with
 `portfolio_account_operation_get` before any retry.
+
+[Reviewed deletion](PORTFOLIO_DELETION.md) adds independent
+`portfolio:accounts:delete` plus account reading, an expiring bounded source-content
+review and original deletion receipts. Apply additive migration0034 before use;
+no environment/dependency change. Keep desired enrollment scopes, add the new
+one, reconnect/approve the intended accounts and destructive permission, then
+refresh actual worker discovery. Public auth/decision/registry support all fifteen
+scopes. `portfolio_account_deletes` and `financial_writes` become true for this
+permission because it can remove accounts and holdings/ledger records. This does
+not grant funding, trading or broker execution. Recovery requires the original
+action's permission; editing alone cannot retrieve deletion receipts or vice versa.
 
 The [public market tools](MARKET_TOOLS.md) add catalogue resolution and quotes,
 requiring an explicitly enabled `market:read` client ceiling plus fresh owner

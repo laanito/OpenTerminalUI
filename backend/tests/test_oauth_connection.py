@@ -139,8 +139,9 @@ def test_http_consent_token_rotation_revocation_and_security_headers(data):
     ["connection:read", "portfolio:read", "portfolio:ledger"],
     ["connection:read", "portfolio:read", "portfolio:report"],
     ["connection:read", "portfolio:read", "portfolio:accounts:write"],
+    ["connection:read", "portfolio:read", "portfolio:accounts:delete"],
     ["connection:read", "market:read", "market:history", "market:technical", "research:notes",
-     "journal:read", "journal:write", "journal:delete", "notes:write", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:report", "portfolio:accounts:write"],
+     "journal:read", "journal:write", "journal:delete", "notes:write", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete"],
 ])
 def test_authorize_accepts_explicit_portfolio_scopes_before_browser_consent(data, scopes):
     data.store.set_client_scopes(client_id=data.client, scopes=scopes)
@@ -232,8 +233,8 @@ def test_runtime_is_default_off_and_requires_explicit_same_origin_urls(monkeypat
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("permissions", [
-    ("market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:report", "portfolio:accounts:write"),
-    ("portfolio:read",), ("portfolio:read", "portfolio:holdings"), ("portfolio:read", "portfolio:ledger"), ("portfolio:read", "portfolio:report"), ("portfolio:read", "portfolio:accounts:write"),
+    ("market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete"),
+    ("portfolio:read",), ("portfolio:read", "portfolio:holdings"), ("portfolio:read", "portfolio:ledger"), ("portfolio:read", "portfolio:report"), ("portfolio:read", "portfolio:accounts:write"), ("portfolio:read", "portfolio:accounts:delete"),
     ("journal:read", "journal:write"), ("journal:read", "journal:delete"), ("journal:read", "journal:write", "journal:delete"),
     ("notes:write",), (), ("market:read",), ("market:history",), ("market:read", "market:history"),
     ("market:technical",), ("market:read", "market:history", "market:technical"),
@@ -251,24 +252,25 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     ledger_access = "portfolio:ledger" in permissions
     report_access = "portfolio:report" in permissions
     account_write = "portfolio:accounts:write" in permissions
+    account_delete = "portfolio:accounts:delete" in permissions
     from backend.models import PortfolioTransactionORM
-    if ledger_access or report_access:
+    if ledger_access or report_access or account_delete:
         if data.engine.dialect.name == "sqlite": PortfolioTransactionORM.__table__.create(data.engine,checkfirst=True)
         with data.sessions.begin() as db:
             tx = PortfolioTransactionORM(portfolio_id=data.portfolio,symbol="CASH",type="deposit",shares=0,price=100,currency="EUR",fees=0,date="2026-01-02",notes="Synthetic SDK rationale",operation_data={"must_not_appear":"private"})
             db.add(tx);db.flush();transaction_id=tx.id
     else: transaction_id=str(uuid4())
     from backend.models import PortfolioHoldingORM
-    if holding_access or report_access:
+    if holding_access or report_access or account_delete:
         if data.engine.dialect.name == "sqlite": PortfolioHoldingORM.__table__.create(data.engine,checkfirst=True)
         with data.sessions.begin() as db:
             lot = PortfolioHoldingORM(portfolio_id=data.portfolio,symbol="SYNTH",shares=.125,cost_basis_per_share=None,notes="Synthetic SDK lot")
             db.add(lot);db.flush();holding_id=lot.id
     else: holding_id=str(uuid4())
-    if (write_access or journal_access or account_write) and data.engine.dialect.name == "sqlite":
-        from backend.models import NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry, JournalImportBatch, JournalImportRow
+    if (write_access or journal_access or account_write or account_delete) and data.engine.dialect.name == "sqlite":
+        from backend.models import NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry, JournalImportBatch, JournalImportRow, PortfolioDeleteReview
         from backend.shared.db import Base
-        Base.metadata.create_all(data.engine, tables=[m.__table__ for m in (NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry, JournalImportBatch, JournalImportRow)])
+        Base.metadata.create_all(data.engine, tables=[m.__table__ for m in (NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry, JournalImportBatch, JournalImportRow, PortfolioDeleteReview)])
     import asyncio
     import socket
     import time
@@ -357,7 +359,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     requested_scope = " ".join(["connection:read", *permissions])
     if permissions:
         # Host eligibility alone must not expand the owner's selected grant.
-        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:report", "portfolio:accounts:write"])
+        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete"])
     sock = socket.socket(); sock.bind(("127.0.0.1", 0))
     base = f"http://127.0.0.1:{sock.getsockname()[1]}"
     settings = replace(SETTINGS, issuer=base, resource=base + "/mcp", allow_loopback_http=True)
@@ -404,7 +406,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         if tool.name.startswith("portfolio_"):
                             assert tool.input_schema["additionalProperties"] is False
                     expected = ["connection_status", "instrument_resolve", "instrument_quote"] if market_access else ["connection_status"]
-                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else []) + (["portfolio_list", "portfolio_get", "portfolio_primary_get"] if portfolio_access else []) + (["portfolio_holdings", "portfolio_holding_get"] if holding_access else []) + (["portfolio_transactions", "portfolio_transaction_get"] if ledger_access else []) + (["portfolio_report"] if report_access else []) + (["portfolio_create", "portfolio_update", "portfolio_account_operation_get"] if account_write else []) + (["journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps"] if journal_access else []) + (["notes_external_status", "notes_upsert_external", "notes_operation_get"] if write_access else []) + (["journal_create", "journal_update", "journal_close", "journal_reopen"] if journal_write else []) + (["journal_delete"] if journal_delete else []) + (["journal_operation_get"] if journal_write or journal_delete else []) + (["journal_import_preview", "journal_import", "journal_import_get"] if journal_write else [])
+                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else []) + (["portfolio_list", "portfolio_get", "portfolio_primary_get"] if portfolio_access else []) + (["portfolio_holdings", "portfolio_holding_get"] if holding_access else []) + (["portfolio_transactions", "portfolio_transaction_get"] if ledger_access else []) + (["portfolio_report"] if report_access else []) + (["portfolio_create", "portfolio_update"] if account_write else []) + (["portfolio_account_operation_get"] if account_write or account_delete else []) + (["portfolio_delete_review", "portfolio_delete"] if account_delete else []) + (["journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps"] if journal_access else []) + (["notes_external_status", "notes_upsert_external", "notes_operation_get"] if write_access else []) + (["journal_create", "journal_update", "journal_close", "journal_reopen"] if journal_write else []) + (["journal_delete"] if journal_delete else []) + (["journal_operation_get"] if journal_write or journal_delete else []) + (["journal_import_preview", "journal_import", "journal_import_get"] if journal_write else [])
                     portfolios = await client.call_tool("portfolio_list", {"limit": 1})
                     account = await client.call_tool("portfolio_get", {"portfolio_id": data.portfolio})
                     primary = await client.call_tool("portfolio_primary_get", {})
@@ -479,7 +481,23 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         assert (await client.call_tool("portfolio_create", {**create_args,"owner_id":data.other})).is_error
                         assert (await client.call_tool("portfolio_create", {**create_args,"account":{**create_args["account"],"starting_cash":1}})).is_error
                     else:
-                        assert created.is_error and changed.is_error and recovered.is_error
+                        assert created.is_error and changed.is_error
+                        assert recovered.is_error if not account_delete else recovered.structured_content["status"]=="not_found"
+                    review = await client.call_tool("portfolio_delete_review", {"portfolio_id":data.portfolio})
+                    if account_delete:
+                        assert not review.is_error and review.structured_content["status"]=="ready", review
+                        assert review.structured_content["holdings_count"]==1 and review.structured_content["transactions_count"]==1
+                        assert not review.structured_content["source_bodies_included"]
+                        assert (await client.call_tool("portfolio_delete_review", {"portfolio_id":data.foreign})).structured_content["status"]=="not_found"
+                        delete_args={"operation_id":"sdk-account-delete","portfolio_id":data.portfolio,"review_id":review.structured_content["review_id"]}
+                        deleted=await client.call_tool("portfolio_delete",delete_args)
+                        assert not deleted.is_error and deleted.structured_content["receipt"]["result_code"]=="deleted", deleted
+                        assert (await client.call_tool("portfolio_delete",delete_args)).structured_content["receipt"]["replayed"]
+                        assert (await client.call_tool("portfolio_account_operation_get",{"operation_id":"sdk-account-delete"})).structured_content["status"]=="found"
+                        assert (await client.call_tool("portfolio_get",{"portfolio_id":data.portfolio})).structured_content["status"]=="not_found"
+                    else:
+                        assert review.is_error
+                        assert (await client.call_tool("portfolio_delete",{"operation_id":"denied-delete","portfolio_id":data.portfolio,"review_id":str(uuid4())})).is_error
                     identity = {"source": "youtube", "external_id": "synthetic-sdk-item"}
                     state = await client.call_tool("notes_external_status", {"identity": identity})
                     if write_access:
@@ -654,7 +672,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         assert search.is_error and quoted.is_error and len(calls) == before_market
                     result = await client.call_tool("connection_status", {})
                     assert result.structured_content["connected"] is True
-                    assert result.structured_content["financial_writes"] is False
+                    assert result.structured_content["financial_writes"] is account_delete
                     assert result.structured_content["note_writes"] is write_access
                     assert result.structured_content["journal_writes"] is journal_write
                     assert result.structured_content["journal_deletes"] is journal_delete
@@ -664,6 +682,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                     assert result.structured_content["portfolio_ledger_reads"] is ledger_access
                     assert result.structured_content["portfolio_reports"] is report_access
                     assert result.structured_content["portfolio_account_writes"] is account_write
+                    assert result.structured_content["portfolio_account_deletes"] is account_delete
                     first = storage.tokens.refresh_token
                     provider.context.token_expiry_time = time.time() - 1
                     result = await client.call_tool("connection_status", {})
