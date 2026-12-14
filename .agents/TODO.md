@@ -1,5 +1,40 @@
 # Current project state and backlog
 
+Current slice (2026-12-14): #396 merged; synthetic deletion acceptance recorded.
+
+- [x] **Installed deletion observed-case acceptance.** Pinned synthetic-only empty
+      account review/delete/replay/recovery/not_found, no other write target. No
+      private IDs/values/times copied. Other deletion variants remain automated.
+- [x] **Shared recorded operations and durable recovery.** portfolio_operation_record/
+      get under independent portfolio:operations:write + account read, selected/all
+      target scope and original transaction/account delivery checks. Six typed cash/
+      trade/non-cash events, native amount/quantity/fee units, explicit unknown basis.
+      Extracted shared flush-only REST/MCP domain, parent-locked lot rules, atomic
+      source/immutable manifest/receipt/audit/owned derived cleanup. No repeated
+      effects on replay/source deletion; manifest version1 NOT a ledger clock.
+      financial_writes true (recording), not broker execution, real transfers,
+      verified buying power or correction. No providers/FX/models/index generation.
+      Additive metadata-only0035_portfolio_op_manifests, no financial row rewrite.
+- [x] **Local checks.** Backend2564 pass/7 PG skips, coverage80.77%;22 real SDK
+      profiles + isolated legacy scripting timeout pass. Frontend1371/build,
+      desktop/mobile consent, API/surface/mock guards and33 operation/migration
+      checks pass. Actual migrated disposable PostgreSQL validates previous-head
+      preservation, concurrent retry/competing sale/shared native rules and durable
+      deleted-source recovery; no guard bypass. Unshipped Alembic label shortened
+      to fit32 chars; actual upgrade repeated successfully, no column widening.
+- [ ] **Operation PR CI / installed acceptance.** Apply0035, retain desired client
+      scopes/add operation write, refresh owner target consent + actual worker
+      discovery. No env/dependency change. Prompt in PORTFOLIO_OPERATIONS.md uses
+      ONE NEW synthetic account and six supplied events, leaves it for inspection;
+      no real/primary/reused account fallback or real execution is authorized.
+- [ ] **Remaining v4.** Currency/opening/evidence repair, financial corrections,
+      research management/import/export/separate funds, broader saved research/
+      synthesis and remote/admission/lifecycle/index-freshness gates. Journal CSV
+      installed test remains explicitly deferred; legacy providers/runtime/methods
+      retain v5 repair scope.
+
+Earlier implementation snapshots and checkboxes below are historical.
+
 Current slice (2026-12-11): #395 merged; metadata synthetic-flow acceptance recorded.
 
 - [x] **Installed metadata acceptance.** Synthetic create/replay/readback, guarded

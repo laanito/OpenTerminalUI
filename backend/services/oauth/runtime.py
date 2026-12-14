@@ -14,7 +14,7 @@ class ConnectionCheck(BaseModel):
     connected: Literal[True] = True
     client_id: str
     grant_id: str
-    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get", "portfolio_list", "portfolio_get", "portfolio_primary_get", "portfolio_holdings", "portfolio_holding_get", "portfolio_transactions", "portfolio_transaction_get", "portfolio_report", "portfolio_create", "portfolio_update", "portfolio_account_operation_get", "portfolio_delete_review", "portfolio_delete"]]
+    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get", "portfolio_list", "portfolio_get", "portfolio_primary_get", "portfolio_holdings", "portfolio_holding_get", "portfolio_transactions", "portfolio_transaction_get", "portfolio_report", "portfolio_create", "portfolio_update", "portfolio_account_operation_get", "portfolio_delete_review", "portfolio_delete", "portfolio_operation_record", "portfolio_operation_get"]]
     private_research: bool = False
     financial_writes: bool = False
     note_writes: bool = False
@@ -26,6 +26,7 @@ class ConnectionCheck(BaseModel):
     portfolio_reports: bool = False
     portfolio_account_writes: bool = False
     portfolio_account_deletes: bool = False
+    portfolio_operation_writes: bool = False
 
 
 @dataclass
@@ -56,6 +57,7 @@ def configured_settings():
 
 
 def build_runtime(sessions, settings):
+    from backend.agent_tools.portfolio_operations import PortfolioOperations, OperationInput, OperationResult
     from backend.agent_tools.portfolio_deletion import AccountDeletionReviews, DeleteReviewResult
     from backend.agent_tools.portfolio_mutations import PortfolioAccountMutations, AccountCreate, AccountChanges, AccountRevision, AccountWriteResult, AccountOperationResult, AccountDeleteResult
     from backend.agent_tools.reporting import PortfolioReports, ReportResult, ReportingCurrency
@@ -116,7 +118,8 @@ def build_runtime(sessions, settings):
             portfolio_reports={"portfolio:read", "portfolio:report"} <= principal.scopes,
             portfolio_account_writes={"portfolio:read", "portfolio:accounts:write"} <= principal.scopes,
             portfolio_account_deletes={"portfolio:read", "portfolio:accounts:delete"} <= principal.scopes,
-            financial_writes={"portfolio:read", "portfolio:accounts:delete"} <= principal.scopes,
+            financial_writes="portfolio:read" in principal.scopes and bool({"portfolio:accounts:delete", "portfolio:operations:write"} & principal.scopes),
+            portfolio_operation_writes={"portfolio:read", "portfolio:operations:write"} <= principal.scopes,
             private_research=bool({"research:notes", "journal:read", "portfolio:read"} & principal.scopes),
             capabilities=[name for name, needed in TOOL_SCOPES.items() if tool_allowed(name, principal.scopes)])
 
@@ -129,6 +132,7 @@ def build_runtime(sessions, settings):
     reports = PortfolioReports(sessions)
     account_writes = PortfolioAccountMutations(store)
     deletion_reviews = AccountDeletionReviews(store)
+    operation_writes = PortfolioOperations(store)
     journal_review = JournalReview(sessions)
     note_writes = ExternalNoteTools(store)
     journal_writes = JournalMutations(store)
@@ -274,6 +278,23 @@ def build_runtime(sessions, settings):
     async def portfolio_delete(operation_id: OperationID, portfolio_id: AccountID, review_id: AccountID) -> AccountDeleteResult:
         """DESTRUCTIVE: remove one permitted account and its recorded holdings/ledger; invalidate owned derived chunks. Requires portfolio:read + portfolio:accounts:delete, explicit target authorization and a matching unexpired portfolio_delete_review UUID. Full bounded source-content comparison runs under account/child locks. Changed source, expired/wrong review or scope excess rejects without deletion; never auto-refresh review to bypass a conflict. Contextual Notes, Journal, saved evidence and original receipts remain. This is data removal, NOT broker execution/cash transfer. Keep SAME operation ID/portfolio/review on exact retry; original committed receipt returns even after review expiry/source deletion. Reconcile response loss with portfolio_account_operation_get before retrying. No providers/models."""
         return await account_action("portfolio_delete",operation_id,portfolio_id,{"review_id":str(review_id)})
+
+    @mcp.tool(annotations=account_update_annotations)
+    async def portfolio_operation_record(operation_id: OperationID, portfolio_id: AccountID, operation: OperationInput) -> OperationResult:
+        """Record ONE supplied financial operation in an exact approved account under portfolio:read + portfolio:operations:write. This is ledger recording, NOT broker execution or verified buying power/funding sufficiency. Cash deposit/withdrawal/dividend uses amount; buy/sell uses asset quantity + unit_price; non-cash opening needs provenance and explicit known cost/unit/acquisition date OR explicit null unknown basis. Nonzero fees require independently recorded fees_currency. No inferred currency/FX/quotes or leveraged/short execution semantics. Date is a supplied recorded calendar date; symbols are stored labels, not verified listing IDs. Keep SAME operation ID/account/arguments for retries; original manifest/receipt survives source deletion and never repeats cash/lot effects. Uncertain response: portfolio_operation_get with SAME operation_id before retrying. No models/embeddings; changed owned Portfolio/holding/transaction chunks invalidated atomically. No correction/reversal/delete or account-currency change."""
+        token=get_access_token()
+        try:
+            return await run_in_threadpool(operation_writes.record,token.token if token else "",operation_id,portfolio_id,operation)
+        except MutationError as exc:raise ToolError(exc.code+". Reconcile with portfolio_operation_get using the SAME operation_id before retrying; do not generate a replacement ID.") from None
+        except Exception:raise ToolError("Portfolio operation outcome unavailable. Reconcile the SAME operation_id with portfolio_operation_get before retrying.") from None
+
+    @mcp.tool(annotations=journal_read_only)
+    async def portfolio_operation_get(operation_id: OperationID) -> OperationResult:
+        """Recover original MCP operation receipt/immutable manifest, not current balances/ledger/broker state. Requires current portfolio:read + portfolio:operations:write and original account authority, even after source deletion or grant rotation. Receipt target_id is ORIGINAL transaction UUID; resource_revision=1 versions the immutable outcome manifest, not the account or mutable ledger. Stored lot_id is a label, not a holding UUID or complete sale allocation. not_found does not prove an in-flight write cannot commit. No providers/models/indexing or repeated financial operation."""
+        token=get_access_token()
+        try:return await run_in_threadpool(operation_writes.lookup,token.token if token else "",operation_id)
+        except MutationError as exc:raise ToolError(exc.code) from None
+        except Exception:raise ToolError("Portfolio operation recovery unavailable. Keep the SAME operation_id.") from None
 
     @mcp.tool(annotations=journal_read_only)
     async def journal_list(filters: JournalFilters | None = None, limit: Annotated[int, Field(ge=1, le=50, strict=True)] = 20, before_id: EntryID | None = None) -> JournalListResult:

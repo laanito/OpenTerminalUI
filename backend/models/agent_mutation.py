@@ -47,3 +47,14 @@ class PortfolioDeleteReview(Base):
     created_at: Mapped[int] = mapped_column(BigInteger)
     expires_at: Mapped[int] = mapped_column(BigInteger)
     used_at: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+
+
+class PortfolioOperationManifest(Base):
+    """Immutable original outcome/context, not current ledger content or money."""
+    __tablename__ = "portfolio_operation_manifests"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)  # Original transaction UUID.
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"))
+    portfolio_id: Mapped[str] = mapped_column(String(36))  # No source FK: recovery survives account deletion.
+    version: Mapped[int] = mapped_column(BigInteger)
+    type: Mapped[str] = mapped_column(String(16))
+    lot_id: Mapped[str] = mapped_column(String(64))

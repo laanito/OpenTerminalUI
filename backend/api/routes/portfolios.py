@@ -31,6 +31,7 @@ from backend.services.portfolio_accounting import calculate_portfolio_accounting
 from backend.services.portfolio_analytics import portfolio_analytics_service
 from backend.services.portfolio_history import reconstruct_portfolio_history
 from backend.services.portfolio_reporting import consolidate_portfolios
+from backend.services.portfolio_operations import (PortfolioOpeningData, _validate_opening_basis, PortfolioTransactionCreateRequest, PortfolioOperationError, record_operation)
 from backend.services.portfolio_accounts import (PortfolioCreateRequest, PortfolioUpdateRequest,
     PortfolioAccountError, normalize_currency_code as _normalize_currency_code, owned_account,
     create_account, update_account, delete_account)
@@ -69,27 +70,6 @@ class PortfolioHoldingCurrencyUpdateRequest(BaseModel):
         return normalized
 
 
-class PortfolioOpeningData(BaseModel):
-    basis_status: Literal["known", "unknown"] = "known"
-    acquisition_date: date | None = Field(default=None, description="Documented acquisition date; may be unknown for an unknown-basis opening")
-    provenance: str = Field(min_length=1, max_length=2000)
-    contribution_value: float | None = Field(default=None, ge=0, allow_inf_nan=False, description="Total external contribution value at entry, independent of cost basis")
-    contribution_currency: str | None = None
-
-    @field_validator("contribution_currency", mode="before")
-    @classmethod
-    def normalize_currency(cls, value):
-        return _normalize_currency_code(value)
-
-
-def _validate_opening_basis(price: float | None, currency: str | None, opening: PortfolioOpeningData) -> None:
-    if opening.basis_status == "unknown":
-        if price is not None or currency is not None:
-            raise ValueError("Unknown basis requires null price and currency; do not substitute zero")
-    elif price is None or currency is None or opening.acquisition_date is None:
-        raise ValueError("Known basis requires documented cost, currency and acquisition date")
-
-
 class PortfolioOpeningRepairRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     repair_id: UUID
@@ -126,65 +106,6 @@ class PortfolioOpeningEvidenceResponse(BaseModel):
     evidence_revision: int
     evidence_history: list[dict[str, Any]]
     applied_repairs: list[dict[str, Any]]
-
-
-class PortfolioTransactionCreateRequest(BaseModel):
-    # Trades (buy/sell) carry a symbol + shares; cash-only rows (dividend/deposit/
-    # withdrawal) carry the amount in `price` with shares = 0. See portfolio_cash.
-    symbol: str = ""
-    type: str = Field(pattern="^(buy|sell|dividend|deposit|withdrawal|opening)$")
-    shares: float = Field(default=0.0, ge=0, allow_inf_nan=False)
-    price: float | None = Field(default=0.0, ge=0, allow_inf_nan=False)
-    currency: str | None = Field(
-        default=None,
-        description="Currency of price or cash amount; omission is preserved as unknown",
-    )
-    date: str
-    fees: float = Field(default=0.0, ge=0, allow_inf_nan=False)
-    fees_currency: str | None = Field(
-        default=None,
-        description="Currency of fees; omission is preserved as unknown",
-    )
-    lot_id: str = ""
-    notes: str = ""
-
-    operation_id: UUID | None = Field(default=None, description="Stable identity for a deliberate submission; retries return the same result")
-    opening: PortfolioOpeningData | None = None
-
-    @model_validator(mode="after")
-    def validate_operation(self):
-        if self.type in {"buy", "sell", "opening"} and (not self.symbol.strip() or self.shares <= 0):
-            raise ValueError("Security operations require a symbol and positive quantity")
-        if self.type == "opening":
-            if self.opening is None or self.operation_id is None:
-                raise ValueError("Opening positions require an operation ID and provenance")
-            _validate_opening_basis(self.price, self.currency, self.opening)
-            if "price" not in self.model_fields_set:
-                raise ValueError("Opening price must be explicit: a documented cost or null for unknown basis")
-            observed = date.fromisoformat(self.date)
-            if not self.opening.provenance.strip():
-                raise ValueError("Opening provenance is required")
-            if (self.opening.acquisition_date is not None and self.opening.acquisition_date > observed) or observed > datetime.now(timezone.utc).date():
-                raise ValueError("Acquisition must precede the opening observation; future openings are not supported")
-            if self.fees != 0:
-                raise ValueError("An opening position moves no cash or fees")
-            if self.opening.contribution_value is not None and not self.opening.contribution_currency:
-                raise ValueError("Contribution currency is required with a contribution value")
-        elif self.opening is not None:
-            raise ValueError("Opening metadata is only valid for an opening position")
-        elif self.price is None:
-            raise ValueError("Only an unknown-basis opening can have a null price")
-        if self.operation_id is not None:
-            if date.fromisoformat(self.date) > datetime.now(timezone.utc).date():
-                raise ValueError("Future operations are not supported")
-            if self.type != "opening" and self.price <= 0:
-                raise ValueError("Operation price or amount must be positive")
-        return self
-
-    @field_validator("currency", "fees_currency", mode="before")
-    @classmethod
-    def normalize_currencies(cls, value: str | None) -> str | None:
-        return _normalize_currency_code(value)
 
 
 class PortfolioTransactionCurrencyUpdateRequest(BaseModel):
@@ -1155,87 +1076,16 @@ def add_portfolio_transaction(
     portfolio_id: str, payload: PortfolioTransactionCreateRequest,
     db: Session = Depends(get_db), current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
-    _lock_portfolio_writer(db, portfolio_id, current_user.id)
-    fingerprint = hashlib.sha256(json.dumps(payload.model_dump(mode="json"), sort_keys=True).encode()).hexdigest()
-    compatible_fingerprints = {fingerprint}
-    if payload.opening and payload.opening.basis_status == "known":
-        legacy_body = payload.model_dump(mode="json")
-        legacy_body["opening"].pop("basis_status", None)
-        compatible_fingerprints.add(hashlib.sha256(json.dumps(legacy_body, sort_keys=True).encode()).hexdigest())
-    if payload.operation_id:
-        existing = db.get(PortfolioTransactionORM, str(payload.operation_id))
-        if existing:
-            if existing.portfolio_id != portfolio_id or (existing.operation_data or {}).get("request_hash") not in compatible_fingerprints:
-                raise HTTPException(status_code=409, detail="Operation identity already used for different data; check the original result")
-            return {"id": existing.id, "status": "created"}
-    symbol = payload.symbol.strip().upper()
-    if payload.type in {"deposit", "withdrawal"}:
-        symbol = symbol or "CASH"
-        if payload.price <= 0:
-            raise HTTPException(status_code=422, detail=f"{payload.type} requires a positive amount")
-    elif not symbol:
-        raise HTTPException(status_code=422, detail=f"{payload.type} requires a symbol")
-    lots = []
-    if payload.type == "sell":
-        query = db.query(PortfolioHoldingORM).filter_by(portfolio_id=portfolio_id, symbol=symbol)
-        if payload.lot_id.strip():
-            query = query.filter(PortfolioHoldingORM.lot_id == payload.lot_id.strip())
-        lots = query.order_by(PortfolioHoldingORM.created_at, PortfolioHoldingORM.id).all()
-        if sum(float(lot.shares) for lot in lots) + 1e-9 < payload.shares:
-            raise HTTPException(status_code=409, detail="Sale exceeds available quantity in the selected portfolio/lot")
-        remaining_to_check = float(payload.shares)
-        for lot in lots:
-            if remaining_to_check <= 1e-9:
-                break
-            try:
-                if date.fromisoformat(payload.date) < date.fromisoformat(lot.purchase_date):
-                    raise HTTPException(status_code=409, detail="Sale predates the recorded position observation or purchase date")
-            except ValueError:
-                pass  # Legacy unknown dates stay unknown; no date is invented.
-            remaining_to_check -= min(float(lot.shares), remaining_to_check)
-    lot_id = payload.lot_id.strip()
-    if payload.type in {"buy", "opening"}:
-        lot_id = lot_id or str(uuid4())
-        row = db.query(PortfolioHoldingORM).filter_by(portfolio_id=portfolio_id, symbol=symbol, lot_id=lot_id).first()
-        if row is not None and payload.type == "opening":
-            raise HTTPException(status_code=409, detail="Opening positions require a new lot")
-        if row is not None and (row.cost_basis_per_share is None or row.cost_basis_currency != payload.currency):
-            raise HTTPException(status_code=409, detail="Cannot combine buys with different or unknown currencies in one lot; use a new lot_id")
-        if row is None:
-            db.add(PortfolioHoldingORM(
-                portfolio_id=portfolio_id, symbol=symbol, shares=float(payload.shares),
-                cost_basis_per_share=payload.price, cost_basis_currency=payload.currency,
-                purchase_date=payload.date,
-                notes="", lot_id=lot_id,
-            ))
-        else:
-            new_shares = float(row.shares) + float(payload.shares)
-            row.cost_basis_per_share = (float(row.shares) * float(row.cost_basis_per_share) + float(payload.shares) * float(payload.price)) / new_shares
-            row.shares = new_shares
-    elif payload.type == "sell":
-        remaining = float(payload.shares)
-        for lot in lots:
-            take = min(float(lot.shares), remaining)
-            lot.shares -= take
-            remaining -= take
-            if lot.shares <= 1e-9:
-                db.delete(lot)
-            if remaining <= 1e-9:
-                break
-    data = {"request_hash": fingerprint, "opening": payload.opening.model_dump(mode="json") if payload.opening else None} if payload.operation_id else None
-    tx = PortfolioTransactionORM(
-        id=str(payload.operation_id or uuid4()), portfolio_id=portfolio_id, symbol=symbol,
-        type=payload.type, shares=float(payload.shares), price=payload.price, currency=payload.currency,
-        date=payload.date, fees=float(payload.fees), fees_currency=payload.fees_currency,
-        lot_id=lot_id, notes=payload.notes, operation_data=data,
-    )
-    db.add(tx)
     try:
+        row = record_operation(db, current_user.id, portfolio_id, payload)
         db.commit()
+        return {"id": row.id, "status": "created"}
+    except (PortfolioOperationError, PortfolioAccountError) as exc:
+        db.rollback()
+        raise HTTPException(status_code=exc.status, detail=exc.detail) from None
     except IntegrityError:
         db.rollback()
         raise HTTPException(status_code=409, detail="Operation or lot already recorded; check its result before retrying")
-    return {"id": tx.id, "status": "created"}
 
 
 def _opening_receipt(db: Session, portfolio_id: str, transaction_id: str) -> PortfolioTransactionORM:
