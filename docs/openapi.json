@@ -6488,11 +6488,12 @@
                     "portfolio:ledger",
                     "portfolio:report",
                     "portfolio:accounts:write",
-                    "portfolio:accounts:delete"
+                    "portfolio:accounts:delete",
+                    "portfolio:operations:write"
                   ],
                   "type": "string"
                 },
-                "maxItems": 15,
+                "maxItems": 16,
                 "type": "array"
               },
               {

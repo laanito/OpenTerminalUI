@@ -352,6 +352,21 @@ class OAuthStore:
             owner = db.scalar(select(PortfolioORM.user_id).where(PortfolioORM.id == target_id))
             return owner is None or owner == principal.owner_id
 
+    def verify_operation_delivery(self, token: str, *, transaction_id: str, portfolio_id: str) -> bool:
+        from backend.agent_tools.portfolio_operations import OPERATION_SCOPES
+        from backend.models.agent_mutation import PortfolioOperationManifest
+        with self.sessions.begin() as db:
+            principal=self.verify_access_in_session(db,token,resource=self.settings.resource,required_scopes=OPERATION_SCOPES)
+            if principal is None: return False
+            if principal.portfolio_ids is not None and portfolio_id not in principal.portfolio_ids:return False
+            manifest=db.scalar(select(PortfolioOperationManifest.id).where(PortfolioOperationManifest.id==transaction_id,
+                PortfolioOperationManifest.user_id==principal.owner_id,PortfolioOperationManifest.portfolio_id==portfolio_id))
+            if manifest is None:return False
+            owner=db.scalar(select(PortfolioORM.user_id).where(PortfolioORM.id==portfolio_id))
+            if owner is not None and owner!=principal.owner_id:return False
+            source=db.execute(select(PortfolioTransactionORM.portfolio_id).where(PortfolioTransactionORM.id==transaction_id)).first()
+            return source is None or source.portfolio_id==portfolio_id
+
     def verify_delete_review_delivery(self, token: str, *, portfolio_id: str, review_id: str | None, status: str) -> bool:
         from backend.agent_tools.portfolio_deletion import DELETE_SCOPES
         from backend.models.agent_mutation import PortfolioDeleteReview

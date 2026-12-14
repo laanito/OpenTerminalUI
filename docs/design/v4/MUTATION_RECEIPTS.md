@@ -20,7 +20,11 @@ record alias. Current account authority also gates replay/recovery after deletio
 [Reviewed Portfolio deletion](PORTFOLIO_DELETION.md) adds a separate fixed
 policy and destructive scope, with atomically consumed content review and last
 removed account-settings version in the receipt. Recovery retains original-action
-authority. Funding, currency changes, trading and broker writes remain unavailable.
+authority. [Recorded Portfolio operations](PORTFOLIO_OPERATIONS.md) add one fixed record
+policy and an immutable original manifest (version1, original transaction/account/
+event/lot context). Receipt target is the original transaction UUID; it survives
+source deletion without replaying financial effects. This is recorded cash/trade
+history, not broker execution, verified buying power, currency editing or correction.
 
 ## Execution and recovery
 

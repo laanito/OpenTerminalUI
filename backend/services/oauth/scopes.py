@@ -20,4 +20,5 @@ PUBLIC_SCOPES = (
     "portfolio:report",
     "portfolio:accounts:write",
     "portfolio:accounts:delete",
+    "portfolio:operations:write",
 )

@@ -123,7 +123,14 @@ PostgreSQL probe upgrades the preceding schema with populated synthetic financia
 rows and checks both child-writer/deletion race orders, cascade/consumption and
 expiry-safe receipt replay. SDK tests exercise all fifteen scopes and independent
 delete-only consent; desktop/mobile browser checks cover destructive disclosure.
-Installed deletion acceptance is pending.
+After merged #396, the maintainer accepts the installed Hermes synthetic-only
+empty-account flow: exact-name/metadata/UUID pinning, zero-cash/zero-child review,
+committed deletion, exact idempotent replay, original receipt recovery and final
+not_found. The same pinned target/operation/review were retained throughout; no
+other account was a write target. No private IDs, operation/review IDs, dates,
+amounts or existing-account data copied. Populated-account cascades, changed-source,
+expiry, quota and concurrency cases remain automated coverage, not newly claimed
+installed cases. The previous synthetic metadata account is now gone.
 
 After deployment and fresh consent, this prompt authorizes cleanup ONLY of the
 previous synthetic metadata-test account. No existing real account is a fallback.

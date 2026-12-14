@@ -73,10 +73,22 @@ review and original deletion receipts. Apply additive migration0034 before use;
 no environment/dependency change. Keep desired enrollment scopes, add the new
 one, reconnect/approve the intended accounts and destructive permission, then
 refresh actual worker discovery. Public auth/decision/registry support all fifteen
-scopes. `portfolio_account_deletes` and `financial_writes` become true for this
+scopes at that stage. `portfolio_account_deletes` and `financial_writes` become true for this
 permission because it can remove accounts and holdings/ledger records. This does
 not grant funding, trading or broker execution. Recovery requires the original
 action's permission; editing alone cannot retrieve deletion receipts or vice versa.
+
+[Recorded operations](PORTFOLIO_OPERATIONS.md) add `portfolio_operation_record`
+and `portfolio_operation_get` under new `portfolio:operations:write` plus account
+reading. This changes recorded cash/holdings with supplied trades/cash/opening
+events, not broker execution or verified buying power. Apply manifest-only
+migration0035; no env/dependency change. Keep desired enrollment scopes, add the
+new one, refresh owner target consent and actual worker discovery. Public auth/
+registry/decision support all sixteen scopes. `portfolio_operation_writes` identifies
+this authority; `financial_writes` is true for operations OR destructive deletion.
+Neither metadata editing nor read-only ledger scope authorizes operation recording.
+Exact retries and uncertainty recovery use the SAME original ASCII operation ID;
+manifest version1 is not an account/ledger clock. Corrections/repairs remain separate.
 
 The [public market tools](MARKET_TOOLS.md) add catalogue resolution and quotes,
 requiring an explicitly enabled `market:read` client ceiling plus fresh owner

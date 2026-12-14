@@ -275,6 +275,21 @@ refresh OAuth consent plus worker discovery. See
 [reviewed deletion](../design/v4/PORTFOLIO_DELETION.md) for precise limits and a
 prompt restricted to removing the previous synthetic test account.
 
+**Portfolio operation recording** requires separate `portfolio:operations:write`
+plus account reading. `portfolio_operation_record` records a supplied buy/sell,
+cash deposit/withdrawal/dividend or non-cash opening in the exact approved account.
+Use amount for cash events, asset quantity and unit_price for trades, explicit
+native currency and independent fee currency for nonzero fees. Unknown-basis
+openings require explicit null cost/unit and provenance. This changes recorded
+cash/holdings; it does not execute broker trades, transfer cash or verify buying
+power. Recover uncertain outcomes through `portfolio_operation_get` using the
+SAME original ASCII operation ID before any retry; the returned immutable manifest
+version is not a current account/ledger revision. Retain desired enrollment scopes,
+add the permission, refresh OAuth/discovery and apply additive migration0035. No
+provider/model/index generation runs; changed derived research is invalidated.
+See [recorded operations](../design/v4/PORTFOLIO_OPERATIONS.md) for all field/lot
+semantics, bounds and a new-synthetic-account-only acceptance prompt.
+
 Terminal API keys are separate from model/provider keys;
 see [API reference](../API_REFERENCE.md) for actual route/scope support. API browsing
 is available at the backend's `/docs`. Account password changes require the current

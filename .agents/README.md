@@ -1,5 +1,51 @@
 # External-agent project context
 
+Current slice (2026-12-14): #396 merged; installed synthetic-only empty-account
+review/delete/exact replay/recovery/final-not_found accepted with pinned target,
+operation and review identities and expected zero cash/children. Prior synthetic
+metadata account is gone. No private IDs/times/existing-account data copied;
+populated cascades/stale/expiry/quota/concurrency remain automated coverage.
+Next PR adds portfolio_operation_record/get under independent
+portfolio:operations:write + account read (16 public scopes, explicit initial URL /
+Decision / UI parent dependency / actual SDK discovery parity). financial_writes
+true for operations OR deletion, narrow portfolio_operation_writes flag added.
+Extract shared request/opening models + record_operation into
+backend/services/portfolio_operations.py; REST adapts errors/owns commit, MCP uses
+same flush-only parent-locked domain inside AgentMutationStore. Preserve existing
+native cash/lot/opening/sale-date rules; reject computed overflow. New writes share
+atomic conservative owned Portfolio/holding/transaction chunk invalidation before
+lots can be removed, no embeddings; replay preserves newer chunks. No brokers,
+real cash transfer, verified affordability/negative-cash enforcement, provider/FX/
+model calls, correction or account-currency edits. Typed cash amount vs asset
+quantity/unit_price; explicit price and independent nonzero fee units; documented
+known opening vs explicit null unknown basis. Supplied recorded date/symbol is NOT
+verified execution/listing identity. Default buys/openings use stable per-operation
+new lot labels, explicit compatible merge/selected sale follows existing rules.
+Additive0035_portfolio_op_manifests (file0035_portfolio_operation_manifests.py):
+immutable original transaction/account/type/lot/version1 metadata only, owner FK,
+no source FK or monetary/body data. Receipt target original transaction UUID;
+resource_revision1 is outcome-manifest version, NOT ledger/account clock.
+Owner+ASCII operation ID stable across retries/rotation/source deletion; source,
+manifest/receipt/audit/invalidation atomic. Current target/account/live transaction
+binding rechecked after conversion; ambiguous committed ack uses SAME ID recovery.
+No automatic recreation. Bounded legacy account text and100 matching lots/100k
+rationale characters; max16KiB transport. No env/dependency or live DB/client/deploy
+action. Full offline backend2564 pass/7 PG skips/23 isolated, coverage80.77%;22 real
+SDK profiles + isolated legacy scripting timeout pass. Frontend1371/build,
+desktop/mobile consent and API/surface/mock guards pass.33 focused operation/
+migration checks pass. Actual disposable migrated PostgreSQL preserves prior-head
+financial rows; concurrent exact buy, competing full sale, native fee units/unknown
+opening/shared REST domain and deleted-source recovery passed; container removed,
+no PG pytest guard bypass. Unshipped migration ID shortened to fit existing32-char
+Alembic version column and actual upgrade repeated successfully; no schema widening.
+PR CI/installed operation acceptance pending; apply0035 + retain/add scopes + fresh
+OAuth/worker discovery. PORTFOLIO_OPERATIONS.md prompt creates ONE NEW zero-cash
+synthetic-only account, records six test events, leaves it for manual review; never
+reuse real/primary accounts or the deleted prior synthetic. Journal CSV stays
+explicitly deferred. Currency/repair/corrections/research/import/export/funds and
+wider saved-research/remote/operational gates remain v4; provider repairs stay v5.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-11): #395 merged; installed synthetic-only metadata flow
 accepted for create/exact replay/readback, edit/exact replay, stale conflict without
 auto-fix and original receipt recovery. Zero opening cash/revision progression,

@@ -225,9 +225,13 @@ receipt recovery under separate consent. Its synthetic-only observed lifecycle,
 replay, stale conflict and recovery have installed acceptance after #395. The
 [reviewed deletion slice](../design/v4/PORTFOLIO_DELETION.md) now adds separate
 destructive consent, expiring full-source review, locked comparison, cascade and
-original deletion receipts; installed deletion acceptance remains pending.
-Opening-cash denomination guards, financial-operation receipts/corrections and
-full Portfolio management remain v4 work.
+original deletion receipts; its observed synthetic-only empty-account flow has
+installed acceptance after #396. The
+[recorded operation slice](../design/v4/PORTFOLIO_OPERATIONS.md) now adds native-unit
+cash/trade/non-cash opening events and original outcome recovery through a shared
+REST/MCP writer, under separate operation consent. No broker execution or verified
+buying power; installed operation acceptance is pending. Opening-cash denomination,
+financial corrections/repairs and the rest of full Portfolio management remain v4 work.
 Broader source/domain research and explicit
 Brain synthesis remain work;
 no private access or financial mutations follow from public-market permissions.
