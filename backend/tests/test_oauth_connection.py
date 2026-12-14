@@ -498,11 +498,32 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         assert (await client.call_tool("portfolio_operation_record",{**operation_args,"owner_id":data.other})).is_error
                         assert (await client.call_tool("portfolio_operation_record",{**operation_args,"operation":{**operation_args["operation"],"amount":11}})).is_error
                         assert (await client.call_tool("portfolio_operation_get",{"operation_id":"absent-financial"})).structured_content["status"]=="not_found"
+                        operation_tool=next(tool for tool in discovered if tool.name=="portfolio_operation_record")
+                        definitions=operation_tool.input_schema["$defs"]
+                        for field in (definitions["OperationInput"]["properties"]["currency"],
+                                      definitions["OperationInput"]["properties"]["fees_currency"],
+                                      definitions["OpeningEvidence"]["properties"]["contribution_currency"]):
+                            assert None in field["enum"] and "anyOf" not in field
+                        opening_args={"operation_id":"sdk-unknown-opening","portfolio_id":data.portfolio,
+                            "operation":{"type":"opening","symbol":"SYNTH-UNKNOWN","quantity":1,
+                                "unit_price":None,"currency":None,"fees_currency":None,"date":"2026-01-02",
+                                "opening":{"basis_status":"unknown","provenance":"Synthetic SDK opening","contribution_currency":None}}}
+                        opened=await client.call_tool("portfolio_operation_record",opening_args)
+                        assert not opened.is_error, opened
+                        original=opened.structured_content["receipt"]
+                        assert original["result_code"]=="created" and not original["replayed"]
+                        replayed=await client.call_tool("portfolio_operation_record",opening_args)
+                        assert replayed.structured_content["receipt"]=={**original,"replayed":True}
+                        with data.sessions() as db:
+                            tx=db.get(PortfolioTransactionORM,original["target_id"])
+                            assert tx.type=="opening" and tx.price is None and tx.currency is None
+                            lot=db.query(PortfolioHoldingORM).filter_by(portfolio_id=data.portfolio,symbol="SYNTH-UNKNOWN").one()
+                            assert lot.shares==1 and lot.cost_basis_per_share is None and lot.cost_basis_currency is None
                     else:assert recorded.is_error and recovered_operation.is_error
                     review = await client.call_tool("portfolio_delete_review", {"portfolio_id":data.portfolio})
                     if account_delete:
                         assert not review.is_error and review.structured_content["status"]=="ready", review
-                        assert review.structured_content["holdings_count"]==1 and review.structured_content["transactions_count"]==(2 if operation_access else 1)
+                        assert review.structured_content["holdings_count"]==(2 if operation_access else 1) and review.structured_content["transactions_count"]==(3 if operation_access else 1)
                         assert not review.structured_content["source_bodies_included"]
                         assert (await client.call_tool("portfolio_delete_review", {"portfolio_id":data.foreign})).structured_content["status"]=="not_found"
                         delete_args={"operation_id":"sdk-account-delete","portfolio_id":data.portfolio,"review_id":review.structured_content["review_id"]}

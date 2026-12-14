@@ -60,6 +60,14 @@ stays null, never zero; a zero documented known basis is distinct. Opening dates
 retain the shared acquisition-before-observation rule and no future observation.
 The contribution metadata does not turn an opening into a cash deposit.
 
+The MCP currency enums include JSON `null` directly, including optional fee and
+contribution units. This preserves explicit unknown units through client bridges
+that strip nullable union branches. Unknown-basis openings must still send both
+`"unit_price": null` and `"currency": null`; omitting either is invalid. No price
+or currency may be substituted to bypass a client validation failure. This schema
+compatibility fix requires refreshed tool discovery, with no new scope, environment
+variable or migration.
+
 A supplied lot_id is a stored label, not a holding UUID. Buys can deliberately
 merge a compatible known-cost/native-unit lot; openings require a new lot. With
 no label, buys/openings use the stable original transaction UUID as a new lot
@@ -137,8 +145,19 @@ Existing REST operation tests continue exercising the same shared rules. Frozen
 migration checks preserve existing financial rows and manifest evidence. Guarded
 PostgreSQL CI gains the new contracts; no pytest guard is bypassed. Real OAuth/SDK
 profiles cover independent operations and all sixteen scopes; browser tests cover
-separate explicit financial consent at desktop/mobile sizes. Installed acceptance
-is pending. No existing real account is an installed-test target.
+separate explicit financial consent at desktop/mobile sizes. Real SDK coverage also
+checks discovered nullable enums, unknown-opening persistence and exact replay.
+Installed acceptance is partial: five synthetic events committed; the opening was
+blocked by client nullable-enum normalization. Opening completion, buy replay and
+final six-event/two-holding readback remain pending. No existing real account is an
+installed-test target.
+
+For continuation after partial writes, keep the already pinned synthetic account
+and exact original payloads/operation IDs. Reconcile the original opening with
+`portfolio_operation_get` before retrying it; do not generate a replacement ID or
+change its economic inputs. After confirming the opening, finish the original buy
+replay and readback. Do not rerun creation or the five committed writes, and do not
+delete the account. The initial-run prompt below is not a continuation procedure.
 
 This test prompt creates ONE new synthetic account and leaves it for inspection.
 Do not reuse the previous metadata-test account: its deletion was already accepted.

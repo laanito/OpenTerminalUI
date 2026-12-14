@@ -1,5 +1,24 @@
 # Current project state and backlog
 
+Current slice (2026-12-15): #397 merged; operation acceptance partially exercised.
+
+- [x] **Observed installed operation writes.** Five synthetic events committed:
+      deposit, buy, sell, dividend, withdrawal. Unknown opening blocked at client
+      currency-enum validation; no substitute economic inputs or new IDs authorized.
+- [x] **Nullable operation-unit compatibility.** Explicit null in currency, fee-unit
+      and opening contribution-unit enums survives client nullable-union stripping.
+      Missing opening fields and invalid units still reject. 32 operation tests and
+      57 OAuth tests pass, including 22 SDK profiles, unknown-opening persistence /
+      exact replay and discovered schemas. Installed normalizer probe passes.
+- [ ] **Fix PR CI / installed operation completion.** Deploy fix and refresh actual
+      worker tool discovery; no env/scope/migration change. Preserve pinned synthetic
+      account + all original payloads/IDs, reconcile original opening operation,
+      record only if missing, then original buy replay and six-event/two-holding
+      readback. Do not rerun account creation or the five committed events. No
+      deletion authorized; leave the account for inspection. Journal CSV deferred.
+
+Earlier implementation snapshots and checkboxes below are historical.
+
 Current slice (2026-12-14): #396 merged; synthetic deletion acceptance recorded.
 
 - [x] **Installed deletion observed-case acceptance.** Pinned synthetic-only empty

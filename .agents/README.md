@@ -1,5 +1,21 @@
 # External-agent project context
 
+Current slice (2026-12-15): #397 merged. Installed synthetic operation test has
+five committed events (deposit/buy/sell/dividend/withdrawal); unknown-basis opening
+blocked by client schema normalization. Buy replay/final six-event readback remain
+pending. Do not restart the initial test or create another account: preserve the
+pinned synthetic target, original payloads and operation IDs, reconcile the opening
+receipt before continuing. No alternative price/currency/basis is authorized.
+Fix nullable MCP operation currency enums to explicitly include null (price/fee/
+contribution units); the bridge otherwise removes the nullable union branch.
+Server already accepts explicit null; omission still rejects. Local checks: 32
+operation tests and 57 OAuth tests (including 22 real SDK profiles) pass, with SDK
+unknown-opening persistence/replay and emitted-schema assertions. Installed bridge
+normalizer probe confirms null survives the new enums. No migration/env/scope or
+shared REST financial-rule change; no live writes. Refresh actual worker discovery
+after deployment. Installed completion and PR CI pending; Journal CSV stays deferred.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-14): #396 merged; installed synthetic-only empty-account
 review/delete/exact replay/recovery/final-not_found accepted with pinned target,
 operation and review identities and expected zero cash/children. Prior synthetic

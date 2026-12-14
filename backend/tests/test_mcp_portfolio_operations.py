@@ -43,6 +43,28 @@ def operations(data):
     return SimpleNamespace(data=data,mint=mint,token=token,grant=grant,service=service,record=record)
 
 
+def test_unknown_opening_schema_keeps_null_inside_currency_enums():
+    schema=OperationInput.model_json_schema()
+    expected={"USD","EUR","GBP","JPY","CHF","AUD","CAD","INR",None}
+    fields=[schema["properties"][key] for key in ("currency","fees_currency")]
+    fields.append(schema["$defs"]["OpeningEvidence"]["properties"]["contribution_currency"])
+    for field in fields:
+        # A bridge may discard anyOf's null branch; null must survive in enum.
+        assert set(field["enum"])==expected
+        assert "anyOf" not in field and "oneOf" not in field
+    payload=dict(type="opening",symbol="SYNTH",quantity=1,unit_price=None,currency=None,
+        date="2026-01-02",fees_currency=None,opening={"basis_status":"unknown","provenance":"Synthetic","contribution_currency":None})
+    assert OperationInput(**payload).domain("00000000-0000-0000-0000-000000000001").price is None
+    for key in ("unit_price","currency"):
+        with pytest.raises(ValidationError,match="explicit unit_price/currency"):
+            OperationInput(**{k:v for k,v in payload.items() if k!=key})
+    for key in ("currency","fees_currency","contribution_currency"):
+        invalid={**payload,"opening":{**payload["opening"]}}
+        target=invalid["opening"] if key=="contribution_currency" else invalid
+        target[key]="GBp"
+        with pytest.raises(ValidationError):OperationInput(**invalid)
+
+
 def test_cash_trade_and_unknown_opening_use_shared_rules_and_native_units(operations):
     m=operations;d=m.data
     deposit=m.record("deposit",type="deposit")
