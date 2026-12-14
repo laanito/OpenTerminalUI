@@ -19,6 +19,10 @@ from backend.agent_tools.portfolio_mutations import AccountCurrency
 
 OPERATION_SCOPES=frozenset({"connection:read","portfolio:read","portfolio:operations:write"})
 
+# Keep null inside the enum: some MCP bridges strip nullable union branches,
+# leaving a currency-only enum that incorrectly rejects explicit unknown units.
+NullableOperationCurrency = Literal[AccountCurrency, None]
+
 
 class OperationNotFound(MutationError): code="portfolio_operation_target_not_found"
 class OperationStateConflict(MutationError): code="portfolio_operation_state_conflict"
@@ -29,7 +33,7 @@ class OperationContextUnavailable(MutationError): code="portfolio_operation_cont
 
 class OpeningEvidence(PortfolioOpeningData):
     model_config=ConfigDict(extra="forbid")
-    contribution_currency: AccountCurrency | None = None
+    contribution_currency: NullableOperationCurrency = None
     contribution_value: float | None = Field(default=None,ge=0,allow_inf_nan=False,strict=True)
 
     @field_validator("contribution_currency",mode="before")
@@ -54,9 +58,9 @@ class OperationInput(BaseModel):
     quantity: float | None = Field(default=None,gt=0,strict=True)
     unit_price: float | None = Field(default=None,ge=0,strict=True)
     amount: float | None = Field(default=None,gt=0,strict=True)
-    currency: AccountCurrency | None = None
+    currency: NullableOperationCurrency = None
     fees: float = Field(default=0,ge=0,strict=True)
-    fees_currency: AccountCurrency | None = None
+    fees_currency: NullableOperationCurrency = None
     lot_id: str = Field(default="",max_length=64)
     notes: str = Field(default="",max_length=10000)
     opening: OpeningEvidence | None = None
