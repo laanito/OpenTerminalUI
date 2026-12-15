@@ -81,8 +81,9 @@ evidence-only grant and all seventeen scopes. Browser checks cover the separate
 permission and parent/account selection at desktop/mobile sizes. The service tests
 join guarded migrated PostgreSQL CI; local PostgreSQL was not run and no guard is
 bypassed. Installed acceptance is pending. Do not retain or recreate the earlier
-synthetic operation account merely to test this read tool: its cleanup was
-separately authorized. Journal CSV installed testing remains deferred.
+synthetic operation account merely to test this read tool: its separately
+authorized cleanup has completed, with receipt recovery and final not_found.
+Journal CSV installed testing remains deferred.
 
 For a read-only installed check, resolve an exact permitted opening transaction
 from existing returned ledger rows if ledger reading is also authorized, or from

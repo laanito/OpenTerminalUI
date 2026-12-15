@@ -4,10 +4,13 @@ Current slice (2026-12-15, after #399 merged): shared repairs and the audited
 historical-clock fixture fixes are merged. Maintainer authorized Hermes cleanup
 ONLY of the previous populated synthetic operation account: original pinned UUID,
 exact metadata/six original transactions/two expected holdings, expiring full-source
-review, fixed cleanup identity and same-ID uncertainty recovery. Prompt delivered;
-cleanup outcome pending. Codex has made no live financial call. Do not retain or
-recreate that account for subsequent tests; no deletion success claimed yet.
-Next PR adds portfolio_opening_evidence_get under separate portfolio:evidence +
+review, fixed cleanup identity and same-ID uncertainty recovery. Maintainer/Hermes
+now reports committed populated-account deletion, original receipt recovery and
+final not_found; all six transactions/two holdings removed, independent research
+and receipts retained, no other write target. Indexing was not requested/checked.
+Codex made no live financial call. Both previous synthetic Portfolio accounts are
+gone; do not recreate or rerun their accepted cleanup flows. No private IDs/times
+copied. PR #400 adds portfolio_opening_evidence_get under separate portfolio:evidence +
 portfolio:read with existing selected/all-owned account consent. Public 17-scope
 registry / initial URL / Decision / browser parent dependency / actual SDK parity.
 Current non-cash evidence + five prior states newest first, explicit full history

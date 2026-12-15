@@ -2,10 +2,12 @@
 
 Current slice (2026-12-15, after #399 merged): bounded MCP opening evidence next.
 
-- [ ] **Previously populated synthetic account cleanup.** Maintainer authorized
-      Hermes cleanup with original UUID/metadata/six receipts/two holdings guards
-      and an expiring source review. Prompt delivered; outcome pending. No live
-      Codex financial call, no automatic recreation or substitute target.
+- [x] **Previously populated synthetic account cleanup.** Maintainer/Hermes
+      acceptance: original UUID/metadata/six receipts/two holdings verified,
+      unexpired source review, one committed delete, receipt recovery and final
+      not_found. Independent research/receipts retained; no other write target.
+      Indexing not requested/checked; no live Codex financial call. Both previous
+      synthetic Portfolio accounts are gone; do not recreate or rerun cleanup.
 - [x] **Opening-evidence reading.** portfolio_opening_evidence_get under separate
       portfolio:evidence + account reading/target consent. Public 17-scope OAuth /
       Decision/browser/SDK parity. Shared projection, single bounded SQL JSON read,
