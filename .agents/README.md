@@ -24,9 +24,13 @@ denomination/general corrections/research/import/export/funds and broader remote
 gates remain v4. Journal CSV installed testing stays explicitly deferred.
 PR CI exposed Home layout fixture auth expiry based on host time versus fixed
 November browser time: refresh timer overflow logged the test out. Reproduced
-Home/Quant failures, then shared clock-relative fixture tokens plus explicit
-no-refresh assertions pass all seven Home layout/history cases, including native
-200% zoom. Existing UI assertions retained; no product/auth behavior changed.
+Home/Quant and Security Hub failures. Audited all ten clock-using suites: eight
+historical-clock suites now share fixtures/session.ts clock-relative tokens;
+crypto candle/market playback clocks remain host-relative and need no change.
+All 37 cases across Brain, comparison, Home/history, News, Notes/Journal, Security
+Hub and Workstation pass, including native 200% zoom. Home/history/Security guard
+unexpected refresh requests. Existing UI assertions/timeouts retained; no product
+or authentication behavior changed.
 Earlier snapshots below are historical.
 
 Current slice (2026-12-15): #397 merged. Installed synthetic operation test has

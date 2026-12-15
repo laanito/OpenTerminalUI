@@ -1,3 +1,4 @@
+import { seedClockRelativeSession } from "./fixtures/session";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -5,17 +6,8 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function populatedHome(page: Page, preset = "trader") {
   await page.clock.setFixedTime(new Date("2026-11-20T12:00:00Z"));
-  // Global storage uses the host date. A >~25-day gap from this fixed clock
-  // overflows the auth refresh timer and signs the test out while Home loads.
-  await page.addInitScript(value => {
-    const token = (seconds: number) => `x.${btoa(JSON.stringify({
-      sub: "e2e-user", email: "e2e@example.com", role: "trader",
-      exp: Math.floor(Date.now() / 1000) + seconds,
-    }))}.y`;
-    localStorage.setItem("ot-access-token", token(3600));
-    localStorage.setItem("ot-refresh-token", token(7200));
-    localStorage.setItem("ot:workspace:preset:v1", value);
-  }, preset);
+  await seedClockRelativeSession(page);
+  await page.addInitScript(value => localStorage.setItem("ot:workspace:preset:v1", value), preset);
   const authRefreshes: string[] = [];
   await page.routeWebSocket("**/*", socket => socket.close());
   await page.route("**/api/**", async route => {
