@@ -1,3 +1,4 @@
+import { seedClockRelativeSession } from "./fixtures/session";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -8,6 +9,7 @@ import { makeBriefing } from "../../src/__tests__/fixtures/comparisonBriefing";
 async function comparisonFixture(page: Page) {
   const requests = { compares: 0, generations: 0, writes: 0 };
   await page.clock.setFixedTime(new Date("2026-11-21T12:00:00Z"));
+  await seedClockRelativeSession(page);
   await page.routeWebSocket("**/*", socket => socket.close());
   await page.route("**/api/**", async route => {
     const url = new URL(route.request().url()), path = url.pathname;
@@ -109,7 +111,6 @@ test("@smoke Comparison evidence and controls reflow at actual 200% browser zoom
   const context = await playwright.chromium.launchPersistentContext(profile, { channel: "chromium", headless: true, viewport: null, deviceScaleFactor: undefined, isMobile: undefined,
     executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined, args: ["--window-size=1440,1000", "--disable-gpu"], reducedMotion: "reduce" });
   try {
-    await context.addInitScript(() => { const jwt = `x.${btoa(JSON.stringify({ sub: "comparison-zoom", email: "zoom@example.test", exp: Date.parse("2026-11-22T12:00:00Z") / 1000, role: "trader" }))}.y`; localStorage.setItem("ot-access-token", jwt); localStorage.setItem("ot-refresh-token", jwt); });
     const page = await context.newPage(); await comparisonFixture(page); await page.goto(`${baseURL}/equity/market-context?symbol=AAPL&proxies=SPY&period=1M`);
     const main = page.getByRole("main", { name: "Cross-market research", exact: true });
     await expect(main.getByRole("img", { name: /Indexed daily-close paths/ })).toBeVisible();

@@ -1,3 +1,4 @@
+import { seedClockRelativeSession } from "./fixtures/session";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -17,6 +18,7 @@ async function brainFixture(page: Page) {
   const records = new Map(Array.from({ length: 12 }, (_, i) => [`memo-${i + 1}`, { ...base, id: `memo-${i + 1}`, title: i ? `Research review ${i + 1}: ${title}` : title }]));
   let currentEvidence = false, failedStatus = false;
   await page.clock.setFixedTime(new Date("2026-11-21T12:00:00Z"));
+  await seedClockRelativeSession(page);
   await page.routeWebSocket("**/*", socket => socket.close());
   await page.route("**/api/**", async route => {
     const path = new URL(route.request().url()).pathname, method = route.request().method();
@@ -131,7 +133,6 @@ test("@smoke Brain questions and saved research reflow at actual 200% browser zo
   const context = await playwright.chromium.launchPersistentContext(profile, { channel: "chromium", headless: true, viewport: null, deviceScaleFactor: undefined, isMobile: undefined,
     executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined, args: ["--window-size=1440,1000", "--disable-gpu"], reducedMotion: "reduce" });
   try {
-    await context.addInitScript(() => { const jwt = `x.${btoa(JSON.stringify({ sub: "brain-zoom", email: "zoom@example.test", exp: Date.parse("2026-11-22T12:00:00Z") / 1000, role: "trader" }))}.y`; localStorage.setItem("ot-access-token", jwt); localStorage.setItem("ot-refresh-token", jwt); });
     const page = await context.newPage(); await brainFixture(page); await page.goto(`${baseURL}/equity/brain`);
     const main = page.getByRole("main", { name: "Second Brain research", exact: true });
     await expect(main.getByRole("textbox", { name: "Your question", exact: true })).toBeVisible();

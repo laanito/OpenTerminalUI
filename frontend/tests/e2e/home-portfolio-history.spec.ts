@@ -1,3 +1,4 @@
+import { seedClockRelativeSession } from "./fixtures/session";
 import { expect, test } from "@playwright/test";
 
 for (const width of [1440, 390]) {
@@ -6,17 +7,7 @@ for (const width of [1440, 390]) {
     // Pause before the app registers timers, so host speed cannot add polls.
     await page.clock.install({ time: new Date("2026-11-15T16:29:00Z") });
     await page.clock.pauseAt(new Date("2026-11-15T16:30:00Z"));
-    // Shared storage uses the host date. Once it is >~25 days ahead of this
-    // clock, the auth refresh timeout overflows and fires during the first poll.
-    // Keep this synthetic session relative to the browser's fixed clock instead.
-    await page.addInitScript(() => {
-      const token = (seconds: number) => `x.${btoa(JSON.stringify({
-        sub: "e2e-user", email: "e2e@example.com", role: "trader",
-        exp: Math.floor(Date.now() / 1000) + seconds,
-      }))}.y`;
-      localStorage.setItem("ot-access-token", token(3600));
-      localStorage.setItem("ot-refresh-token", token(7200));
-    });
+    await seedClockRelativeSession(page);
     let mode: "valid" | "failed" | "partial" | "old" = "valid";
     const requested: string[] = [];
     const authRefreshes: string[] = [];

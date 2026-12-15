@@ -1,3 +1,4 @@
+import { seedClockRelativeSession } from "./fixtures/session";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,6 +11,7 @@ async function fixture(page: Page, count = 4, failed = false) {
   const slots = Array.from({ length: count }, (_, i) => ({ id: `pane-${i + 1}`, ticker: symbols[i], companyName: `${symbols[i]} · ${company}`, market: "US", timeframe: "1D", chartType: "candle", indicators: [], extendedHours: { enabled: false, showPreMarket: true, showAfterHours: true, visualMode: "merged", colorScheme: "dimmed" }, preMarketLevels: { showPMHigh: true, showPMLow: true, showPMOpen: false, showPMVWAP: false, extendIntoRTH: true, daysToShow: 1 } }));
   const grid = { cols: count === 6 ? 3 : 2, rows: 2, arrangement: "grid" };
   await page.clock.setFixedTime(new Date("2026-11-22T12:00:00Z"));
+  await seedClockRelativeSession(page);
   await page.addInitScript(({ slots, grid, workspaceName }) => localStorage.setItem("ot:chart-workstation:tabs:v1", JSON.stringify({ activeTabId: "research", tabs: [{ id: "research", name: workspaceName, snapshot: { slots, gridTemplate: grid, syncCrosshair: true }, linkGroups: Object.fromEntries(slots.map(slot => [slot.id, "off"])), linkSettings: { symbol: true, interval: true, crosshair: true, replay: false, dateRange: false }, compareSymbols: [], compareConfig: { mode: "normalized", placement: "active" }, rangePresets: {} }] })), { slots, grid, workspaceName });
   await page.routeWebSocket("**/*", socket => socket.close());
   const requests: string[] = [];
@@ -122,7 +124,6 @@ test("@smoke Workstation charts and per-pane indicator management reflow at nati
   await writeFile(join(profile, "Default", "Preferences"), JSON.stringify({ partition: { default_zoom_level: { x: zoom } }, profile: { default_zoom_level: zoom } }));
   const context = await playwright.chromium.launchPersistentContext(profile, { channel: "chromium", headless: true, viewport: null, deviceScaleFactor: undefined, isMobile: undefined, executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined, args: ["--window-size=1440,1000", "--disable-gpu"], reducedMotion: "reduce" });
   try {
-    await context.addInitScript(() => { const jwt = `x.${btoa(JSON.stringify({ sub: "workstation-zoom", email: "zoom@example.test", exp: Date.parse("2026-11-23T12:00:00Z") / 1000, role: "trader" }))}.y`; localStorage.setItem("ot-access-token", jwt); localStorage.setItem("ot-refresh-token", jwt); });
     const page = await context.newPage(); await fixture(page); await page.goto(`${baseURL}/equity/chart-workstation`);
     const first = page.getByTestId("chart-panel-pane-1"); await expect(first.locator("canvas").first()).toBeVisible(); await bounded(page);
     const metrics = await page.evaluate(() => ({ cssWidth: innerWidth, browserWidth: outerWidth, dpr: devicePixelRatio, visualScale: visualViewport?.scale }));

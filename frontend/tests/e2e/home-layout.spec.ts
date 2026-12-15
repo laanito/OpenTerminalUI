@@ -1,3 +1,4 @@
+import { seedClockRelativeSession } from "./fixtures/session";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -5,10 +6,16 @@ import { expect, test, type Page } from "@playwright/test";
 
 async function populatedHome(page: Page, preset = "trader") {
   await page.clock.setFixedTime(new Date("2026-11-20T12:00:00Z"));
+  await seedClockRelativeSession(page);
   await page.addInitScript(value => localStorage.setItem("ot:workspace:preset:v1", value), preset);
+  const authRefreshes: string[] = [];
   await page.routeWebSocket("**/*", socket => socket.close());
   await page.route("**/api/**", async route => {
     const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/auth/refresh")) {
+      authRefreshes.push(path);
+      return route.fulfill({ status: 401, json: { detail: "Unexpected auth refresh in fixed-clock Home layout test" } });
+    }
     if (path.endsWith("/portfolios/primary")) return route.fulfill({ json: {
       portfolio_id: "home-layout", portfolio_name: "Long-term multi-market allocation", portfolio_currency: "USD",
       items: [{ ticker: "AAPL", symbol: "AAPL", quantity: 10, current_value: 2500, native_currency: "USD", sector: "Information technology and communications infrastructure" }],
@@ -25,13 +32,14 @@ async function populatedHome(page: Page, preset = "trader") {
     if (path.includes("/news/")) return route.fulfill({ json: { items: Array.from({ length: 5 }, (_, i) => ({ id: `news-${i}`, title: `Global markets research ${i + 1}: a longer headline for portfolio and economic context`, source: "International Market Research and Analysis", published_at: "2026-11-20T11:00:00Z", url: "https://example.com/research", sentiment: { label: "Bullish", confidence: .87, score: .5 } })) } });
     return route.fulfill({ json: { items: [], quotes: [], data: [], spot_price: 6000, pcr: { pcr_oi: 1.1, signal: "neutral" } } });
   });
+  return { authRefreshes };
 }
 
 for (const width of [1440, 1024, 390]) {
   test(`@smoke Home prioritizes portfolio history and keeps populated labels readable at ${width}px`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 1000 });
     const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
-    await populatedHome(page);
+    const state = await populatedHome(page);
     await page.goto("/");
     const dashboard = page.getByRole("main", { name: "Mission Control Dashboard" });
     const portfolio = dashboard.getByRole("region", { name: "Portfolio HQ", exact: true });
@@ -79,12 +87,13 @@ for (const width of [1440, 1024, 390]) {
     await page.screenshot({ path: testInfo.outputPath("home-populated.png"), fullPage: true });
     await history.scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath("home-history.png"), fullPage: true });
+    expect(state.authRefreshes).toEqual([]);
   });
 }
 
 test("@smoke Quant Home fills its intelligence column without reserving an absent heatmap", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await populatedHome(page, "quant"); await page.goto("/");
+  const state = await populatedHome(page, "quant"); await page.goto("/");
   const intelligence = page.getByRole("region", { name: "Dashboard Intelligence", exact: true });
   const timeline = intelligence.getByRole("heading", { name: "Home Intelligence Timeline", exact: true }).locator("xpath=ancestor::div[3]");
   await expect(timeline).toBeVisible();
@@ -92,6 +101,7 @@ test("@smoke Quant Home fills its intelligence column without reserving an absen
   expect(child.width).toBeGreaterThan(parent.width * .95);
   expect(Math.abs(child.x - parent.x)).toBeLessThan(2);
   await expect(page.getByRole("region", { name: "System Health", exact: true })).toHaveCount(0);
+  expect(state.authRefreshes).toEqual([]);
 });
 
 // Use the same full-browser preference contract as Portfolio acceptance. A
@@ -104,11 +114,9 @@ test("@smoke Home labels and launch navigation reflow at actual 200% browser zoo
   const context = await playwright.chromium.launchPersistentContext(profile, { channel: "chromium", headless: true, viewport: null, deviceScaleFactor: undefined, isMobile: undefined,
     executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined, args: ["--window-size=1440,1000", "--disable-gpu"], reducedMotion: "reduce" });
   try {
-    // Expire one day after the fixed test clock, avoiding refresh timer overflow.
-    await context.addInitScript(() => { const jwt = `x.${btoa(JSON.stringify({ sub: "home-zoom", email: "zoom@example.test", exp: Date.parse("2026-11-21T12:00:00Z") / 1000, role: "trader" }))}.y`; localStorage.setItem("ot-access-token", jwt); localStorage.setItem("ot-refresh-token", jwt); });
     const page = await context.newPage();
     const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
-    await populatedHome(page); await page.goto(`${baseURL}/`);
+    const state = await populatedHome(page); await page.goto(`${baseURL}/`);
     const main = page.getByRole("main", { name: "Mission Control Dashboard", exact: true });
     await expect(main.getByRole("region", { name: "Primary portfolio historical comparison" })).toContainText("Approximate history");
     const metrics = await page.evaluate(() => ({ cssWidth: innerWidth, browserWidth: outerWidth, dpr: devicePixelRatio, visualScale: visualViewport?.scale }));
@@ -123,5 +131,6 @@ test("@smoke Home labels and launch navigation reflow at actual 200% browser zoo
     const screenshot = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
     await writeFile(testInfo.outputPath("home-native-zoom.png"), Buffer.from(screenshot.data, "base64"));
     expect(errors).toEqual([]);
+    expect(state.authRefreshes).toEqual([]);
   } finally { await context.close(); }
 });

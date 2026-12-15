@@ -1,3 +1,4 @@
+import { seedClockRelativeSession } from "./fixtures/session";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,10 +11,16 @@ const dates = Array.from({ length: 45 }, (_, i) => new Date(Date.UTC(2026, 8, 1 
 async function securityFixture(page: Page) {
   let emptyHistory = false;
   const comparisons: string[] = [];
+  const authRefreshes: string[] = [];
   await page.clock.setFixedTime(new Date("2026-11-20T12:00:00Z"));
+  await seedClockRelativeSession(page);
   await page.routeWebSocket("**/*", socket => socket.close());
   await page.route("**/api/**", async route => {
     const url = new URL(route.request().url()), path = url.pathname;
+    if (path.endsWith("/auth/refresh")) {
+      authRefreshes.push(path);
+      return route.fulfill({ status: 401, json: { detail: "Unexpected auth refresh in fixed-clock Security Hub test" } });
+    }
     if (path.endsWith("/stocks/AAPL")) return route.fulfill({ json: { ticker: "AAPL", symbol: "AAPL", company_name: company, exchange: "NASDAQ", sector, industry: "Electronic equipment and research infrastructure", country: "United States", currency: "USD", current_price: 220, change_pct: 0, volume: 12345678, pe: 0, dividend_yield: null, beta: null, market_cap: 123456789000, low_52_week: 150, high_52_week: 230, open: 218, high: 221, low: 217, previous_close: 219, avg_volume: 15000000 } });
     if (path.includes("/chart/AAPL")) return route.fulfill({ json: { ticker: "AAPL", currency: "USD", data: emptyHistory ? [] : dates.map((date, i) => ({ t: Date.parse(date) * (url.searchParams.has("normalized") ? 1 : .001), o: 200 + i, h: 202 + i, l: 198 + i, c: 201 + i, v: 5000 })) } });
     if (path.endsWith("/financials")) return route.fulfill({ json: { rows: [{ date: "2026-09-30", revenue: 0, totalRevenue: 100, netIncome: 0, eps: 0, epsDiluted: 1, ebitda: 0 }, { date: "2025-09-30", revenue: 2000000, netIncome: 200000, eps: 2, ebitda: 300000 }] } });
@@ -28,7 +35,7 @@ async function securityFixture(page: Page) {
     if (path.endsWith("/charts/compare")) { comparisons.push(url.searchParams.get("symbols") || ""); return route.fulfill({ json: { dates, series: { AAPL: dates.map((_, i) => 100 + i), MSFT: dates.map((_, i) => 100 + i / 2) } } }); }
     return route.fulfill({ json: { items: [], data: [], quotes: [], results: [] } });
   });
-  return { comparisons, clearHistory: () => { emptyHistory = true; } };
+  return { comparisons, authRefreshes, clearHistory: () => { emptyHistory = true; } };
 }
 
 for (const width of [1440, 1024, 390]) {
@@ -84,6 +91,7 @@ for (const width of [1440, 1024, 390]) {
     await expect(hub.getByRole("button", { name: "Remove MSFT comparison", exact: true })).toHaveCount(0);
     expect(await hub.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
     expect(errors).toEqual([]);
+    expect(fixture.authRefreshes).toEqual([]);
   });
 }
 
@@ -95,6 +103,7 @@ test("@smoke Security Hub shows missing history and empty statements without bla
   await page.getByRole("tab", { name: "Financials", exact: true }).click();
   await expect(page.getByText("No annual financial statements available.", { exact: true })).toBeVisible();
   await expect(page.getByRole("grid", { name: "Annual financial statements", exact: true })).toHaveCount(0);
+  expect(fixture.authRefreshes).toEqual([]);
 });
 
 test("@smoke Security research tabs and metrics reflow at actual 200% browser zoom", async ({ playwright, baseURL }, testInfo) => {
@@ -104,8 +113,7 @@ test("@smoke Security research tabs and metrics reflow at actual 200% browser zo
   const context = await playwright.chromium.launchPersistentContext(profile, { channel: "chromium", headless: true, viewport: null, deviceScaleFactor: undefined, isMobile: undefined,
     executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined, args: ["--window-size=1440,1000", "--disable-gpu"], reducedMotion: "reduce" });
   try {
-    await context.addInitScript(() => { const jwt = `x.${btoa(JSON.stringify({ sub: "security-zoom", email: "zoom@example.test", exp: Date.parse("2026-11-21T12:00:00Z") / 1000, role: "trader" }))}.y`; localStorage.setItem("ot-access-token", jwt); localStorage.setItem("ot-refresh-token", jwt); });
-    const page = await context.newPage(); await securityFixture(page); await page.goto(`${baseURL}/equity/security/AAPL`);
+    const page = await context.newPage(); const fixture = await securityFixture(page); await page.goto(`${baseURL}/equity/security/AAPL`);
     const hub = page.getByRole("main", { name: "Security research", exact: true });
     await expect(hub.getByRole("img", { name: "AAPL six-month price history" })).toBeVisible();
     const metrics = await page.evaluate(() => ({ cssWidth: innerWidth, browserWidth: outerWidth, dpr: devicePixelRatio, visualScale: visualViewport?.scale }));
@@ -121,5 +129,6 @@ test("@smoke Security research tabs and metrics reflow at actual 200% browser zo
     await hub.getByRole("heading", { name: "ESG", exact: true }).scrollIntoViewIfNeeded();
     const cdp = await context.newCDPSession(page), shot = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false });
     await writeFile(testInfo.outputPath("security-native-zoom.png"), Buffer.from(shot.data, "base64"));
+    expect(fixture.authRefreshes).toEqual([]);
   } finally { await context.close(); }
 });

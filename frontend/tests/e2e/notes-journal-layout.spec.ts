@@ -1,3 +1,4 @@
+import { seedClockRelativeSession } from "./fixtures/session";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -7,6 +8,7 @@ const strategy = "Long-term infrastructure demand with staged entries and a quar
 const rationale = "The thesis depends on dated guidance rather than today's price alone.\nReview allocation, valuation and contradictory evidence before changing exposure.";
 async function fixture(page: Page) {
   await page.clock.setFixedTime(new Date("2026-11-21T12:00:00Z"));
+  await seedClockRelativeSession(page);
   await page.routeWebSocket("**/*", socket => socket.close());
   const state = { noteWrites: 0, journalWrites: 0, failSave: false, failed: false, reviewCalls: 0 };
   const notes = [{ id: "n1", body: rationale, symbol: "AAPL", context: "brain_memo", ref_id: "saved-research", tags: [], effective_at: "2026-11-01T12:00:00Z", created_at: "2026-11-02T12:00:00Z", updated_at: "2026-11-02T12:00:00Z" }];
@@ -135,7 +137,6 @@ test("@smoke Notes and Journal reflow under actual 200% browser zoom", async ({ 
   const context = await playwright.chromium.launchPersistentContext(profile, { channel: "chromium", headless: true, viewport: null, deviceScaleFactor: undefined, isMobile: undefined,
     executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined, args: ["--window-size=1440,1000", "--disable-gpu"], reducedMotion: "reduce" });
   try {
-    await context.addInitScript(() => { const jwt = `x.${btoa(JSON.stringify({ sub: "notes-zoom", email: "zoom@example.test", exp: Date.parse("2026-11-22T12:00:00Z") / 1000, role: "trader" }))}.y`; localStorage.setItem("ot-access-token", jwt); localStorage.setItem("ot-refresh-token", jwt); });
     const page = await context.newPage(); await fixture(page); await page.goto(`${baseURL}/equity/notes`);
     await expect(page.getByLabel("New note", { exact: true })).toBeVisible(); await bounded(page);
     const metrics = await page.evaluate(() => ({ cssWidth: innerWidth, browserWidth: outerWidth, dpr: devicePixelRatio, visualScale: visualViewport?.scale }));

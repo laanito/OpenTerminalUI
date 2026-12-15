@@ -1,3 +1,4 @@
+import { seedClockRelativeSession } from "./fixtures/session";
 import { expect, test, type Page } from "@playwright/test";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,6 +11,7 @@ const rationale = "The supplied headline describes stronger earnings, while the 
 async function newsFixture(page: Page) {
   const state = { scores: 0, emotions: 0, failScoring: false, failFeeds: false, empty: false, searches: [] as string[] };
   await page.clock.setFixedTime(new Date("2026-11-22T12:00:00Z"));
+  await seedClockRelativeSession(page);
   await page.addInitScript(() => localStorage.setItem("stock-state", JSON.stringify({ state: { ticker: "AAPL", interval: "1d", range: "1y" }, version: 0 })));
   await page.routeWebSocket("**/*", socket => socket.close());
   const items = Array.from({ length: 25 }, (_, i) => ({ id: `article-${i}`, title: `${headline} · ${i + 1}`, source: publisher, url: `https://example.test/news/${i}`, summary: `Publisher report ${i + 1}: earnings improved, but valuation assumptions still need scrutiny. The full summary remains readable rather than clipped after two lines.`, published_at: "2026-11-22T10:00:00Z", sentiment: { label: ["Bullish", "Neutral", "Bearish"][i % 3], score: [0.6, 0, -0.5][i % 3], confidence: 0.7 } }));
@@ -124,7 +126,6 @@ test("@smoke News headlines and long context reflow at actual 200% browser zoom"
   const context = await playwright.chromium.launchPersistentContext(profile, { channel: "chromium", headless: true, viewport: null, deviceScaleFactor: undefined, isMobile: undefined,
     executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH || undefined, args: ["--window-size=1440,1000", "--disable-gpu"], reducedMotion: "reduce" });
   try {
-    await context.addInitScript(() => { const jwt = `x.${btoa(JSON.stringify({ sub: "news-zoom", email: "zoom@example.test", exp: Date.parse("2026-11-23T12:00:00Z") / 1000, role: "trader" }))}.y`; localStorage.setItem("ot-access-token", jwt); localStorage.setItem("ot-refresh-token", jwt); });
     const page = await context.newPage(); await newsFixture(page); await page.goto(`${baseURL}/equity/news`);
     const main = page.getByRole("main", { name: "News research", exact: true }); await expect(main.getByRole("article").first()).toContainText(publisher);
     const metrics = await page.evaluate(() => ({ cssWidth: innerWidth, browserWidth: outerWidth, dpr: devicePixelRatio, visualScale: visualViewport?.scale }));

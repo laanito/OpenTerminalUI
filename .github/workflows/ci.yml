@@ -229,6 +229,7 @@ jobs:
           backend/tests/test_mcp_portfolio_operations.py
           backend/tests/test_oauth_connection.py
           backend/tests/test_portfolio_operations.py
+          backend/tests/test_portfolio_repairs.py
           backend/tests/test_portfolio_accounts.py
           backend/tests/test_portfolio_primary.py
           backend/tests/test_external_note_ingest.py
