@@ -19,6 +19,7 @@ TOOL_SCOPES = {
     "portfolio_holding_get": frozenset({"connection:read", "portfolio:read", "portfolio:holdings"}),
     "portfolio_transactions": frozenset({"connection:read", "portfolio:read", "portfolio:ledger"}),
     "portfolio_transaction_get": frozenset({"connection:read", "portfolio:read", "portfolio:ledger"}),
+    "portfolio_opening_evidence_get": frozenset({"connection:read", "portfolio:read", "portfolio:evidence"}),
     "portfolio_report": frozenset({"connection:read", "portfolio:read", "portfolio:report"}),
     "portfolio_create": frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"}),
     "portfolio_update": frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"}),
@@ -56,6 +57,7 @@ PORTFOLIO_ARGUMENTS = {
     "portfolio_primary_get": frozenset(),
     "portfolio_holdings": frozenset({"portfolio_id", "limit", "after_id"}),
     "portfolio_holding_get": frozenset({"portfolio_id", "holding_id"}),
+    "portfolio_opening_evidence_get": frozenset({"portfolio_id", "transaction_id"}),
     "portfolio_report": frozenset({"portfolio_id", "reporting_currency"}),
     "portfolio_create": frozenset({"operation_id", "account"}),
     "portfolio_update": frozenset({"operation_id", "portfolio_id", "expected_revision", "changes"}),
@@ -189,6 +191,21 @@ class ScopedMCPServer(MCPServer):
                     portfolio_id=structured.get("portfolio_id"),review_id=structured.get("review_id"),status=structured.get("status"))
             except Exception: allowed=False
             if not allowed: raise ToolError("Portfolio deletion review authority changed. Reconnect and review before any deletion.")
+        elif name == "portfolio_opening_evidence_get":
+            structured = getattr(result, "structured_content", None)
+            if isinstance(structured, BaseModel): structured = structured.model_dump(mode="json")
+            if not isinstance(structured, dict) or structured.get("portfolio_id") != str(arguments.get("portfolio_id")) or structured.get("transaction_id") != str(arguments.get("transaction_id")):
+                raise ToolError("Portfolio opening evidence unavailable")
+            evidence = structured.get("evidence")
+            if evidence is not None and (evidence.get("portfolio_id") != structured["portfolio_id"] or evidence.get("transaction_id") != structured["transaction_id"]):
+                raise ToolError("Portfolio opening evidence unavailable")
+            token = get_access_token()
+            try:
+                allowed = await run_in_threadpool(self.grant_store.verify_opening_evidence_delivery,
+                    token.token if token else "", portfolio_id=structured["portfolio_id"], transaction_id=structured["transaction_id"],
+                    has_evidence=evidence is not None, account_scope=structured.get("account_scope"), not_found=structured.get("status")=="not_found")
+            except Exception: allowed = False
+            if not allowed: raise ToolError("Portfolio opening evidence permission changed before delivery. Reconnect and review account access.")
         elif name in PORTFOLIO_ARGUMENTS:
             structured = getattr(result, "structured_content", None)
             if isinstance(structured, BaseModel):

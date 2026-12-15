@@ -234,8 +234,10 @@ buying power. Its six-event synthetic flow, explicit-null opening, exact buy rep
 and complete ledger/holding readback have installed acceptance after #397/#398.
 The [shared repair prerequisite](../design/v4/PORTFOLIO_REPAIRS.md) now moves REST
 opening-evidence and recorded-unit rules into a shared service with atomic derived
-research invalidation. Remote repair tools/authority/recovery still need their own
-contract. Opening-cash denomination, general financial corrections and the rest of
+research invalidation. The [opening-evidence read tool](../design/v4/OPENING_EVIDENCE.md)
+now adds separately consented, bounded current/prior evidence; installed acceptance
+is pending. Remote repair writes/authority/recovery still need their own contract.
+Opening-cash denomination, general financial corrections and the rest of
 full Portfolio management remain v4 work.
 Broader source/domain research and explicit
 Brain synthesis remain work;
