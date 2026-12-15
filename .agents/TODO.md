@@ -17,6 +17,10 @@ Current slice (2026-12-15, after #398): operation test accepted; shared repairs 
       API reference, surface inventory and production-mock guards; two real SDK
       profiles (all scopes / operation-only) pass. 20 new service
       cases added to guarded migrated PostgreSQL CI; local PG not run, no bypass.
+- [x] **Home CI fixture failure.** Reproduced Home/Quant sign-out from host-date
+      token expiry versus fixed browser clock overflowing refresh timers. Shared
+      clock-relative tokens and no-refresh assertions; all seven Home layout /
+      history cases pass including native 200% zoom, no weakened UI assertions.
 - [ ] **PR CI / next remote repair contract.** Bounded opening-evidence projections,
       strict inputs, independent authority and durable outcome/recovery. Legacy
       currency patch routes still lack revision/receipt guarantees; define them

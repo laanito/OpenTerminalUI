@@ -22,6 +22,11 @@ slice still needs bounded evidence reads/strict input/authority/durable repair
 recovery; legacy currency patches have no revision/receipt guarantee. Base-currency
 denomination/general corrections/research/import/export/funds and broader remote
 gates remain v4. Journal CSV installed testing stays explicitly deferred.
+PR CI exposed Home layout fixture auth expiry based on host time versus fixed
+November browser time: refresh timer overflow logged the test out. Reproduced
+Home/Quant failures, then shared clock-relative fixture tokens plus explicit
+no-refresh assertions pass all seven Home layout/history cases, including native
+200% zoom. Existing UI assertions retained; no product/auth behavior changed.
 Earlier snapshots below are historical.
 
 Current slice (2026-12-15): #397 merged. Installed synthetic operation test has
