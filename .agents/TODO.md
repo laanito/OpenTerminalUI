@@ -1,5 +1,30 @@
 # Current project state and backlog
 
+Current slice (2026-12-15, after #398): operation test accepted; shared repairs next.
+
+- [x] **Installed operation observed-case acceptance.** Six synthetic event kinds,
+      explicit-null unknown opening, exact buy replay without duplication, complete
+      ledger/holding pagination and unchanged recorded opening cash. Gateway restart
+      replaced stale cached schemas. Account left populated; no deletion authorized,
+      no existing real-account write, no private IDs/times copied. Do not rerun.
+- [x] **Shared repair prerequisite.** Extract existing REST opening evidence/read/
+      repair and legacy holding/transaction currency rules to a flush-only owned
+      service. Preserve route schemas, repair identity/hash/revision/history, mixed
+      lots and fully sold behavior. Refresh preloaded children under parent lock;
+      atomic scoped derived cleanup, exact retry/no-op preservation, caller rollback.
+      No new MCP tool/scope/migration/env or live financial action.
+- [x] **Local checks.** 187 targeted shared-service/REST/MCP tests, current generated
+      API reference, surface inventory and production-mock guards; two real SDK
+      profiles (all scopes / operation-only) pass. 20 new service
+      cases added to guarded migrated PostgreSQL CI; local PG not run, no bypass.
+- [ ] **PR CI / next remote repair contract.** Bounded opening-evidence projections,
+      strict inputs, independent authority and durable outcome/recovery. Legacy
+      currency patch routes still lack revision/receipt guarantees; define them
+      before remote writes. Base-currency/opening-cash denomination, general
+      corrections and other v4 workflows remain. Journal CSV testing deferred.
+
+Earlier implementation snapshots and checkboxes below are historical.
+
 Current slice (2026-12-15): #397 merged; operation acceptance partially exercised.
 
 - [x] **Observed installed operation writes.** Five synthetic events committed:

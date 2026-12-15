@@ -1,5 +1,29 @@
 # External-agent project context
 
+Current slice (2026-12-15, after #398 acceptance): maintainer/Hermes completed
+the synthetic six-event operation test, explicit-null unknown opening, exact buy
+replay with original outcome/no duplicate, and complete ledger/two-holding readback.
+Recorded opening cash unchanged; no existing real account targeted. Synthetic
+account remains populated for inspection, no deletion authorized. Actual gateway
+restart replaced stale argument schemas after discovery refresh alone did not.
+Do not rerun creation or the accepted writes. No private IDs/times copied.
+Next prerequisite extracts REST opening-evidence and legacy holding/transaction
+currency repair models/rules into services/portfolio_repairs.py. Flush-only shared
+owned parent lock, refresh preloaded child state, retain evidence revision/repair
+hash/history/replay/mixed-lot/fully-sold rules. New repairs atomically invalidate
+owned account/child derived chunks; exact retries/currency no-ops preserve newer
+research. Notes/Journal/saved evidence and other owners/accounts preserved. No new
+MCP tools/scopes/migration/env, funding/FX/provider/model/index generation or live
+financial action. 187 targeted shared-service/REST/MCP checks and two real SDK
+profiles (all scopes / operation-only) pass; API reference,
+surface and production-mock guards pass. New 20 service cases added to guarded
+migrated PostgreSQL CI; local PG not run and CI pending, no guard bypass. Next MCP
+slice still needs bounded evidence reads/strict input/authority/durable repair
+recovery; legacy currency patches have no revision/receipt guarantee. Base-currency
+denomination/general corrections/research/import/export/funds and broader remote
+gates remain v4. Journal CSV installed testing stays explicitly deferred.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-15): #397 merged. Installed synthetic operation test has
 five committed events (deposit/buy/sell/dividend/withdrawal); unknown-basis opening
 blocked by client schema normalization. Buy replay/final six-event readback remain

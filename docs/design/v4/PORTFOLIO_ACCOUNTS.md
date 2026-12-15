@@ -98,6 +98,11 @@ a complete Portfolio MCP retrieval workflow.
   currency/evidence repair, import/export and separate fund contracts. No raw ledger
   update/delete substitute or Journal-to-Portfolio synchronization is introduced.
 
+The operation writer is now shared with MCP and has installed synthetic acceptance.
+The [shared repair service](PORTFOLIO_REPAIRS.md) is the next prerequisite: REST now
+reuses its opening-evidence and recorded-unit rules, while remote repair permissions,
+bounded projections and durable mutation contracts remain to be implemented.
+
 These are remaining v4 prerequisites, not reasons to declare full Portfolio
 management delivered. See [the workflow inventory](TOOL_INVENTORY.md).
 

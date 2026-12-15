@@ -147,19 +147,29 @@ PostgreSQL CI gains the new contracts; no pytest guard is bypassed. Real OAuth/S
 profiles cover independent operations and all sixteen scopes; browser tests cover
 separate explicit financial consent at desktop/mobile sizes. Real SDK coverage also
 checks discovered nullable enums, unknown-opening persistence and exact replay.
-Installed acceptance is partial: five synthetic events committed; the opening was
-blocked by client nullable-enum normalization. Opening completion, buy replay and
-final six-event/two-holding readback remain pending. No existing real account is an
-installed-test target.
+Installed maintainer/Hermes acceptance after #397/#398 covers all six event kinds,
+explicit-null unknown basis, exact buy replay without duplication, and complete
+six-transaction/two-holding readback with unchanged recorded opening cash. The
+synthetic account remains populated for inspection; deletion is not authorized.
+No existing real account was a write target. Other variants remain automated
+coverage; Journal CSV installed testing stays deferred.
 
-For continuation after partial writes, keep the already pinned synthetic account
+The installed client's cached argument schema outlived a discovery refresh. A
+gateway restart exposed the fixed enum including JSON null and allowed the exact
+original opening payload to commit. Check the actual argument schema, not just
+capability names, before retrying after deployment. No alternative economic inputs
+or replacement operation identities were used.
+
+For any future continuation after partial writes, keep the already pinned synthetic account
 and exact original payloads/operation IDs. Reconcile the original opening with
 `portfolio_operation_get` before retrying it; do not generate a replacement ID or
 change its economic inputs. After confirming the opening, finish the original buy
 replay and readback. Do not rerun creation or the five committed writes, and do not
 delete the account. The initial-run prompt below is not a continuation procedure.
 
-This test prompt creates ONE new synthetic account and leaves it for inspection.
+This initial-run prompt is retained for future explicitly authorized tests; do not
+restart the already accepted installed test. It creates ONE new synthetic account
+and leaves it for inspection.
 Do not reuse the previous metadata-test account: its deletion was already accepted.
 
 ```text

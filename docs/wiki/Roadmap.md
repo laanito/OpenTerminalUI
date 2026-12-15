@@ -230,8 +230,13 @@ installed acceptance after #396. The
 [recorded operation slice](../design/v4/PORTFOLIO_OPERATIONS.md) now adds native-unit
 cash/trade/non-cash opening events and original outcome recovery through a shared
 REST/MCP writer, under separate operation consent. No broker execution or verified
-buying power; installed operation acceptance is pending. Opening-cash denomination,
-financial corrections/repairs and the rest of full Portfolio management remain v4 work.
+buying power. Its six-event synthetic flow, explicit-null opening, exact buy replay
+and complete ledger/holding readback have installed acceptance after #397/#398.
+The [shared repair prerequisite](../design/v4/PORTFOLIO_REPAIRS.md) now moves REST
+opening-evidence and recorded-unit rules into a shared service with atomic derived
+research invalidation. Remote repair tools/authority/recovery still need their own
+contract. Opening-cash denomination, general financial corrections and the rest of
+full Portfolio management remain v4 work.
 Broader source/domain research and explicit
 Brain synthesis remain work;
 no private access or financial mutations follow from public-market permissions.
