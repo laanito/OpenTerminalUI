@@ -66,3 +66,18 @@ class PortfolioEvidenceRepairContext(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True)  # Original opening transaction UUID.
     user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"))
     portfolio_id: Mapped[str] = mapped_column(String(36))
+
+
+class PortfolioCurrencyRepairManifest(Base):
+    """Immutable original unit changes; no monetary amounts or source bodies."""
+    __tablename__ = "portfolio_currency_repair_manifests"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"))
+    portfolio_id: Mapped[str] = mapped_column(String(36))
+    source_id: Mapped[str] = mapped_column(String(36))
+    source_kind: Mapped[str] = mapped_column(String(16))
+    before_currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    after_currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    before_fees_currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    after_fees_currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    reason: Mapped[str] = mapped_column(String(2000))

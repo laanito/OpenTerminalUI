@@ -201,7 +201,7 @@ test("account editing requires separate parent consent and discloses zero-cash/a
   expect(edit).toBeDisabled(); fireEvent.click(accounts); fireEvent.click(edit);
   expect(screen.getByRole("checkbox", { name: /Allow Portfolio reporting/ })).not.toBeChecked();
   expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("No funding, currency edits, trades or deletion");
-  expect(screen.getByText(/Creation requires all-owned consent; selected-account access/)).toBeVisible();
+  expect(screen.getByText(/Creation requires all-owned consent; other approved actions remain limited to your account selection/)).toBeVisible();
   fireEvent.click(accounts); expect(edit).not.toBeChecked(); expect(edit).toBeDisabled();
   fireEvent.click(accounts); fireEvent.click(screen.getByRole("checkbox", { name: /^Core/ })); fireEvent.click(edit);
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
@@ -265,4 +265,18 @@ test("opening repairs require evidence reading and clear through both parent dep
   fireEvent.click(account); fireEvent.click(screen.getByRole("checkbox", { name: /^Core/ })); fireEvent.click(read); fireEvent.click(write);
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:evidence", "portfolio:evidence:write"], { portfolio_ids: [id], all_portfolios: false }));
+});
+
+
+test("currency repair is separate financial consent and clears with account reading", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "portfolio:read", "portfolio:currency:write", "portfolio:evidence", "portfolio:evidence:write"], portfolio_options: portfolioOptions });
+  page(); const write = await screen.findByRole("checkbox", { name: /Allow Portfolio currency repair/ });
+  const account = screen.getByRole("checkbox", { name: /Allow Portfolio account reading/ });
+  expect(write).toBeDisabled(); fireEvent.click(account); fireEvent.click(write);
+  expect(screen.getByRole("checkbox", { name: /Allow Portfolio opening-evidence reading/ })).not.toBeChecked();
+  expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("no FX conversion");
+  fireEvent.click(account); expect(write).not.toBeChecked(); expect(write).toBeDisabled();
+  fireEvent.click(account); fireEvent.click(screen.getByRole("checkbox", { name: /^Core/ })); fireEvent.click(write);
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:currency:write"], { portfolio_ids: [id], all_portfolios: false }));
 });

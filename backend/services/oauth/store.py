@@ -367,6 +367,35 @@ class OAuthStore:
             source=db.execute(select(PortfolioTransactionORM.portfolio_id).where(PortfolioTransactionORM.id==transaction_id)).first()
             return source is None or source.portfolio_id==portfolio_id
 
+    def verify_currency_delivery(self, token: str, *, tool: str, result: dict) -> bool:
+        from backend.agent_tools.currency_repairs import SCOPES, MODELS
+        from backend.models import PortfolioCurrencyRepairManifest
+        with self.sessions.begin() as db:
+            principal=self.verify_access_in_session(db,token,resource=self.settings.resource,required_scopes=SCOPES)
+            if principal is None:return False
+            if tool=="portfolio_currency_repair_review":
+                expected="all_owned_current_and_future" if principal.portfolio_ids is None else "selected_owned"
+                if result.get("account_scope")!=expected:return False
+                if result.get("status")=="not_found":return True
+                pid,kind,identity=result.get("portfolio_id"),result.get("source_kind"),result.get("source_id")
+                if principal.portfolio_ids is not None and pid not in principal.portfolio_ids:return False
+                if not db.scalar(select(PortfolioORM.id).where(PortfolioORM.id==pid,PortfolioORM.user_id==principal.owner_id)):return False
+                model=MODELS.get(kind)
+                return model is not None and db.scalar(select(model.id).where(model.id==identity,model.portfolio_id==pid)) is not None
+            if result.get("status")=="not_found":return tool=="portfolio_currency_operation_get" and result.get("receipt") is None and result.get("repair") is None
+            receipt,repair=result.get("receipt"),result.get("repair")
+            if not isinstance(receipt,dict) or not isinstance(repair,dict) or receipt.get("tool")!="portfolio_currency_repair":return False
+            row=db.get(PortfolioCurrencyRepairManifest,receipt.get("target_id"))
+            if row is None or row.user_id!=principal.owner_id:return False
+            if (row.portfolio_id,row.source_id,row.source_kind)!=(repair.get("portfolio_id"),repair.get("source_id"),repair.get("source_kind")):return False
+            if principal.portfolio_ids is not None and row.portfolio_id not in principal.portfolio_ids:return False
+            owner=db.scalar(select(PortfolioORM.user_id).where(PortfolioORM.id==row.portfolio_id))
+            if owner is not None and owner!=principal.owner_id:return False
+            model=MODELS.get(row.source_kind)
+            if model is None:return False
+            pid=db.scalar(select(model.portfolio_id).where(model.id==row.source_id))
+            return pid is None or pid==row.portfolio_id
+
     def verify_evidence_repair_delivery(self, token: str, *, transaction_id: str, portfolio_id: str) -> bool:
         from backend.agent_tools.opening_repairs import REPAIR_SCOPES
         from backend.models import PortfolioEvidenceRepairContext

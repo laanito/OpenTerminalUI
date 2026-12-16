@@ -1,5 +1,27 @@
 # External-agent project context
 
+Current slice (2026-12-16, after #402 merged): MCP recorded-currency repairs.
+Independent portfolio:currency:write + account reads adds portfolio_currency_repair_review,
+portfolio_currency_repair and portfolio_currency_operation_get. Public19-scope
+OAuth/Decision/consent/SDK parity. Bounded financial review, required full-source
+guard, explicit supported unit changes/reason, shared parent-locked writer and
+atomic scoped derived cleanup/audit/receipt. No-op/exact replay preserve newer
+research; immutable original before/after units survive source/account deletion.
+Receipt target is manifest UUID, source UUID separate; revision1 is original
+manifest version, not a mutable source clock. No FX/amount/quantity changes,
+paired ledger/lot repair, opening bypass, provider/model or index generation.
+Apply additive audit-only0037, retain desired enrollment scopes/add currency write,
+renew OAuth and refresh actual gateway schemas. No new env variable. Local148
+surrounding backend +64 OAuth checks (25 actual SDK profiles),23 consent tests,
+build/two browser checks pass; API reference current. New currency cases join
+guarded migrated PG CI; local PG not run/no bypass. CI and installed currency
+acceptance pending. Previous synthetic opening-repair account remains untouched,
+no deletion authorized; it is excluded from this legacy-currency path. Older two
+synthetic accounts stay deleted. No live financial action or private IDs copied.
+Denomination/general corrections/broader Portfolio and other v4 remain next;
+Journal CSV installed test stays deferred. See docs/design/v4/CURRENCY_REPAIRS.md.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-16, after #401 installed acceptance): maintainer/Hermes
 validated a new synthetic opening read/repair flow: null unknown basis to documented
 basis, preserved prior history, exact repair replay, stale revision rejected with

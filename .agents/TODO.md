@@ -1,5 +1,26 @@
 # Current project state and backlog
 
+Current slice (2026-12-16): MCP reviewed recorded-currency repairs after #402.
+
+- [x] Separate portfolio:currency:write/account-read authority, three bounded
+      review/repair/recovery tools, required source guards and explicit units/reason.
+      Independent fee units, immutable original audit, no-op/replay preservation,
+      conflict/rollback/concurrency and delivery binding checks. No FX or paired
+      ledger/lot correction; openings use their dedicated evidence repair path.
+- [x] Additive audit-only0037, original manifests retained through source/account
+      deletion and binary rollback. Public19 scopes/Decision/SDK/browser parity.
+- [x] Local148 surrounding backend +64 OAuth (25 real SDK profiles),23 consent
+      tests/build/two browser checks. New currency cases in guarded migrated PG
+      CI; local PG not run/no bypass. Generated API reference current.
+- [ ] PR CI and separately authorized installed synthetic non-opening acceptance.
+      Apply0037; retain desired scopes/add currency write, renew OAuth and refresh
+      actual gateway discovery. Previous opening-repair test account remains,
+      no deletion authorized and not a substitute target. Older two stay deleted.
+- [ ] Base-currency/opening-cash denomination, general corrections and broader v4.
+      Journal CSV installed test stays deferred. See CURRENCY_REPAIRS.md.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-16): currency source-guard prerequisite.
 
 - [x] #401 observed synthetic read/repair acceptance: unknown to known basis,
