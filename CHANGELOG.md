@@ -6,6 +6,14 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 
 ## [Unreleased]
 
+### Added
+- Separately consented MCP review and repair of recorded holding cost currencies
+  and independent transaction amount/fee currencies, with required source guards,
+  recorded reasons and durable original-outcome recovery. No FX conversion or
+  automatic paired ledger/lot changes. Apply additive migration `0037` and renew
+  OAuth consent for `portfolio:currency:write`; see the
+  [contract](docs/design/v4/CURRENCY_REPAIRS.md).
+
 ### Fixed
 - Historical Portfolio FX requests now cover calendar-range boundaries and the
   permitted prior close, for both individual and batched valuations. A six-month

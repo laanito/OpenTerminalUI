@@ -14,7 +14,7 @@ class ConnectionCheck(BaseModel):
     connected: Literal[True] = True
     client_id: str
     grant_id: str
-    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get", "portfolio_list", "portfolio_get", "portfolio_primary_get", "portfolio_holdings", "portfolio_holding_get", "portfolio_transactions", "portfolio_transaction_get", "portfolio_opening_evidence_get", "portfolio_opening_evidence_repair", "portfolio_opening_evidence_operation_get", "portfolio_report", "portfolio_create", "portfolio_update", "portfolio_account_operation_get", "portfolio_delete_review", "portfolio_delete", "portfolio_operation_record", "portfolio_operation_get"]]
+    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get", "portfolio_list", "portfolio_get", "portfolio_primary_get", "portfolio_holdings", "portfolio_holding_get", "portfolio_transactions", "portfolio_transaction_get", "portfolio_opening_evidence_get", "portfolio_opening_evidence_repair", "portfolio_opening_evidence_operation_get", "portfolio_currency_repair_review", "portfolio_currency_repair", "portfolio_currency_operation_get", "portfolio_report", "portfolio_create", "portfolio_update", "portfolio_account_operation_get", "portfolio_delete_review", "portfolio_delete", "portfolio_operation_record", "portfolio_operation_get"]]
     private_research: bool = False
     financial_writes: bool = False
     note_writes: bool = False
@@ -25,6 +25,7 @@ class ConnectionCheck(BaseModel):
     portfolio_ledger_reads: bool = False
     portfolio_opening_evidence_reads: bool = False
     portfolio_opening_evidence_writes: bool = False
+    portfolio_currency_writes: bool = False
     portfolio_reports: bool = False
     portfolio_account_writes: bool = False
     portfolio_account_deletes: bool = False
@@ -63,6 +64,7 @@ def build_runtime(sessions, settings):
     from backend.agent_tools.portfolio_deletion import AccountDeletionReviews, DeleteReviewResult
     from backend.agent_tools.portfolio_mutations import PortfolioAccountMutations, AccountCreate, AccountChanges, AccountRevision, AccountWriteResult, AccountOperationResult, AccountDeleteResult
     from backend.agent_tools.reporting import PortfolioReports, ReportResult, ReportingCurrency
+    from backend.agent_tools.currency_repairs import CurrencyRepairs, CurrencySourceKind, CurrencyChanges, CurrencyReview, CurrencyRepairResult, SourceFingerprint, RepairReason
     from backend.agent_tools.opening_repairs import OpeningRepairs, OpeningRepairChanges, EvidenceRevision, EvidenceRepairResult
     from backend.agent_tools.opening_evidence import OpeningEvidenceReads, OpeningEvidenceResult
     from backend.agent_tools.ledger import LedgerReads, TransactionsResult, TransactionResult
@@ -119,12 +121,13 @@ def build_runtime(sessions, settings):
             portfolio_reads="portfolio:read" in principal.scopes,
             portfolio_holdings_reads={"portfolio:read", "portfolio:holdings"} <= principal.scopes,
             portfolio_ledger_reads={"portfolio:read", "portfolio:ledger"} <= principal.scopes,
+            portfolio_currency_writes={"portfolio:read", "portfolio:currency:write"} <= principal.scopes,
             portfolio_opening_evidence_writes={"portfolio:read", "portfolio:evidence", "portfolio:evidence:write"} <= principal.scopes,
             portfolio_opening_evidence_reads={"portfolio:read", "portfolio:evidence"} <= principal.scopes,
             portfolio_reports={"portfolio:read", "portfolio:report"} <= principal.scopes,
             portfolio_account_writes={"portfolio:read", "portfolio:accounts:write"} <= principal.scopes,
             portfolio_account_deletes={"portfolio:read", "portfolio:accounts:delete"} <= principal.scopes,
-            financial_writes="portfolio:read" in principal.scopes and bool({"portfolio:accounts:delete", "portfolio:operations:write", "portfolio:evidence:write"} & principal.scopes),
+            financial_writes="portfolio:read" in principal.scopes and bool({"portfolio:accounts:delete", "portfolio:operations:write", "portfolio:evidence:write", "portfolio:currency:write"} & principal.scopes),
             portfolio_operation_writes={"portfolio:read", "portfolio:operations:write"} <= principal.scopes,
             private_research=bool({"research:notes", "journal:read", "portfolio:read"} & principal.scopes),
             capabilities=[name for name, needed in TOOL_SCOPES.items() if tool_allowed(name, principal.scopes)])
@@ -137,6 +140,7 @@ def build_runtime(sessions, settings):
     ledger_reads = LedgerReads(sessions)
     opening_reads = OpeningEvidenceReads(sessions)
     opening_repairs = OpeningRepairs(store)
+    currency_repairs = CurrencyRepairs(store)
     reports = PortfolioReports(sessions)
     account_writes = PortfolioAccountMutations(store)
     deletion_reviews = AccountDeletionReviews(store)
@@ -255,6 +259,31 @@ def build_runtime(sessions, settings):
         try:return await run_in_threadpool(opening_repairs.lookup,token.token if token else "",operation_id)
         except MutationError as exc:raise ToolError(exc.code) from None
         except Exception:raise ToolError("Opening repair recovery unavailable. Keep SAME operation_id.") from None
+
+    @mcp.tool(annotations=journal_read_only)
+    async def portfolio_currency_repair_review(portfolio_id: AccountID, source_kind: CurrencySourceKind, source_id: AccountID) -> CurrencyReview:
+        """Review ONE exact permitted holding/transaction for a recorded-unit repair under portfolio:read + portfolio:currency:write. Returns bounded recorded values/units and full-row source fingerprint, not a revision/snapshot/receipt or FX conversion. Opening sources/lots require opening evidence repair. No narratives/raw JSON, provider/model or financial change. A changed row invalidates the guard; never automatically refresh it after conflict. Select returned source UUIDs, not symbols or lot labels."""
+        token=get_access_token()
+        try:return await run_in_threadpool(currency_repairs.review,token.token if token else "",portfolio_id,source_kind,source_id)
+        except MutationError as exc:raise ToolError(exc.code) from None
+        except Exception:raise ToolError("Currency review unavailable") from None
+
+    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False,destructiveHint=True,idempotentHint=True,openWorldHint=False))
+    async def portfolio_currency_repair(operation_id: OperationID, portfolio_id: AccountID, source_kind: CurrencySourceKind,
+        source_id: AccountID, source_fingerprint: SourceFingerprint, changes: CurrencyChanges, reason: RepairReason) -> CurrencyRepairResult:
+        """Repair recorded holding cost currency OR independent transaction currency/fees_currency using the exact reviewed source fingerprint and explicit reason. Requires portfolio:read + portfolio:currency:write. Relabels recorded units only; no FX, amount/quantity changes, paired ledger/lot repair, provider/model, broker action or embeddings. Holding accepts currency only. Never infer units or use this for openings. Keep SAME operation ID/source/guard/arguments on retries; recover uncertainty through portfolio_currency_operation_get before retrying. Original unit changes/reason retained atomically with source/index/receipt; resource_revision1 is immutable manifest version, NOT a source clock. No-op preserves newer research; current-source conflict must be reviewed, never auto-refresh the fingerprint."""
+        token=get_access_token()
+        try:return await run_in_threadpool(currency_repairs.execute,token.token if token else "",operation_id,portfolio_id,source_kind,source_id,source_fingerprint,changes,reason)
+        except MutationError as exc:raise ToolError(exc.code+". Reconcile SAME operation_id with portfolio_currency_operation_get before retrying; never auto-refresh a conflicting source guard.") from None
+        except Exception:raise ToolError("Currency repair outcome unavailable. Reconcile SAME operation_id with portfolio_currency_operation_get.") from None
+
+    @mcp.tool(annotations=journal_read_only)
+    async def portfolio_currency_operation_get(operation_id: OperationID) -> CurrencyRepairResult:
+        """Recover original currency-repair receipt and original unit changes under original write/account authority, even after source deletion. Returns no current values or narrative. resource_revision1 is immutable manifest version, not source revision. not_found does not prove an in-flight write cannot commit. No reapplication, source recreation, providers/models/indexing. Keep SAME operation ID."""
+        token=get_access_token()
+        try:return await run_in_threadpool(currency_repairs.lookup,token.token if token else "",operation_id)
+        except MutationError as exc:raise ToolError(exc.code) from None
+        except Exception:raise ToolError("Currency recovery unavailable. Keep SAME operation_id.") from None
 
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True))
     async def portfolio_report(portfolio_id: AccountID, reporting_currency: ReportingCurrency) -> ReportResult:

@@ -7,6 +7,13 @@ complete v4 research or management interface.
 
 ## What an agent can do now
 
+Current addition: [reviewed currency repairs](CURRENCY_REPAIRS.md) under separate
+`portfolio:currency:write` plus account reading. Apply additive migration0037,
+retain desired enrollment scopes, renew owner OAuth consent and refresh actual
+worker discovery. No new environment variable; installed acceptance is pending.
+The full current workflow map is [TOOL_INVENTORY.md](TOOL_INVENTORY.md); earlier
+foundation paragraphs below describe their original slice boundaries.
+
 `connection_status` checks its own live authorization. The maintainer confirmed
 Hermes authentication and this tool at `http://localhost:8019` on 2026-12-04.
 Connection-only grants still permit no private research or financial authority.

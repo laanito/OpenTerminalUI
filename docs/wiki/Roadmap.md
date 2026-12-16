@@ -236,7 +236,7 @@ The [shared repair prerequisite](../design/v4/PORTFOLIO_REPAIRS.md) now moves RE
 opening-evidence and recorded-unit rules into a shared service with atomic derived
 research invalidation. The [opening-evidence read tool](../design/v4/OPENING_EVIDENCE.md)
 now adds separately consented, bounded current/prior evidence; its synthetic flow
-is accepted after #401. [Opening repair writes and recovery](../design/v4/OPENING_REPAIRS.md) now have separate consent and durable outcomes, with synthetic repair/replay/stale-conflict acceptance after #401. Legacy currency repairs now have a [shared source-guard prerequisite](../design/v4/CURRENCY_REPAIR_GUARDS.md); remote review, authority and durable recovery remain work.
+is accepted after #401. [Opening repair writes and recovery](../design/v4/OPENING_REPAIRS.md) now have separate consent and durable outcomes, with synthetic repair/replay/stale-conflict acceptance after #401. The [reviewed currency repair slice](../design/v4/CURRENCY_REPAIRS.md) now adds bounded review, required full-source guards, independent portfolio:currency:write consent, explicit unit changes/reason and durable original-outcome recovery. Audit-only migration0037 preserves financial sources; no FX or paired ledger/lot correction. Installed synthetic currency acceptance remains pending.
 Opening-cash denomination, general financial corrections and the rest of
 full Portfolio management remain v4 work.
 Broader source/domain research and explicit

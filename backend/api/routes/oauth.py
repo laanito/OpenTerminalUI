@@ -129,7 +129,7 @@ class Decision(BaseModel):
     decision: Literal["approve", "deny"]
     csrf_token: str = Field(min_length=1, max_length=256)
     name: str = Field(min_length=1, max_length=128)
-    scopes: list[Literal["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"]] | None = Field(default=None, max_length=18)
+    scopes: list[Literal["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"]] | None = Field(default=None, max_length=19)
     portfolio_ids: list[UUID] = Field(default_factory=list, max_length=100)
     all_portfolios: bool = Field(default=False, strict=True)
 
