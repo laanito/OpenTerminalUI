@@ -61,6 +61,10 @@ flush only; a caller can roll back all changes even after a successful result.
 
 MCP exposure still needs separately authorized, bounded evidence projections and
 strict inputs, current grant/account checks and durable repair outcome recovery.
+The [opening-evidence read slice](OPENING_EVIDENCE.md) now implements the read
+prerequisite under independent `portfolio:evidence` plus account reading, with
+bounded current/prior states and source/account delivery checks. It grants no
+repair authority or durable mutation recovery.
 Legacy currency patches do not gain revision guards or durable identity here.
 Define those before exposing remote currency writes. General ledger correction,
 account base-currency/opening-cash denomination and broader research management

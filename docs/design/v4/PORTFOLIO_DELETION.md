@@ -121,19 +121,30 @@ rows and review evidence on repeat upgrade/binary rollback. The guarded PostgreS
 lane gains the deletion contracts; no pytest guard is bypassed. A separate actual
 PostgreSQL probe upgrades the preceding schema with populated synthetic financial
 rows and checks both child-writer/deletion race orders, cascade/consumption and
-expiry-safe receipt replay. SDK tests exercise all fifteen scopes and independent
+expiry-safe receipt replay. SDK tests exercise complete and independent
 delete-only consent; desktop/mobile browser checks cover destructive disclosure.
 After merged #396, the maintainer accepts the installed Hermes synthetic-only
 empty-account flow: exact-name/metadata/UUID pinning, zero-cash/zero-child review,
 committed deletion, exact idempotent replay, original receipt recovery and final
 not_found. The same pinned target/operation/review were retained throughout; no
 other account was a write target. No private IDs, operation/review IDs, dates,
-amounts or existing-account data copied. Populated-account cascades, changed-source,
-expiry, quota and concurrency cases remain automated coverage, not newly claimed
-installed cases. The previous synthetic metadata account is now gone.
+amounts or existing-account data copied. Changed-source, expiry, quota and
+concurrency cases remain automated coverage, not newly claimed installed cases.
 
-After deployment and fresh consent, this prompt authorizes cleanup ONLY of the
-previous synthetic metadata-test account. No existing real account is a fallback.
+After #399, the maintainer also accepts the populated synthetic operation-account
+cleanup: original pinned identity and metadata, six transaction identities and two
+expected holdings verified, matching unexpired review, one committed deletion,
+original cleanup receipt recovery and final not_found. The account and its children
+were removed; independent contextual Notes, Journal, saved research and operation
+receipts were retained. No other account was a write target. Indexing was not
+requested and remained not_checked; this establishes no index-readiness claim.
+Both previous synthetic Portfolio accounts are now gone. Do not recreate them or
+rerun their accepted tests. No private identifiers, operation/review identities or
+commit times are reproduced here.
+
+The following initial metadata-account test prompt is archived for reference,
+not fresh authorization. Its target was already deleted. A future test requires
+an explicitly authorized synthetic target; no existing real account is a fallback.
 
 ```text
 Test OTUI MCP deletion ONLY for the prior synthetic account named exactly

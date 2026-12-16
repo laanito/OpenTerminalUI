@@ -105,6 +105,11 @@ def _opening_receipt(db: Session, portfolio_id: str, transaction_id: str) -> Por
 def opening_evidence(db: Session, owner_id: str, portfolio_id: str, transaction_id: str) -> dict[str, Any]:
     owned_account(db, portfolio_id, owner_id)
     row = _opening_receipt(db, portfolio_id, transaction_id)
+    return opening_evidence_view(row, portfolio_id)
+
+
+def opening_evidence_view(row, portfolio_id: str) -> dict[str, Any]:
+    """Project an already authorized source row; callers bound/authorize loading."""
     data = row.operation_data or {}
     return {"transaction_id": row.id, "portfolio_id": portfolio_id, "symbol": row.symbol,
             "shares": row.shares, "observed_date": row.date, "price": row.price, "currency": row.currency,

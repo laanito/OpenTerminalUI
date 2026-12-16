@@ -410,7 +410,12 @@ class OAuthStore:
         return self._verify_portfolio_rows_delivery(token, portfolio_id=portfolio_id, rows=transactions,
             account_scope=account_scope, not_found=not_found, model=PortfolioTransactionORM, read_scope="portfolio:ledger")
 
-    def _verify_portfolio_rows_delivery(self, token, *, portfolio_id, rows, account_scope, not_found, model, read_scope):
+    def verify_opening_evidence_delivery(self, token: str, *, portfolio_id: str, transaction_id: str, has_evidence: bool, account_scope: str, not_found: bool = False) -> bool:
+        return self._verify_portfolio_rows_delivery(token, portfolio_id=portfolio_id,
+            rows=[(transaction_id, portfolio_id)] if has_evidence else [], account_scope=account_scope,
+            not_found=not_found, model=PortfolioTransactionORM, read_scope="portfolio:evidence", source_type="opening")
+
+    def _verify_portfolio_rows_delivery(self, token, *, portfolio_id, rows, account_scope, not_found, model, read_scope, source_type=None):
         # Named callers fix the source policy; neither model nor scope is an MCP argument.
         if len(rows) > 20:
             return False
@@ -432,9 +437,11 @@ class OAuthStore:
             if any(parent != portfolio_id for _, parent in rows):
                 return False
             targets = {identifier for identifier, _ in rows}
-            current = set(db.scalars(select(model.id).join(PortfolioORM,
+            source_query = select(model.id).join(PortfolioORM,
                 PortfolioORM.id == model.portfolio_id).where(PortfolioORM.user_id == principal.owner_id,
-                PortfolioORM.id == portfolio_id, model.id.in_(targets))))
+                PortfolioORM.id == portfolio_id, model.id.in_(targets))
+            if source_type is not None: source_query=source_query.where(model.type==source_type)
+            current=set(db.scalars(source_query))
             return current == targets
 
     def list_grants(self, *, owner_id: str, limit: int = 50, offset: int = 0) -> list[GrantView]:

@@ -1,5 +1,36 @@
 # External-agent project context
 
+Current slice (2026-12-15, after #399 merged): shared repairs and the audited
+historical-clock fixture fixes are merged. Maintainer authorized Hermes cleanup
+ONLY of the previous populated synthetic operation account: original pinned UUID,
+exact metadata/six original transactions/two expected holdings, expiring full-source
+review, fixed cleanup identity and same-ID uncertainty recovery. Maintainer/Hermes
+now reports committed populated-account deletion, original receipt recovery and
+final not_found; all six transactions/two holdings removed, independent research
+and receipts retained, no other write target. Indexing was not requested/checked.
+Codex made no live financial call. Both previous synthetic Portfolio accounts are
+gone; do not recreate or rerun their accepted cleanup flows. No private IDs/times
+copied. PR #400 adds portfolio_opening_evidence_get under separate portfolio:evidence +
+portfolio:read with existing selected/all-owned account consent. Public 17-scope
+registry / initial URL / Decision / browser parent dependency / actual SDK parity.
+Current non-cash evidence + five prior states newest first, explicit full history
+count/truncation/partial and null-vs-zero/recorded-unit semantics. Shared pure
+evidence projection; single SQL source read bounds JSON before decoding (65,536
+characters + sentinel), no unbounded ORM/body after preflight or transaction notes.
+Raw JSON/request hashes/repair IDs and unrelated context excluded. Current source
+type/UUID/account/owner/grant binding rechecked after conversion. No providers/FX/
+models/indexing/writes, repair authority or durable outcome claim. Narrow status
+flag portfolio_opening_evidence_reads; financial writes remain false for this read
+authority alone. No env/migration/dependency change; keep desired enrollment scopes,
+add evidence scope, re-OAuth and refresh actual worker schemas after deployment.
+Local 174 surrounding backend + 59 OAuth checks (23 real SDK profiles), 21 consent
+unit tests, frontend build and desktop/mobile consent smoke pass. New 17 evidence
+cases join guarded migrated PostgreSQL CI; local PG not run, no guard bypass.
+PR CI/installed evidence acceptance pending. Repair writes/currency conflict and
+receipt contracts/base-currency denomination/general corrections/other v4 remain;
+Journal CSV installed testing stays deferred. See OPENING_EVIDENCE.md.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-15, after #398 acceptance): maintainer/Hermes completed
 the synthetic six-event operation test, explicit-null unknown opening, exact buy
 replay with original outcome/no duplicate, and complete ledger/two-holding readback.

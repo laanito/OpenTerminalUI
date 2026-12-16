@@ -1,5 +1,33 @@
 # Current project state and backlog
 
+Current slice (2026-12-15, after #399 merged): bounded MCP opening evidence next.
+
+- [x] **Previously populated synthetic account cleanup.** Maintainer/Hermes
+      acceptance: original UUID/metadata/six receipts/two holdings verified,
+      unexpired source review, one committed delete, receipt recovery and final
+      not_found. Independent research/receipts retained; no other write target.
+      Indexing not requested/checked; no live Codex financial call. Both previous
+      synthetic Portfolio accounts are gone; do not recreate or rerun cleanup.
+- [x] **Opening-evidence reading.** portfolio_opening_evidence_get under separate
+      portfolio:evidence + account reading/target consent. Public 17-scope OAuth /
+      Decision/browser/SDK parity. Shared projection, single bounded SQL JSON read,
+      current evidence + five prior states, explicit truncation/units/dates/revision,
+      no raw source JSON/hashes/notes. Recheck source type/binding and live authority
+      after conversion. No write scope, financial change, provider/model or index.
+- [x] **Local validation.** 174 surrounding backend and 59 OAuth checks including 23
+      real SDK profiles; 21 consent unit tests/build/desktop-mobile smoke. 17 new
+      evidence cases added to guarded migrated PG CI; local PG not run, no bypass.
+- [ ] **PR CI / installed evidence acceptance.** No env/migration/dependency change.
+      Retain desired client scopes, add portfolio:evidence, re-OAuth for intended
+      accounts and refresh actual worker discovery. Read existing source only;
+      do not keep/recreate the cleanup target to manufacture an available case.
+- [ ] **Remaining v4.** Remote evidence/currency repair writes with strict inputs,
+      separate authority and durable recovery/conflict rules; base-currency/opening
+      cash denomination, general corrections and broader management/research /
+      remote gates. Journal CSV installed test remains explicitly deferred.
+
+Earlier implementation snapshots and checkboxes below are historical.
+
 Current slice (2026-12-15, after #398): operation test accepted; shared repairs next.
 
 - [x] **Installed operation observed-case acceptance.** Six synthetic event kinds,
