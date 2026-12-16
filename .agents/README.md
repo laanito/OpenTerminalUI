@@ -1,5 +1,27 @@
 # External-agent project context
 
+Current slice (2026-12-16): #400 merged. Installed scope/discovery confirmed;
+exhaustive permitted ledger inspection found no openings, so no evidence get was
+invoked. Available-source read acceptance stays unexercised. New opening repair /
+operation_get tools use independent portfolio:evidence:write plus both read parents.
+Public 18-scope OAuth/Decision/browser/SDK parity; financial_writes reflects basis/
+P&L interpretation changes, never quantity/cash events. Strict explicit null/zero/
+unit/date/provenance/reason and expected evidence revision. Shared repair writer,
+source/audit bounds, mixed/fully-sold rules, atomic source/lot/audit/index/context/
+receipt and durable same-ID recovery after deletion. Original financial operation
+intent retained; audit preserves recorded minor contribution units. Additive0036
+portfolio_evidence_context stores only original transaction/owner/account, no source
+FK or financial rewrite; downgrade retains metadata. No live financial/provider/
+model calls or embeddings. Local139 surrounding backend +61 OAuth checks (24 SDK
+profiles),22 consent tests/build/two browser checks pass; API/surface/mock guards
+current. Frozen migration checks pass; repair cases join guarded PostgreSQL CI,
+local PG not run/no bypass. Apply0036; keep desired scopes/add write, re-OAuth and
+refresh worker schemas. PR CI/installed repair acceptance pending. Both old test
+accounts are deleted; any combined test needs separately authorized new synthetic
+data. Currency repair/denomination/general corrections/other v4 remain; Journal CSV
+installed testing remains deferred. See OPENING_REPAIRS.md. Earlier snapshots below
+are historical.
+
 Current slice (2026-12-15, after #399 merged): shared repairs and the audited
 historical-clock fixture fixes are merged. Maintainer authorized Hermes cleanup
 ONLY of the previous populated synthetic operation account: original pinned UUID,

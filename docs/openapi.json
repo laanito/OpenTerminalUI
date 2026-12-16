@@ -6487,6 +6487,7 @@
                     "portfolio:holdings",
                     "portfolio:ledger",
                     "portfolio:evidence",
+                    "portfolio:evidence:write",
                     "portfolio:report",
                     "portfolio:accounts:write",
                     "portfolio:accounts:delete",
@@ -6494,7 +6495,7 @@
                   ],
                   "type": "string"
                 },
-                "maxItems": 17,
+                "maxItems": 18,
                 "type": "array"
               },
               {

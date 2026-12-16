@@ -236,7 +236,7 @@ The [shared repair prerequisite](../design/v4/PORTFOLIO_REPAIRS.md) now moves RE
 opening-evidence and recorded-unit rules into a shared service with atomic derived
 research invalidation. The [opening-evidence read tool](../design/v4/OPENING_EVIDENCE.md)
 now adds separately consented, bounded current/prior evidence; installed acceptance
-is pending. Remote repair writes/authority/recovery still need their own contract.
+is pending. [Opening repair writes and recovery](../design/v4/OPENING_REPAIRS.md) now have separate consent and durable outcomes, pending installed acceptance. Legacy currency repairs still need a remote contract.
 Opening-cash denomination, general financial corrections and the rest of
 full Portfolio management remain v4 work.
 Broader source/domain research and explicit

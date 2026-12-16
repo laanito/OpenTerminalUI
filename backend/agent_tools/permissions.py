@@ -20,6 +20,8 @@ TOOL_SCOPES = {
     "portfolio_transactions": frozenset({"connection:read", "portfolio:read", "portfolio:ledger"}),
     "portfolio_transaction_get": frozenset({"connection:read", "portfolio:read", "portfolio:ledger"}),
     "portfolio_opening_evidence_get": frozenset({"connection:read", "portfolio:read", "portfolio:evidence"}),
+    "portfolio_opening_evidence_repair": frozenset({"connection:read", "portfolio:read", "portfolio:evidence", "portfolio:evidence:write"}),
+    "portfolio_opening_evidence_operation_get": frozenset({"connection:read", "portfolio:read", "portfolio:evidence", "portfolio:evidence:write"}),
     "portfolio_report": frozenset({"connection:read", "portfolio:read", "portfolio:report"}),
     "portfolio_create": frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"}),
     "portfolio_update": frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"}),
@@ -57,6 +59,8 @@ PORTFOLIO_ARGUMENTS = {
     "portfolio_primary_get": frozenset(),
     "portfolio_holdings": frozenset({"portfolio_id", "limit", "after_id"}),
     "portfolio_holding_get": frozenset({"portfolio_id", "holding_id"}),
+    "portfolio_opening_evidence_repair": frozenset({"operation_id", "portfolio_id", "transaction_id", "expected_revision", "changes"}),
+    "portfolio_opening_evidence_operation_get": frozenset({"operation_id"}),
     "portfolio_opening_evidence_get": frozenset({"portfolio_id", "transaction_id"}),
     "portfolio_report": frozenset({"portfolio_id", "reporting_currency"}),
     "portfolio_create": frozenset({"operation_id", "account"}),
@@ -143,11 +147,26 @@ class ScopedMCPServer(MCPServer):
         # Authorization may have changed while work or output conversion ran.
         principal = await principal_for(self.grant_store, delivery_required)
         if principal is None or not tool_allowed(name, principal.scopes):
-            if name in {"notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import", "portfolio_create", "portfolio_update", "portfolio_delete", "portfolio_operation_record"}:
-                recovery = "portfolio_operation_get" if name=="portfolio_operation_record" else "portfolio_account_operation_get" if name in {"portfolio_create", "portfolio_update", "portfolio_delete"} else "journal_import_get" if name == "journal_import" else "notes_operation_get" if name == "notes_upsert_external" else "journal_operation_get"
+            if name in {"notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import", "portfolio_create", "portfolio_update", "portfolio_delete", "portfolio_operation_record", "portfolio_opening_evidence_repair"}:
+                recovery = "portfolio_opening_evidence_operation_get" if name=="portfolio_opening_evidence_repair" else "portfolio_operation_get" if name=="portfolio_operation_record" else "portfolio_account_operation_get" if name in {"portfolio_create", "portfolio_update", "portfolio_delete"} else "journal_import_get" if name == "journal_import" else "notes_operation_get" if name == "notes_upsert_external" else "journal_operation_get"
                 raise ToolError(f"Connection permission changed; the action may already have committed. After reconnecting, use {recovery} with the SAME operation_id before retrying. Do not create a replacement ID.")
             raise ToolError("Connection permission changed before the result completed. Reconnect before retrying.")
-        if name in {"portfolio_operation_record", "portfolio_operation_get"}:
+        if name in {"portfolio_opening_evidence_repair", "portfolio_opening_evidence_operation_get"}:
+            structured=getattr(result,"structured_content",None)
+            if isinstance(structured,BaseModel):structured=structured.model_dump(mode="json")
+            if not isinstance(structured,dict) or structured.get("status") not in {"found","not_found"}:
+                raise ToolError("Opening repair outcome unavailable; reconcile SAME operation_id.")
+            receipt,repair=structured.get("receipt"),structured.get("repair")
+            if structured["status"]=="found":
+                if not isinstance(receipt,dict) or not isinstance(repair,dict) or receipt.get("tool")!="portfolio_opening_evidence_repair" or receipt.get("target_id")!=repair.get("transaction_id"):
+                    raise ToolError("Opening repair outcome unavailable; reconcile SAME operation_id.")
+                token=get_access_token()
+                try:allowed=await run_in_threadpool(self.grant_store.verify_evidence_repair_delivery,token.token if token else "",transaction_id=repair.get("transaction_id"),portfolio_id=repair.get("portfolio_id"))
+                except Exception:allowed=False
+                if not allowed:raise ToolError("Opening repair authority changed; it may already have committed. Reconnect and use portfolio_opening_evidence_operation_get with SAME operation_id.")
+            elif name=="portfolio_opening_evidence_repair" or receipt is not None or repair is not None:
+                raise ToolError("Opening repair outcome unavailable; reconcile SAME operation_id.")
+        elif name in {"portfolio_operation_record", "portfolio_operation_get"}:
             structured=getattr(result,"structured_content",None)
             if isinstance(structured,BaseModel):structured=structured.model_dump(mode="json")
             if not isinstance(structured,dict) or structured.get("status") not in {"found","not_found"}:raise ToolError("Portfolio operation result unavailable; reconcile SAME operation_id.")

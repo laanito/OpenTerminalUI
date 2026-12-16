@@ -367,6 +367,20 @@ class OAuthStore:
             source=db.execute(select(PortfolioTransactionORM.portfolio_id).where(PortfolioTransactionORM.id==transaction_id)).first()
             return source is None or source.portfolio_id==portfolio_id
 
+    def verify_evidence_repair_delivery(self, token: str, *, transaction_id: str, portfolio_id: str) -> bool:
+        from backend.agent_tools.opening_repairs import REPAIR_SCOPES
+        from backend.models import PortfolioEvidenceRepairContext
+        with self.sessions.begin() as db:
+            principal=self.verify_access_in_session(db,token,resource=self.settings.resource,required_scopes=REPAIR_SCOPES)
+            if principal is None: return False
+            if principal.portfolio_ids is not None and portfolio_id not in principal.portfolio_ids:return False
+            context=db.get(PortfolioEvidenceRepairContext,transaction_id)
+            if context is None or context.user_id!=principal.owner_id or context.portfolio_id!=portfolio_id:return False
+            owner=db.scalar(select(PortfolioORM.user_id).where(PortfolioORM.id==portfolio_id))
+            if owner is not None and owner!=principal.owner_id:return False
+            source=db.execute(select(PortfolioTransactionORM.portfolio_id).where(PortfolioTransactionORM.id==transaction_id)).first()
+            return source is None or source.portfolio_id==portfolio_id
+
     def verify_delete_review_delivery(self, token: str, *, portfolio_id: str, review_id: str | None, status: str) -> bool:
         from backend.agent_tools.portfolio_deletion import DELETE_SCOPES
         from backend.models.agent_mutation import PortfolioDeleteReview
