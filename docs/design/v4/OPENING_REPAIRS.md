@@ -79,8 +79,11 @@ financial data on repeated upgrade/downgrade. Tests join guarded PostgreSQL CI;
 local PostgreSQL was not run and no test guard is bypassed.
 
 The previous installed read check confirmed scope/discovery and exhaustive absence
-of openings in permitted accounts; it did not invoke the evidence reader. Its
-available-source case and this repair lifecycle remain pending installed acceptance.
+of openings in permitted accounts; it did not invoke the evidence reader. The maintainer subsequently accepted a new synthetic opening read/repair flow after
+#401: null-to-known basis, prior history, exact replay, stale conflict without
+auto-advance, unchanged quantity and one original ledger event. No real account
+was a write target. The new synthetic account remains for inspection; no deletion
+is authorized. Other scenarios remain automated coverage.
 Both old synthetic Portfolio accounts were deleted. A future combined read/repair
 test needs a separately authorized new synthetic account/opening, pinned identities,
 exact replay and stale-conflict checks. No real account or previously deleted test

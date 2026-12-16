@@ -1,5 +1,22 @@
 # Current project state and backlog
 
+Current slice (2026-12-16): currency source-guard prerequisite.
+
+- [x] #401 observed synthetic read/repair acceptance: unknown to known basis,
+      history, exact replay, stale conflict/no receipt, unchanged quantity and one
+      original event. New test account remains, no deletion authorized; older two
+      accounts gone. No private IDs/times copied, no index-readiness claim.
+- [x] Shared currency writers accept optional expected full-source fingerprints
+      checked after parent lock/child refresh. Canonical bounded current-row guard,
+      not revision/permission/history/receipt. Existing REST behavior unchanged.
+- [x] Local43 guard/domain/currency +99 surrounding tests pass; API reference current.
+      15 new guarded PG cases; local PG not run, no bypass. No migration/new scopes.
+- [ ] PR CI; next MCP currency repair needs bounded review, required guards, separate
+      authority, strict units/reasons/audit and durable original-outcome recovery.
+- [ ] Denomination/general corrections/remaining v4. Journal CSV test deferred.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-16): guarded opening-evidence repairs.
 
 - [x] #400 merged; read scope/discovery confirmed, no permitted opening source.
