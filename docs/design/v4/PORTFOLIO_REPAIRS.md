@@ -66,7 +66,9 @@ prerequisite under independent `portfolio:evidence` plus account reading, with
 bounded current/prior states and source/account delivery checks. It grants no
 repair authority or durable mutation recovery. The [opening repair slice](OPENING_REPAIRS.md) adds those under independent write consent, reusing this service.
 Legacy currency patches do not gain revision guards or durable identity here.
-Define those before exposing remote currency writes. General ledger correction,
+The [source-guard prerequisite](CURRENCY_REPAIR_GUARDS.md) now adds optional
+full-row fingerprint checks to shared currency writers. Remote review, required
+guards and durable recovery remain to be implemented before remote currency writes. General ledger correction,
 account base-currency/opening-cash denomination and broader research management
 remain separate v4 work; this extraction does not make them supported MCP actions.
 

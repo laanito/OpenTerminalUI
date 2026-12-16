@@ -1,5 +1,26 @@
 # External-agent project context
 
+Current slice (2026-12-16, after #401 installed acceptance): maintainer/Hermes
+validated a new synthetic opening read/repair flow: null unknown basis to documented
+basis, preserved prior history, exact repair replay, stale revision rejected with
+no receipt/auto-advance, unchanged quantity/account settings and one original ledger
+event. Indexing not requested/checked; no existing account or independent research
+targeted. New synthetic repair account remains for inspection, no deletion authorized.
+Both older synthetic accounts remain deleted; no private IDs/times copied.
+Next currency-repair prerequisite adds optional full persisted-source fingerprints
+to shared holding/transaction currency writers under their owned parent lock and
+refreshed child. SHA-256/version/table/all columns, canonical JSON/date encoding,
+null/zero/case preserved, bounded262144 UTF-8 bytes and private typed errors. Stale
+source409 precedes mutation/cleanup, current no-op preserves research. Not a source
+revision, history clock, authority token or retry receipt; remote exposure must
+require bounded review and durable outcome reconciliation before replay. Existing
+REST callers unchanged; no new API/MCP/scopes/migration/env/live financial action.
+Local43 guard/domain/currency +99 surrounding opening/operation tests pass, generated
+API reference current.15 new cases join guarded migrated PG CI; local PG not run,
+no guard bypass. PR CI pending. Remote currency review/write/receipt/audit contract
+is next, then denomination/general corrections/other v4; Journal CSV stays deferred.
+See CURRENCY_REPAIR_GUARDS.md. Earlier snapshots below are historical.
+
 Current slice (2026-12-16): #400 merged. Installed scope/discovery confirmed;
 exhaustive permitted ledger inspection found no openings, so no evidence get was
 invoked. Available-source read acceptance stays unexercised. New opening repair /
