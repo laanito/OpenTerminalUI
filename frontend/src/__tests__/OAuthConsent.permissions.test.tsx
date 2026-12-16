@@ -249,3 +249,20 @@ test("opening evidence reading has separate consent and clears with account read
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:evidence"], { portfolio_ids: [id], all_portfolios: false }));
 });
+
+
+test("opening repairs require evidence reading and clear through both parent dependencies", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "portfolio:read", "portfolio:evidence", "portfolio:evidence:write"], portfolio_options: portfolioOptions });
+  page(); const write = await screen.findByRole("checkbox", { name: /Allow Portfolio opening-evidence repair/ });
+  const read = screen.getByRole("checkbox", { name: /Allow Portfolio opening-evidence reading/ });
+  const account = screen.getByRole("checkbox", { name: /Allow Portfolio account reading/ });
+  expect(write).toBeDisabled(); fireEvent.click(account); expect(write).toBeDisabled();
+  fireEvent.click(read); fireEvent.click(write); expect(write).toBeChecked();
+  expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("reported P&L");
+  fireEvent.click(read); expect(write).not.toBeChecked(); expect(write).toBeDisabled();
+  fireEvent.click(read); fireEvent.click(write); fireEvent.click(account);
+  expect(read).not.toBeChecked(); expect(write).not.toBeChecked();
+  fireEvent.click(account); fireEvent.click(screen.getByRole("checkbox", { name: /^Core/ })); fireEvent.click(read); fireEvent.click(write);
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:evidence", "portfolio:evidence:write"], { portfolio_ids: [id], all_portfolios: false }));
+});

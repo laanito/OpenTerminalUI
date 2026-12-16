@@ -1,5 +1,23 @@
 # Current project state and backlog
 
+Current slice (2026-12-16): guarded opening-evidence repairs.
+
+- [x] #400 merged; read scope/discovery confirmed, no permitted opening source.
+      Available-source installed evidence read remains unexercised.
+- [x] Independent repair scope/both read parents; strict evidence revision and
+      inputs; shared atomic source/lot/audit/index/context/receipt, original outcome
+      recovery after deletion. Metadata-only0036, no financial row rewrite.
+- [x] Local139 surrounding backend +61 OAuth checks (24 SDK profiles),22 consent
+      tests/build/two browser checks and migration/API/surface/mock guards.
+      Repair cases join guarded PG CI; local PG not run/no bypass.
+- [ ] PR CI and separately authorized synthetic read/repair installed acceptance.
+      Apply0036, keep desired scopes/add portfolio:evidence:write with evidence /
+      account reads, re-OAuth/worker refresh. No real-account or deleted-ID fallback.
+- [ ] Remaining currency repair/denomination/general correction/other v4 work.
+      Journal CSV installed test deferred; both previous test accounts are deleted.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-15, after #399 merged): bounded MCP opening evidence next.
 
 - [x] **Previously populated synthetic account cleanup.** Maintainer/Hermes

@@ -140,6 +140,7 @@ def repair_opening(
     if payload.opening.acquisition_date and payload.opening.acquisition_date > date.fromisoformat(row.date):
         raise PortfolioRepairError(422, "Acquisition cannot follow the recorded observation date")
     previous = PortfolioOpeningData.model_validate(data["opening"]).model_dump(mode="json")
+    previous["contribution_currency"] = data["opening"].get("contribution_currency")
     updated = payload.opening.model_dump(mode="json")
     basis_changed = (row.price, row.currency, previous["basis_status"], previous["acquisition_date"]) != (payload.price, payload.currency, updated["basis_status"], updated["acquisition_date"])
     if basis_changed:

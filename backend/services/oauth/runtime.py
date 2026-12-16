@@ -14,7 +14,7 @@ class ConnectionCheck(BaseModel):
     connected: Literal[True] = True
     client_id: str
     grant_id: str
-    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get", "portfolio_list", "portfolio_get", "portfolio_primary_get", "portfolio_holdings", "portfolio_holding_get", "portfolio_transactions", "portfolio_transaction_get", "portfolio_opening_evidence_get", "portfolio_report", "portfolio_create", "portfolio_update", "portfolio_account_operation_get", "portfolio_delete_review", "portfolio_delete", "portfolio_operation_record", "portfolio_operation_get"]]
+    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get", "portfolio_list", "portfolio_get", "portfolio_primary_get", "portfolio_holdings", "portfolio_holding_get", "portfolio_transactions", "portfolio_transaction_get", "portfolio_opening_evidence_get", "portfolio_opening_evidence_repair", "portfolio_opening_evidence_operation_get", "portfolio_report", "portfolio_create", "portfolio_update", "portfolio_account_operation_get", "portfolio_delete_review", "portfolio_delete", "portfolio_operation_record", "portfolio_operation_get"]]
     private_research: bool = False
     financial_writes: bool = False
     note_writes: bool = False
@@ -24,6 +24,7 @@ class ConnectionCheck(BaseModel):
     portfolio_holdings_reads: bool = False
     portfolio_ledger_reads: bool = False
     portfolio_opening_evidence_reads: bool = False
+    portfolio_opening_evidence_writes: bool = False
     portfolio_reports: bool = False
     portfolio_account_writes: bool = False
     portfolio_account_deletes: bool = False
@@ -62,6 +63,7 @@ def build_runtime(sessions, settings):
     from backend.agent_tools.portfolio_deletion import AccountDeletionReviews, DeleteReviewResult
     from backend.agent_tools.portfolio_mutations import PortfolioAccountMutations, AccountCreate, AccountChanges, AccountRevision, AccountWriteResult, AccountOperationResult, AccountDeleteResult
     from backend.agent_tools.reporting import PortfolioReports, ReportResult, ReportingCurrency
+    from backend.agent_tools.opening_repairs import OpeningRepairs, OpeningRepairChanges, EvidenceRevision, EvidenceRepairResult
     from backend.agent_tools.opening_evidence import OpeningEvidenceReads, OpeningEvidenceResult
     from backend.agent_tools.ledger import LedgerReads, TransactionsResult, TransactionResult
     from backend.agent_tools.holdings import HoldingReads, HoldingsResult, HoldingResult
@@ -117,11 +119,12 @@ def build_runtime(sessions, settings):
             portfolio_reads="portfolio:read" in principal.scopes,
             portfolio_holdings_reads={"portfolio:read", "portfolio:holdings"} <= principal.scopes,
             portfolio_ledger_reads={"portfolio:read", "portfolio:ledger"} <= principal.scopes,
+            portfolio_opening_evidence_writes={"portfolio:read", "portfolio:evidence", "portfolio:evidence:write"} <= principal.scopes,
             portfolio_opening_evidence_reads={"portfolio:read", "portfolio:evidence"} <= principal.scopes,
             portfolio_reports={"portfolio:read", "portfolio:report"} <= principal.scopes,
             portfolio_account_writes={"portfolio:read", "portfolio:accounts:write"} <= principal.scopes,
             portfolio_account_deletes={"portfolio:read", "portfolio:accounts:delete"} <= principal.scopes,
-            financial_writes="portfolio:read" in principal.scopes and bool({"portfolio:accounts:delete", "portfolio:operations:write"} & principal.scopes),
+            financial_writes="portfolio:read" in principal.scopes and bool({"portfolio:accounts:delete", "portfolio:operations:write", "portfolio:evidence:write"} & principal.scopes),
             portfolio_operation_writes={"portfolio:read", "portfolio:operations:write"} <= principal.scopes,
             private_research=bool({"research:notes", "journal:read", "portfolio:read"} & principal.scopes),
             capabilities=[name for name, needed in TOOL_SCOPES.items() if tool_allowed(name, principal.scopes)])
@@ -133,6 +136,7 @@ def build_runtime(sessions, settings):
     holding_reads = HoldingReads(sessions)
     ledger_reads = LedgerReads(sessions)
     opening_reads = OpeningEvidenceReads(sessions)
+    opening_repairs = OpeningRepairs(store)
     reports = PortfolioReports(sessions)
     account_writes = PortfolioAccountMutations(store)
     deletion_reviews = AccountDeletionReviews(store)
@@ -234,6 +238,23 @@ def build_runtime(sessions, settings):
         principal = await principal_for(store, TOOL_SCOPES["portfolio_opening_evidence_get"])
         if principal is None: raise ToolError("Opening evidence access denied")
         return await opening_reads.get(principal.owner_id, principal.portfolio_ids, portfolio_id, transaction_id)
+
+    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False,destructiveHint=True,idempotentHint=True,openWorldHint=False))
+    async def portfolio_opening_evidence_repair(operation_id: OperationID, portfolio_id: AccountID, transaction_id: AccountID,
+        expected_revision: EvidenceRevision, changes: OpeningRepairChanges) -> EvidenceRepairResult:
+        """Repair one exact recorded non-cash OPENING using reviewed evidence revision, explicit unit_price/currency (null for unknown basis), provenance and reason. Requires portfolio:read + portfolio:evidence + portfolio:evidence:write. Financial interpretation/lot basis/P&L may change; quantity, cash events, original operation intent and account settings do not. Known basis needs documented acquisition date; merged later buys block basis change. No currency inference, FX, providers/models/embeddings, trade correction or broker action. SAME operation_id/account/transaction/revision/arguments on retries; original committed receipt survives source deletion. On uncertainty use portfolio_opening_evidence_operation_get with SAME operation_id first. Never auto-advance revision after conflict. New repairs invalidate owned derived account/holding/transaction research atomically; indexing not requested. Source/history bounds can reject, never truncate audit to force a write."""
+        token=get_access_token()
+        try:return await run_in_threadpool(opening_repairs.execute,token.token if token else "",operation_id,portfolio_id,transaction_id,expected_revision,changes)
+        except MutationError as exc:raise ToolError(exc.code+". Reconcile with portfolio_opening_evidence_operation_get using the SAME operation_id before retrying; never auto-advance revision.") from None
+        except Exception:raise ToolError("Opening repair outcome unavailable. Reconcile SAME operation_id with portfolio_opening_evidence_operation_get.") from None
+
+    @mcp.tool(annotations=journal_read_only)
+    async def portfolio_opening_evidence_operation_get(operation_id: OperationID) -> EvidenceRepairResult:
+        """Recover original MCP opening-repair receipt and original account/transaction context under the ORIGINAL repair authority, including after source/account deletion. resource_revision is the original resulting opening-evidence revision, not current evidence/account settings or ledger. not_found does not prove an in-flight write cannot commit. No source recreation, reapplication, providers, models or indexing. Keep SAME operation ID; do not generate replacements after uncertainty."""
+        token=get_access_token()
+        try:return await run_in_threadpool(opening_repairs.lookup,token.token if token else "",operation_id)
+        except MutationError as exc:raise ToolError(exc.code) from None
+        except Exception:raise ToolError("Opening repair recovery unavailable. Keep SAME operation_id.") from None
 
     @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, openWorldHint=True))
     async def portfolio_report(portfolio_id: AccountID, reporting_currency: ReportingCurrency) -> ReportResult:

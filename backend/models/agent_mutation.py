@@ -58,3 +58,11 @@ class PortfolioOperationManifest(Base):
     version: Mapped[int] = mapped_column(BigInteger)
     type: Mapped[str] = mapped_column(String(16))
     lot_id: Mapped[str] = mapped_column(String(64))
+
+
+class PortfolioEvidenceRepairContext(Base):
+    """Original source/account authority for repair receipts, with no source FK."""
+    __tablename__ = "portfolio_evidence_repair_contexts"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)  # Original opening transaction UUID.
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"))
+    portfolio_id: Mapped[str] = mapped_column(String(36))
