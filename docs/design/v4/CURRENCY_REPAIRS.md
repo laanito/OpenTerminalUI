@@ -1,8 +1,17 @@
 # Reviewed recorded-currency repairs
 
 This slice exposes the shared [source-guard prerequisite](CURRENCY_REPAIR_GUARDS.md)
-through three MCP tools. Installed Hermes acceptance remains pending; local
-automated coverage does not claim that the deployed gateway has refreshed schemas.
+through three MCP tools. After merged #403, maintainer/Hermes reported installed
+synthetic acceptance: independent holding, transaction amount and fee relabels,
+exact replay/original receipt recovery, stale guard rejection without a receipt,
+and a current-guard unchanged outcome. Numeric amounts, quantity, event count and
+account settings stayed unchanged; no FX conversion occurred. Indexing was not
+requested/checked. This is observed-case acceptance, not independent verification
+of every failure/concurrency variant covered by local automation.
+
+The synthetic currency-repair account remains populated for inspection, as does
+the prior opening-repair account. Neither is authorized for deletion; the older
+two synthetic accounts remain deleted. No existing account was a write target.
 
 ## Setup and authority
 
@@ -80,9 +89,9 @@ permission errors are not proof that a write failed.
 Local coverage includes real SDK discovery/schema/output checks, isolated
 source/replay/conflict/rollback/concurrency tests, post-commit authority changes,
 migration preservation and browser consent. Currency cases join guarded migrated
-PostgreSQL CI; local PostgreSQL was not run and no guard was bypassed. A separately
-authorized synthetic non-opening source is needed for installed acceptance. The
-previous opening-repair account remains untouched and is not a substitute target.
+PostgreSQL CI; local PostgreSQL was not run and no guard was bypassed. Installed
+acceptance used a separately authorized synthetic non-opening source; the prior
+opening-repair account remained untouched.
 
 Base-currency/opening-cash denomination, general financial corrections, broader
 Portfolio/research management and other v4 work remain separate roadmap items.

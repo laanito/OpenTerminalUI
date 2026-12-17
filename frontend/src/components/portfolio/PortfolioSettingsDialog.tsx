@@ -61,13 +61,20 @@ export function PortfolioSettingsDialog({ portfolio, onClose, onChanged, onDelet
         if (!name.trim()) { setError("Enter a portfolio name."); return; }
         saving.current = true; setBusy(true); setError("");
         try { await updatePortfolioById(portfolio.id, { name: name.trim(), description: description.trim(), benchmark_symbol: benchmark, currency, ...(expectedRevision == null ? {} : { expected_revision: expectedRevision }) }); onChanged(); onClose(); }
-        catch (error) { setError((error as { response?: { status?: number } })?.response?.status === 409 ? "Portfolio settings changed. Close this dialog, refresh and review before retrying. Your draft is still here." : "Could not confirm portfolio settings. Your fields are kept."); }
+        catch (error) {
+          const response = (error as { response?: { status?: number; data?: { detail?: unknown } } })?.response;
+          const openingUnitConflict = response?.status === 409 && typeof response.data?.detail === "string" && response.data.detail.startsWith("Portfolio base currency cannot change while recorded opening cash");
+          setError(openingUnitConflict
+            ? "Recorded opening cash keeps its currency. Restore the original base currency to save these settings; use reporting currency for converted views. Your draft is still here."
+            : response?.status === 409 ? "Portfolio settings changed. Close this dialog, refresh and review before retrying. Your draft is still here." : "Could not confirm portfolio settings. Your fields are kept.");
+        }
         finally { saving.current = false; setBusy(false); }
       }}>
         <label className="block text-xs text-terminal-muted">Portfolio name<TerminalInput required value={name} onChange={e => setName(e.target.value)} disabled={busy} /></label>
         <label className="block text-xs text-terminal-muted">Portfolio thesis<TerminalInput as="textarea" rows={3} value={description} onChange={e => setDescription(e.target.value)} disabled={busy} /></label>
         <p className="text-xs text-terminal-muted">Mandate and constraints, indexed by the Second Brain. Operation rationale and position research stay separate.</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="block text-xs text-terminal-muted">Benchmark<TerminalInput as="select" value={benchmark} onChange={e => setBenchmark(e.target.value)} disabled={busy}>{benchmarks.map(value => <option key={value}>{value}</option>)}</TerminalInput></label><label className="block text-xs text-terminal-muted">Accounting base currency<TerminalInput as="select" required value={currency} onChange={e => setCurrency(e.target.value)} disabled={busy}><option value="">Choose currency</option>{PORTFOLIO_CURRENCIES.map(value => <option key={value}>{value}</option>)}</TerminalInput></label></div>
+        <p className="text-xs text-terminal-muted">Base currency changes do not convert cash. A nonzero recorded opening balance keeps its currency; use reporting currency for converted views.</p>
         <TerminalButton type="submit" variant="accent" disabled={busy}>Save portfolio settings</TerminalButton>
       </form>
       <section aria-label="Portfolio import and export" className="space-y-2 border-t border-terminal-border pt-3">

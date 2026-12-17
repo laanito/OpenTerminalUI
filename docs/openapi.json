@@ -19187,6 +19187,7 @@
                 "type": "null"
               }
             ],
+            "description": "Accounting base setting, not FX conversion. A different currency requires finite zero recorded opening cash; nonzero or invalid opening cash rejects before any setting changes.",
             "title": "Currency"
           },
           "description": {
@@ -44175,6 +44176,7 @@
         }
       },
       "patch": {
+        "description": "Update owned settings; changing base currency requires zero recorded opening cash.\n\nA nonzero/invalid opening amount rejects with 409 before applying any field.\nThis does not convert cash or financial rows; use reporting currency for views.",
         "operationId": "update_portfolio_api_portfolios__portfolio_id__patch",
         "parameters": [
           {

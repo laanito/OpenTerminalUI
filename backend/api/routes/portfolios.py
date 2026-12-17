@@ -855,6 +855,11 @@ def update_portfolio(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> dict[str, Any]:
+    """Update owned settings; changing base currency requires zero recorded opening cash.
+
+    A nonzero/invalid opening amount rejects with 409 before applying any field.
+    This does not convert cash or financial rows; use reporting currency for views.
+    """
     try:
         row = update_account(db, current_user.id, portfolio_id, payload)
         db.commit()

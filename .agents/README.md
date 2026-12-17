@@ -1,5 +1,28 @@
 # External-agent project context
 
+Current slice (2026-12-17, after #403 installed acceptance): maintainer/Hermes
+validated independent holding/amount/fee unit changes, exact replay/original
+receipt recovery, stale guard/no receipt and current-guard unchanged outcome.
+Numbers, quantities, event count and account settings stayed unchanged; indexing
+not requested/checked. New currency-repair account remains populated, as does
+prior opening-repair account; neither authorized for deletion. Older two stay
+deleted. No existing account write or private IDs/operation IDs copied here.
+Next shared prerequisite prevents base-setting edits from relabeling nonzero or
+invalid recorded opening cash (no separate denomination column exists). Owned
+parent lock/refresh, revision then denomination checks before ANY field;409 without
+settings/revision/index changes. Same-unit metadata and finite-zero base edits
+remain; native child values unchanged. Browser distinguishes denomination conflict
+from stale settings, keeps draft and permits original-base restoration. No new
+MCP/scopes/migration/env, financial row rewrite, FX or live account action. Remote
+zero-opening base edits still need separate financial consent/recovery; funded
+edits require original denomination/history semantics. General corrections/broader
+v4 remain. Local195 management/repair/accounting/reporting/history checks plus
+all-scopes real SDK flow,9 UI tests/build/two settings browser cases pass;
+API/surface/mock guards current. New account cases join existing guarded PG CI,
+local PG not run/no bypass; PR CI pending. No new installed MCP test is required
+for this prerequisite. Journal CSV installed test deferred. See
+docs/design/v4/OPENING_CASH_DENOMINATION.md. Earlier snapshots are historical.
+
 Current slice (2026-12-16, after #402 merged): MCP recorded-currency repairs.
 Independent portfolio:currency:write + account reads adds portfolio_currency_repair_review,
 portfolio_currency_repair and portfolio_currency_operation_get. Public19-scope

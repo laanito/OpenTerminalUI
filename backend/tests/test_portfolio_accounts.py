@@ -210,3 +210,84 @@ def test_rest_roundtrip_revisions_conflicts_and_legacy_callers(account_data):
     assert client.get(path).json()["name"] == "Revised"
     assert client.delete(path, params={"expected_revision": 3}).status_code == 200
     assert client.get(path).status_code == 404
+
+
+@pytest.mark.parametrize("opening", [12.5, -12.5, float("inf"), float("-inf")])
+@pytest.mark.parametrize("guarded", [False, True])
+def test_base_edit_rejects_nonzero_or_invalid_opening_before_any_setting_or_cleanup(account_data, opening, guarded):
+    d=account_data
+    seed_research(d)
+    with d.sessions.begin() as db:
+        row=db.get(PortfolioORM,d.portfolio);row.starting_cash=opening
+    with d.sessions.begin() as db:
+        row=db.get(PortfolioORM,d.portfolio);revision=row.revision
+        patch=Patch(name="Must not apply",description="Must not index",benchmark_symbol="SPY",currency="EUR",
+            expected_revision=revision if guarded else None)
+        with pytest.raises(accounts.PortfolioAccountError,match="recorded opening cash") as error:
+            accounts.update_account(db,d.owner,d.portfolio,patch)
+        assert error.value.status==409
+        # Also safe if a caller catches the error and commits rather than rolls back.
+        assert (row.name,row.description,row.benchmark_symbol,row.currency,row.revision)==("Owned","",None,"USD",revision)
+        assert research(db,d).count()==7
+    with d.sessions() as db:
+        assert db.get(PortfolioORM,d.portfolio).starting_cash==opening
+        assert db.query(PortfolioHoldingORM).filter_by(portfolio_id=d.portfolio).count()==1
+        assert db.query(PortfolioTransactionORM).filter_by(portfolio_id=d.portfolio).count()==1
+
+
+@pytest.mark.parametrize("opening", [0.0, -0.0])
+def test_zero_opening_base_edit_leaves_native_children_unchanged(account_data,opening):
+    d=account_data;holding,transaction=seed_research(d)
+    with d.sessions.begin() as db:
+        row=db.get(PortfolioORM,d.portfolio);row.starting_cash=opening
+        db.get(PortfolioHoldingORM,holding).cost_basis_currency="GBP"
+        db.get(PortfolioTransactionORM,transaction).currency="GBP"
+    with d.sessions.begin() as db:
+        before=db.get(PortfolioORM,d.portfolio).revision
+        row=accounts.update_account(db,d.owner,d.portfolio,Patch(currency="eur",expected_revision=before))
+        assert row.currency=="EUR" and row.starting_cash==0 and row.revision==before+1
+        assert db.get(PortfolioHoldingORM,holding).cost_basis_currency=="GBP"
+        assert db.get(PortfolioTransactionORM,transaction).currency=="GBP"
+        assert research(db,d).count()==7
+
+
+def test_funded_metadata_same_unit_and_stale_preloaded_opening(account_data):
+    d=account_data
+    with d.sessions() as stale:
+        loaded=stale.get(PortfolioORM,d.portfolio);stale.commit()
+        with d.sessions.begin() as winner:winner.get(PortfolioORM,d.portfolio).starting_cash=12.5
+        with pytest.raises(accounts.PortfolioAccountError,match="recorded opening cash"):
+            accounts.update_account(stale,d.owner,d.portfolio,Patch(currency="EUR"))
+        assert loaded.starting_cash==12.5 and loaded.currency=="USD"
+        # Same-unit metadata save stays available; no need to change the cash.
+        row=accounts.update_account(stale,d.owner,d.portfolio,Patch(name="Renamed",currency="USD"))
+        assert row.name=="Renamed" and row.starting_cash==12.5
+        stale.rollback()
+
+
+@pytest.mark.parametrize("opening",[None,float("nan"),"invalid"])
+def test_missing_or_unreadable_opening_cannot_be_treated_as_zero(opening):
+    from types import SimpleNamespace
+    with pytest.raises(accounts.PortfolioAccountError):
+        accounts._check_opening_cash_unit(SimpleNamespace(currency="USD",starting_cash=opening),"EUR")
+
+
+def test_rest_base_edit_conflict_keeps_all_fields_and_allows_same_unit_metadata(account_data):
+    from backend.api.routes import portfolios
+    d=account_data
+    app=FastAPI();app.include_router(portfolios.router,prefix="/api")
+    def database():
+        with d.sessions() as db:yield db
+    app.dependency_overrides[portfolios.get_db]=database
+    with d.sessions() as db:user=db.get(User,d.owner)
+    app.dependency_overrides[portfolios.get_current_user]=lambda:user
+    with TestClient(app) as client:
+        created=client.post("/api/portfolios",json={"name":"Funded","currency":"USD","starting_cash":12.5}).json()
+        path=f"/api/portfolios/{created['id']}"
+        blocked=client.patch(path,json={"name":"Wrong","currency":"EUR"})
+        assert blocked.status_code==409 and "recorded opening cash" in blocked.json()["detail"]
+        with d.sessions() as db:
+            row=db.get(PortfolioORM,created["id"])
+            assert (row.name,row.currency,row.starting_cash,row.revision)==("Funded","USD",12.5,1)
+        assert client.patch(path,json={"name":"Allowed","currency":"USD","expected_revision":1}).status_code==200
+        assert client.patch(path,json={"name":"Stale","expected_revision":1}).status_code==409
