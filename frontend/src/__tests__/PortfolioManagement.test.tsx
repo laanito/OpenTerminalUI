@@ -83,3 +83,21 @@ it("uses the captured account-settings revision for deletion and keeps a failed 
   expect(api.remove).toHaveBeenCalledWith("p1", 3);
   expect(deleted).not.toHaveBeenCalled(); expect(close).not.toHaveBeenCalled();
 });
+
+it("explains opening-cash denomination conflicts, retains the draft and allows restoring the original base", async () => {
+  api.update.mockRejectedValueOnce({ response: { status: 409, data: { detail: "Portfolio base currency cannot change while recorded opening cash is nonzero or invalid." } } }).mockResolvedValueOnce({ status: "updated" });
+  const changed=vi.fn(),close=vi.fn();
+  render(<PortfolioSettingsDialog portfolio={{ id:"p1",name:"Funded",currency:"USD",starting_cash:100,revision:3 }} onClose={close} onChanged={changed} onDeleted={vi.fn()} />);
+  fireEvent.change(screen.getByLabelText("Portfolio thesis"),{target:{value:"Retained mandate draft"}});
+  fireEvent.change(screen.getByLabelText("Accounting base currency"),{target:{value:"EUR"}});
+  fireEvent.click(screen.getByRole("button",{name:"Save portfolio settings"}));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Restore the original base currency");
+  expect(screen.getByRole("alert")).not.toHaveTextContent("settings changed");
+  expect(screen.getByLabelText("Portfolio thesis")).toHaveValue("Retained mandate draft");
+  expect(screen.getByLabelText("Accounting base currency")).toHaveValue("EUR");
+  expect(changed).not.toHaveBeenCalled();expect(close).not.toHaveBeenCalled();expect(api.update).toHaveBeenCalledTimes(1);
+  fireEvent.change(screen.getByLabelText("Accounting base currency"),{target:{value:"USD"}});
+  fireEvent.click(screen.getByRole("button",{name:"Save portfolio settings"}));
+  await waitFor(()=>expect(changed).toHaveBeenCalledTimes(1));
+  expect(api.update).toHaveBeenLastCalledWith("p1",expect.objectContaining({currency:"USD",description:"Retained mandate draft",expected_revision:3}));
+});

@@ -5,6 +5,7 @@ Account deletion retains the existing child-row cascades.
 Revision covers account settings only, not holdings/ledger content.
 """
 
+import math
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
@@ -20,6 +21,10 @@ from backend.models import (
 )
 
 _CONFLICT = "Portfolio settings changed. Reload and review before retrying; your draft was not applied."
+_OPENING_CASH_UNIT_CONFLICT = (
+    "Portfolio base currency cannot change while recorded opening cash is nonzero or invalid. "
+    "Use reporting currency for converted views; no FX conversion was performed."
+)
 
 
 def normalize_currency_code(value: str | None, *, default: str | None = None) -> str | None:
@@ -48,7 +53,7 @@ class PortfolioUpdateRequest(BaseModel):
     name: str | None = Field(default=None, max_length=128)
     description: str | None = Field(default=None, max_length=20000)
     benchmark_symbol: str | None = Field(default=None, max_length=32)
-    currency: str | None = None
+    currency: str | None = Field(default=None, description="Accounting base setting, not FX conversion. A different currency requires finite zero recorded opening cash; nonzero or invalid opening cash rejects before any setting changes.")
     expected_revision: int | None = Field(
         default=None, ge=1, le=9223372036854775807, strict=True
     )
@@ -109,6 +114,20 @@ def _check_revision(row: PortfolioORM, expected_revision: int | None) -> None:
         raise PortfolioAccountError(409, _CONFLICT)
 
 
+def _check_opening_cash_unit(row: PortfolioORM, currency: str | None) -> None:
+    # Opening cash has no independent denomination column: valuation/history use
+    # row.currency. Never silently reinterpret a nonzero amount via a base edit.
+    # This is recorded opening cash, NOT current cash, buying power or NLV.
+    if currency is None or currency == row.currency:
+        return
+    try:
+        opening = float(row.starting_cash)
+    except (TypeError, ValueError, OverflowError):
+        raise PortfolioAccountError(409, _OPENING_CASH_UNIT_CONFLICT) from None
+    if not math.isfinite(opening) or opening != 0:
+        raise PortfolioAccountError(409, _OPENING_CASH_UNIT_CONFLICT)
+
+
 def create_account(
     db: Session,
     owner_id: str,
@@ -161,6 +180,7 @@ def update_account(
 ) -> PortfolioORM:
     row = owned_account(db, portfolio_id, owner_id, lock=True)
     _check_revision(row, payload.expected_revision)
+    _check_opening_cash_unit(row, payload.currency)
     before = row.name, row.description
     # Preserve the existing REST patch contract: omission/null is a no-op;
     # empty strings clear description/benchmark, blank name preserves its value.
@@ -171,8 +191,8 @@ def update_account(
     if payload.benchmark_symbol is not None:
         row.benchmark_symbol = payload.benchmark_symbol.strip().upper() or None
     if payload.currency is not None:
-        # Existing base-setting edit is not an FX conversion. Remote exposure
-        # requires a separate opening-cash denomination guard/contract first.
+        # A nonzero opening amount keeps its recorded denomination; zero changes
+        # remain reporting configuration, never a cash/holding conversion.
         row.currency = payload.currency
     _flush(db)
     if before != (row.name, row.description):

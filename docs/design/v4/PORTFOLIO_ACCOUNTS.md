@@ -39,7 +39,7 @@ when a caller patches another field. The legacy REST patch contract is retained:
 | Empty description | Clear thesis |
 | Empty/whitespace benchmark | Clear benchmark; otherwise trim and uppercase |
 | Description on create / update | Trim on create; preserve supplied update text |
-| Currency | Normalize; blank/null update preserves current value |
+| Currency | Normalize; blank/null preserves. A different base requires finite zero recorded opening cash; otherwise 409 before applying any field. See [denomination guard](OPENING_CASH_DENOMINATION.md). |
 
 REST continues ignoring unknown input fields for compatibility. Remote schemas
 must be closed, explicitly bounded contracts rather than reuse that permissiveness.

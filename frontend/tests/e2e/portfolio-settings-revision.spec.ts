@@ -35,3 +35,36 @@ test("@smoke Portfolio settings preserve conflicting drafts and require reviewin
   await expect(dialog).toHaveCount(0);
   expect(saves).toHaveLength(2);
 });
+
+test("@smoke Portfolio opening-cash unit conflict explains recovery without losing the draft at 390px", async ({ page }) => {
+  await page.setViewportSize({ width:390,height:900 });
+  await portfolioAcceptanceRoutes(page);
+  const saves: any[]=[];
+  await page.route("**/api/portfolios",route=>route.fulfill({json:{items:[{id:"p1",name:"Core",description:"Existing mandate",currency:"USD",starting_cash:100,benchmark_symbol:"SPY",revision:3}]}}));
+  await page.route("**/api/portfolios/p1",route=>{
+    expect(route.request().method()).toBe("PATCH");
+    const body=route.request().postDataJSON();saves.push(body);
+    expect(body.expected_revision).toBe(3);
+    if(saves.length===1){
+      expect(body.currency).toBe("EUR");
+      return route.fulfill({status:409,json:{detail:"Portfolio base currency cannot change while recorded opening cash is nonzero or invalid."}});
+    }
+    expect(body.currency).toBe("USD");expect(body.description).toBe("Keep denomination draft");
+    return route.fulfill({json:{status:"updated",id:"p1",revision:4}});
+  });
+  await page.goto("/equity/portfolio?portfolio=p1&reporting_currency=USD");
+  await page.getByRole("button",{name:"Portfolio settings",exact:true}).click();
+  const dialog=page.getByRole("dialog",{name:"Portfolio settings · Core",exact:true});
+  await dialog.getByLabel("Portfolio thesis").fill("Keep denomination draft");
+  await dialog.getByLabel("Accounting base currency").selectOption("EUR");
+  await dialog.getByRole("button",{name:"Save portfolio settings",exact:true}).click();
+  await expect(dialog.getByRole("alert")).toContainText("Restore the original base currency");
+  await expect(dialog.getByRole("alert")).not.toContainText("settings changed");
+  await expect(dialog.getByLabel("Portfolio thesis")).toHaveValue("Keep denomination draft");
+  await expect(dialog.getByLabel("Accounting base currency")).toHaveValue("EUR");
+  expect(saves).toHaveLength(1);
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await dialog.getByLabel("Accounting base currency").selectOption("USD");
+  await dialog.getByRole("button",{name:"Save portfolio settings",exact:true}).click();
+  await expect(dialog).toHaveCount(0);expect(saves).toHaveLength(2);
+});

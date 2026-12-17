@@ -15,6 +15,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   [contract](docs/design/v4/CURRENCY_REPAIRS.md).
 
 ### Fixed
+- Reject Portfolio base-currency edits that would silently relabel nonzero or
+  invalid recorded opening cash. Preserve all settings on rejection and explain
+  recovery in the browser without losing the draft. Converted reporting remains
+  available separately; no balances or financial rows are converted or rewritten.
 - Historical Portfolio FX requests now cover calendar-range boundaries and the
   permitted prior close, for both individual and batched valuations. A six-month
   chart cannot silently exclude an otherwise available acquisition-date rate.

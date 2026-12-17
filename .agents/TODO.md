@@ -1,5 +1,30 @@
 # Current project state and backlog
 
+Current slice (2026-12-17): #403 accepted; opening-cash denomination prerequisite.
+
+- [x] Installed synthetic currency repair acceptance: independent unit fields,
+      replay/recovery, stale guard/no receipt, no-op, unchanged numbers/quantity/
+      event count/settings. Index not requested/checked. Both new currency and
+      prior opening test accounts remain populated, no deletion authorized.
+      Older two accounts stay deleted. No private IDs/operation IDs copied here.
+- [x] Shared locked base-setting guard before any patch field: nonzero/invalid
+      opening cash rejects409; finite-zero edits and same-unit metadata stay.
+      No conversion, source rewrite, migration or expanded MCP permission.
+- [x] Browser explains denomination conflicts, retains draft, allows restoring
+      the original base without pretending this is a stale settings revision.
+- [x] Local195 management/repair/accounting/reporting/history checks, all-scopes
+      actual SDK flow,9 UI tests/build/two settings browser cases and API/surface/
+      production-mock guards pass.
+- [ ] PR CI. Account tests run in existing guarded migrated PG lane; local PG
+      not run, no bypass. No new installed MCP test is required for this shared
+      prerequisite; no tools or scopes changed.
+- [ ] Remote zero-opening base setting with separate financial authority and
+      durable outcome recovery; funded base setting with independent original
+      opening-cash denomination/history semantics. Then general corrections and
+      broader v4 management. Journal CSV installed test remains deferred.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-16): MCP reviewed recorded-currency repairs after #402.
 
 - [x] Separate portfolio:currency:write/account-read authority, three bounded
