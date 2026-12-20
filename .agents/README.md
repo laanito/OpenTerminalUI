@@ -1,5 +1,28 @@
 # External-agent project context
 
+Current slice (2026-12-20, after #404 merged): MCP zero-opening base settings.
+Independent portfolio:base:write + account reads adds portfolio_base_currency_review,
+portfolio_base_currency_set and portfolio_base_currency_operation_get. Public20
+scopes/Decision/consent/SDK parity. Bounded narrative-free settings review requires
+finite EXACT zero recorded opening cash (not current cash/NLV), supported recorded
+base and revision. Writes require original settings revision, explicit base/reason;
+shared owned lock/refresh/denomination guard, atomic settings/manifest/receipt/audit.
+No native monetary-row relabel/conversion, funding/provider/FX/model/index calls;
+indexed text/chunks preserved. No-op/replay preservation, stale revision rejection,
+same-ID recovery after later edits/nonzero opening/deletion and live delivery checks.
+Receipt target is immutable manifest UUID, change.portfolio_id is account UUID;
+receipt revision is ORIGINAL resulting settings revision, not manifest1/current.
+Apply audit-only0038; retain desired scopes/add base write, renew OAuth and refresh
+actual gateway schemas. No new env. Local110 focused backend +67 OAuth checks
+(26 actual SDK profiles),24 consent tests/build/two browser checks pass; API guards
+current. New24 service cases join guarded migrated PG CI; local PG not run/no bypass.
+PR CI and installed synthetic acceptance pending; no installed account changed by
+Codex. Both prior populated synthetic repair accounts remain untouched, no deletion
+authorized; older two stay deleted. Funded-base original denomination/boundary,
+general corrections/broader Portfolio and other v4 remain; Journal CSV installed
+test stays deferred. See docs/design/v4/BASE_CURRENCY_SETTINGS.md. Earlier snapshots
+below are historical.
+
 Current slice (2026-12-17, after #403 installed acceptance): maintainer/Hermes
 validated independent holding/amount/fee unit changes, exact replay/original
 receipt recovery, stale guard/no receipt and current-guard unchanged outcome.

@@ -7,6 +7,11 @@ complete v4 research or management interface.
 
 ## What an agent can do now
 
+Current addition: [zero-opening-cash base settings](BASE_CURRENCY_SETTINGS.md)
+under separate `portfolio:base:write` plus account reading. Apply additive0038,
+retain desired enrollment scopes, renew owner OAuth consent and refresh actual
+worker discovery. No new environment variable; installed acceptance is pending.
+
 Current addition: [reviewed currency repairs](CURRENCY_REPAIRS.md) under separate
 `portfolio:currency:write` plus account reading. Apply additive migration0037,
 retain desired enrollment scopes, renew owner OAuth consent and refresh actual

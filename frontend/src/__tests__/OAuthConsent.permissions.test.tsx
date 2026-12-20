@@ -10,6 +10,21 @@ const view = { client_name: "Hermes", scopes: ["connection:read"], available_sco
 function page() { render(<MemoryRouter initialEntries={[`/oauth/consent?request=${id}`]}><OAuthConsentPage /></MemoryRouter>); }
 beforeEach(() => { vi.clearAllMocks(); api.reviewConnection.mockResolvedValue(view); api.decideConnection.mockRejectedValue(new Error("unconfirmed")); });
 
+test("zero-opening base settings need separate account consent without granting metadata or unit repair", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes:["connection:read","portfolio:read","portfolio:base:write","portfolio:accounts:write","portfolio:currency:write"],portfolio_options:[{id,name:"Core"}] });
+  page();const base=await screen.findByRole("checkbox",{name:/Allow Portfolio base-currency settings/});
+  expect(base).toBeDisabled();
+  const accounts=screen.getByRole("checkbox",{name:/Allow Portfolio account reading/});
+  fireEvent.click(accounts);fireEvent.click(base);
+  expect(screen.getByRole("checkbox",{name:/Allow Portfolio account editing/})).not.toBeChecked();
+  expect(screen.getByRole("checkbox",{name:/Allow Portfolio currency repair/})).not.toBeChecked();
+  expect(screen.getByRole("list",{name:"Requested permissions"})).toHaveTextContent("finite zero");
+  fireEvent.click(accounts);expect(base).not.toBeChecked();expect(base).toBeDisabled();
+  fireEvent.click(accounts);fireEvent.click(screen.getByRole("checkbox",{name:/^Core/}));fireEvent.click(base);
+  fireEvent.click(screen.getByRole("button",{name:"Approve connection"}));
+  await waitFor(()=>expect(api.decideConnection).toHaveBeenCalledWith(id,"review-csrf","Hermes","approve",["connection:read","portfolio:read","portfolio:base:write"],{portfolio_ids:[id],all_portfolios:false}));
+});
+
 test("public market access requires an explicit owner selection", async () => {
   page(); const box = await screen.findByRole("checkbox", { name: /Allow public market research/ });
   expect(box).not.toBeChecked(); fireEvent.click(box);

@@ -1,5 +1,27 @@
 # Current project state and backlog
 
+Current slice (2026-12-20): zero-opening MCP base settings after #404 merged.
+
+- [x] Independent portfolio:base:write + account-read consent, bounded review,
+      required reviewed settings revision/base/reason and durable original outcome.
+      Only finite zero recorded opening cash; no native money/quantity/fee relabel,
+      FX/providers/models/funding. Metadata grants remain closed to this action.
+- [x] Additive audit-only0038; atomic source/revision/manifest/audit/receipt and
+      original before/after base/settings revisions retained after deletion.
+      Original manifest target/account identity separate; settings result clock.
+- [x] Local110 backend +67 OAuth (26 real SDK profiles),24 consent tests/build/two
+      browser checks. New24 cases added to existing guarded migrated PG CI;
+      local PG not run/no bypass. API/surface/mock guards current.
+- [ ] PR CI and separately authorized installed synthetic acceptance. Apply0038,
+      retain desired scopes/add portfolio:base:write with account reading, renew
+      OAuth and refresh actual worker schemas. No new env. Both prior populated
+      synthetic repair accounts remain, no deletion authorized; older two gone.
+- [ ] Funded-base original opening-cash denomination/boundary across reporting/
+      history/legacy consumers; general corrections, broader Portfolio/research
+      and other v4 work. Journal CSV installed testing stays deferred.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-17): #403 accepted; opening-cash denomination prerequisite.
 
 - [x] Installed synthetic currency repair acceptance: independent unit fields,

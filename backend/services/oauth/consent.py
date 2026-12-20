@@ -14,7 +14,7 @@ from backend.services.portfolio_accounts import owned_accounts
 from backend.auth.jwt import browser_credential_version
 from backend.services.oauth.store import OAuthError, OAuthStore, _CHALLENGE, digest
 
-OPTIONAL_SCOPES = frozenset({"market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"})
+OPTIONAL_SCOPES = frozenset({"market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"})
 
 
 @dataclass(frozen=True)
@@ -43,7 +43,7 @@ class ConsentStore(OAuthStore):
             raise OAuthError("invalid_scope")
         if "portfolio:evidence:write" in scopes and "portfolio:evidence" not in scopes:
             raise OAuthError("invalid_scope")
-        if {"portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"} & set(scopes) and "portfolio:read" not in scopes:
+        if {"portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"} & set(scopes) and "portfolio:read" not in scopes:
             raise OAuthError("invalid_scope")
         if resource != self.settings.resource or not _CHALLENGE.fullmatch(challenge):
             raise OAuthError("invalid_request")
@@ -117,7 +117,7 @@ class ConsentStore(OAuthStore):
                     raise OAuthError("invalid_scope")
                 if "portfolio:evidence:write" in granted and "portfolio:evidence" not in granted:
                     raise OAuthError("invalid_scope")
-                if {"portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"} & set(granted) and "portfolio:read" not in granted:
+                if {"portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"} & set(granted) and "portfolio:read" not in granted:
                     raise OAuthError("invalid_scope")
                 allowed = set(saved.scopes) | (set(client.scopes) & OPTIONAL_SCOPES)
                 if not set(granted) <= allowed or (scopes is not None and "connection:read" not in granted):

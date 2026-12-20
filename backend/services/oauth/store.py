@@ -367,6 +367,31 @@ class OAuthStore:
             source=db.execute(select(PortfolioTransactionORM.portfolio_id).where(PortfolioTransactionORM.id==transaction_id)).first()
             return source is None or source.portfolio_id==portfolio_id
 
+    def verify_base_delivery(self, token: str, *, tool: str, result: dict) -> bool:
+        from backend.agent_tools.base_currency import SCOPES
+        from backend.models import PortfolioBaseCurrencyManifest
+        with self.sessions.begin() as db:
+            principal=self.verify_access_in_session(db,token,resource=self.settings.resource,required_scopes=SCOPES)
+            if principal is None:return False
+            if tool=="portfolio_base_currency_review":
+                expected="all_owned_current_and_future" if principal.portfolio_ids is None else "selected_owned"
+                if result.get("account_scope")!=expected:return False
+                if result.get("status")=="not_found":return True
+                if result.get("status") not in {"ready","unavailable"}:return False
+                pid=result.get("portfolio_id")
+                if principal.portfolio_ids is not None and pid not in principal.portfolio_ids:return False
+                return db.scalar(select(PortfolioORM.id).where(PortfolioORM.id==pid,PortfolioORM.user_id==principal.owner_id)) is not None
+            if result.get("status")=="not_found":return tool=="portfolio_base_currency_operation_get" and result.get("receipt") is None and result.get("change") is None
+            receipt,change=result.get("receipt"),result.get("change")
+            if result.get("status")!="found" or not isinstance(receipt,dict) or not isinstance(change,dict) or receipt.get("tool")!="portfolio_base_currency_set":return False
+            row=db.get(PortfolioBaseCurrencyManifest,receipt.get("target_id"))
+            if row is None or row.user_id!=principal.owner_id or row.portfolio_id!=change.get("portfolio_id"):return False
+            if any(getattr(row,key)!=change.get(key) for key in ("before_currency","after_currency","prior_settings_revision","resulting_settings_revision")):return False
+            if receipt.get("resource_revision")!=row.resulting_settings_revision:return False
+            if principal.portfolio_ids is not None and row.portfolio_id not in principal.portfolio_ids:return False
+            owner=db.scalar(select(PortfolioORM.user_id).where(PortfolioORM.id==row.portfolio_id))
+            return owner is None or owner==principal.owner_id
+
     def verify_currency_delivery(self, token: str, *, tool: str, result: dict) -> bool:
         from backend.agent_tools.currency_repairs import SCOPES, MODELS
         from backend.models import PortfolioCurrencyRepairManifest

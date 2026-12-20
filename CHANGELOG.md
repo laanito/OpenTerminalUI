@@ -7,6 +7,11 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 ## [Unreleased]
 
 ### Added
+- Separately consented MCP base-currency review, revision-checked settings and
+  original-outcome recovery for accounts with zero recorded opening cash.
+  Native cash/trade/holding/fee records remain unchanged; funded opening balances
+  stay blocked. Apply additive migration `0038`, enroll `portfolio:base:write`
+  and renew OAuth consent; see the [contract](docs/design/v4/BASE_CURRENCY_SETTINGS.md).
 - Separately consented MCP review and repair of recorded holding cost currencies
   and independent transaction amount/fee currencies, with required source guards,
   recorded reasons and durable original-outcome recovery. No FX conversion or
