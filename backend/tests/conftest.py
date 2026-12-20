@@ -78,6 +78,49 @@ def fixtures_dir() -> Path:
 
 
 @pytest.fixture
+def isolated_portfolio_http_db(request, monkeypatch):
+    """HTTP contracts need a schema even when run without an app-lifespan test.
+
+    Keep SQLite checks independent of persisted temp-file schema/test order.
+    Guarded PostgreSQL CI already migrates its database; never issue DDL there.
+    """
+    from sqlalchemy import create_engine, event
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from backend.api.deps import get_db
+    from backend.main import app
+    from backend.shared.db import Base, engine as configured_engine
+    from backend.shared.sqlite_utils import configure_sqlite_connection
+
+    if configured_engine.dialect.name != "sqlite":
+        yield
+        return
+    engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    @event.listens_for(engine, "connect")
+    def configure(connection, _):
+        configure_sqlite_connection(connection)
+    Base.metadata.create_all(engine)
+    sessions = sessionmaker(bind=engine, expire_on_commit=False)
+    def database():
+        with sessions() as db:
+            yield db
+    previous = app.dependency_overrides.get(get_db)
+    app.dependency_overrides[get_db] = database
+    monkeypatch.setattr(app.state, "db_session_factory", sessions, raising=False)
+    # Reporting checks inspect the same rows through a module-local factory.
+    if hasattr(request.module, "SessionLocal"):
+        monkeypatch.setattr(request.module, "SessionLocal", sessions)
+    try:
+        yield
+    finally:
+        if previous is None:
+            app.dependency_overrides.pop(get_db, None)
+        else:
+            app.dependency_overrides[get_db] = previous
+        engine.dispose()
+
+
+@pytest.fixture
 def mock_adapter():
     from backend.tests.mocks.mock_adapter import MockDataAdapter
 

@@ -7,6 +7,9 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 ## [Unreleased]
 
 ### Added
+- Preserve creation-time opening-cash amount, currency and timestamp as internal
+  metadata for new accounts. Apply additive migration `0039`; existing accounts
+  remain unknown without inferred backfill. Funded base edits remain blocked.
 - Separately consented MCP base-currency review, revision-checked settings and
   original-outcome recovery for accounts with zero recorded opening cash.
   Native cash/trade/holding/fee records remain unchanged; funded opening balances

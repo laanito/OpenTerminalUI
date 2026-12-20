@@ -30,7 +30,14 @@ New input limits match name/benchmark storage bounds (128/32 characters), cap
 new thesis text at 20,000 characters, and reject non-finite or negative opening
 cash. Currency remains a normalized three-letter ISO-style code, not verified
 ISO membership. Existing persisted descriptions are not truncated or revalidated
-when a caller patches another field. The legacy REST patch contract is retained:
+when a caller patches another field.
+
+The shared creator now also preserves [creation-time opening-cash evidence](OPENING_CASH_ORIGIN.md)
+in nullable metadata fields (migration0039), with no inferred backfill of old rows.
+This adds no public input or funded-base edit capability. The creation timestamp
+is recording evidence, not a verified funding time.
+
+The legacy REST patch contract is retained:
 
 | Input | Effect |
 | --- | --- |

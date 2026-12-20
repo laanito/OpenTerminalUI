@@ -68,9 +68,69 @@ def test_create_normalization_and_caller_owned_transaction(account_data):
         row = accounts.create_account(db, d.owner, Create(name="  ", description=" thesis ", benchmark_symbol=" spy ", currency=" eur ", starting_cash=12.5))
         identity = row.id
         assert (row.name, row.description, row.benchmark_symbol, row.currency, row.starting_cash, row.revision) == ("Portfolio", "thesis", "SPY", "EUR", 12.5, 1)
+        assert row.opening_cash_recorded_amount==12.5 and row.opening_cash_recorded_currency=="EUR"
+        assert row.opening_cash_recorded_at==row.created_at
         db.rollback()
     with d.sessions() as db:
         assert db.get(PortfolioORM, identity) is None
+
+
+@pytest.mark.parametrize("amount",[0,12.5])
+def test_new_account_captures_opening_evidence_once_and_keeps_it_through_settings(account_data,amount):
+    d=account_data
+    with d.sessions.begin() as db:
+        row=accounts.create_account(db,d.owner,Create(name="Synthetic opening origin",currency=" eur ",starting_cash=amount))
+        identity=row.id
+    with d.sessions.begin() as db:
+        row=db.get(PortfolioORM,identity)
+        before=(row.opening_cash_recorded_amount,row.opening_cash_recorded_currency,row.opening_cash_recorded_at)
+        assert before==(amount,"EUR",row.created_at)
+        revision=row.revision
+        accounts.update_account(db,d.owner,identity,Patch(description="Reviewed metadata",expected_revision=revision))
+        if amount==0:
+            accounts.update_account(db,d.owner,identity,Patch(currency="GBP",expected_revision=row.revision))
+            assert row.currency=="GBP"
+        else:
+            with pytest.raises(accounts.PortfolioAccountError,match="recorded opening cash"):
+                accounts.update_account(db,d.owner,identity,Patch(currency="GBP",expected_revision=row.revision))
+        assert (row.opening_cash_recorded_amount,row.opening_cash_recorded_currency,row.opening_cash_recorded_at)==before
+    with d.sessions() as db:
+        row=db.get(PortfolioORM,identity)
+        assert (row.opening_cash_recorded_amount,row.opening_cash_recorded_currency,row.opening_cash_recorded_at)==before
+        assert row.starting_cash==amount
+
+
+def test_legacy_accounts_are_not_backfilled_by_metadata_or_base_edits(account_data):
+    d=account_data
+    with d.sessions.begin() as db:
+        row=accounts.update_account(db,d.owner,d.portfolio,Patch(description="Legacy mandate",currency="EUR"))
+        assert row.opening_cash_recorded_amount is None and row.opening_cash_recorded_currency is None and row.opening_cash_recorded_at is None
+        assert row.starting_cash==0 and row.currency=="EUR"
+
+
+def test_rest_cannot_inject_or_overwrite_creation_evidence(account_data):
+    from backend.api.routes import portfolios
+    d=account_data
+    app=FastAPI();app.include_router(portfolios.router,prefix="/api")
+    def database():
+        with d.sessions() as db:yield db
+    app.dependency_overrides[portfolios.get_db]=database
+    with d.sessions() as db:user=db.get(User,d.owner)
+    app.dependency_overrides[portfolios.get_current_user]=lambda:user
+    injected={"opening_cash_recorded_amount":999,"opening_cash_recorded_currency":"GBP","opening_cash_recorded_at":"1900-01-01T00:00:00"}
+    with TestClient(app) as client:
+        created=client.post("/api/portfolios",json={"name":"Synthetic origin","currency":"EUR","starting_cash":12.5,**injected})
+        assert created.status_code==200
+        identity=created.json()["id"]
+        with d.sessions() as db:
+            row=db.get(PortfolioORM,identity)
+            before=(row.opening_cash_recorded_amount,row.opening_cash_recorded_currency,row.opening_cash_recorded_at)
+            assert before==(12.5,"EUR",row.created_at) and row.created_at.year!=1900
+        assert client.patch(f"/api/portfolios/{identity}",json={"name":"Updated",**injected}).status_code==200
+        with d.sessions() as db:
+            row=db.get(PortfolioORM,identity)
+            assert (row.opening_cash_recorded_amount,row.opening_cash_recorded_currency,row.opening_cash_recorded_at)==before
+            assert row.currency=="EUR" and row.starting_cash==12.5
 
 
 @pytest.mark.parametrize("values", [{"starting_cash": float("inf")}, {"starting_cash": float("nan")},

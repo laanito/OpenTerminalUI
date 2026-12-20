@@ -2,8 +2,19 @@
 
 Three curated MCP tools extend the shared [opening-cash guard](OPENING_CASH_DENOMINATION.md)
 without admitting funded opening balances or changing native financial rows.
-Installed Hermes acceptance is pending; automated checks are not a claim about
-deployed gateway schemas or other installed data.
+After merged #405, maintainer/Hermes reported installed synthetic acceptance:
+review, zero-opening USD→EUR change, exact replay/original receipt recovery,
+stale revision rejection without a receipt, unchanged EUR no-op and USD restore.
+The original EUR receipt still reported revision 2 while current settings were
+USD at revision 3. Opening cash stayed zero; holdings and ledger stayed empty.
+Indexing was not requested/checked. This is observed-case acceptance, not proof
+of every failure/concurrency scenario covered by automation.
+
+The first Hermes session had a stale tool catalogue; the new session discovered
+and called all three tools. No raw tools/list diagnostic was available, so raw
+protocol discovery is not claimed as installed evidence. The new empty base-test
+account remains for inspection, alongside the two populated repair-test accounts;
+no cleanup is authorized. Older two test accounts remain deleted.
 
 ## Deploy and consent
 
@@ -85,10 +96,9 @@ audit columns and original outcomes through repeat upgrade/binary downgrade.
 Desktop/mobile browser consent is covered. New service cases join guarded migrated
 PostgreSQL CI; local PostgreSQL was not run and no guard was bypassed.
 
-No installed account was changed by Codex. The two populated synthetic opening-
-repair and currency-repair accounts remain untouched, with no deletion authorized;
-older two test accounts remain deleted. A dedicated synthetic installed test is
-still needed for this new permission and tool surface. Journal CSV acceptance
+No installed account was changed by Codex. Installed synthetic acceptance above
+used a separately authorized fixture; other accounts stayed untouched. All three
+current fixtures remain, with no deletion authorized. Journal CSV acceptance
 remains deferred.
 
 Funded-base changes still require independent original opening-cash denomination

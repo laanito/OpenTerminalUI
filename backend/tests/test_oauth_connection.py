@@ -267,7 +267,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     account_write = "portfolio:accounts:write" in permissions
     account_delete = "portfolio:accounts:delete" in permissions
     operation_access = "portfolio:operations:write" in permissions
-    from backend.models import PortfolioTransactionORM
+    from backend.models import PortfolioORM, PortfolioTransactionORM
     if ledger_access or report_access or account_delete:
         if data.engine.dialect.name == "sqlite": PortfolioTransactionORM.__table__.create(data.engine,checkfirst=True)
         with data.sessions.begin() as db:
@@ -490,6 +490,11 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                             settings_read=await client.call_tool("portfolio_get", {"portfolio_id":target})
                             assert settings_read.structured_content["account"]["starting_cash"]==0
                             assert (await client.call_tool("portfolio_create", create_args)).structured_content["receipt"]["replayed"]
+                            with data.sessions() as db:
+                                source=db.get(PortfolioORM,target)
+                                assert source.opening_cash_recorded_amount==0 and source.opening_cash_recorded_currency=="USD"
+                                assert source.opening_cash_recorded_at==source.created_at
+                            assert not any(key.startswith("opening_cash_recorded_") for key in settings_read.structured_content["account"])
                         else: assert created.is_error  # Selected account cannot create/expand itself.
                         assert (await client.call_tool("portfolio_update", {**change_args,"operation_id":"sdk-currency","changes":{"currency":"EUR"}})).is_error
                         assert (await client.call_tool("portfolio_create", {**create_args,"owner_id":data.other})).is_error

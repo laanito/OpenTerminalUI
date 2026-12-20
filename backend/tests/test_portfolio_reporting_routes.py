@@ -11,6 +11,8 @@ from backend.models import PortfolioHoldingORM, PortfolioORM, PortfolioTransacti
 from backend.shared.db import SessionLocal
 from backend.tests.test_portfolio_accounting_routes import _auth_headers
 
+pytestmark = pytest.mark.usefixtures("isolated_portfolio_http_db")
+
 
 @pytest.fixture
 def market(monkeypatch):
