@@ -6,6 +6,7 @@ Revision covers account settings only, not holdings/ledger content.
 """
 
 import math
+from datetime import datetime, timezone
 from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator
@@ -135,12 +136,17 @@ def create_account(
     *,
     portfolio_id: str | None = None,
 ) -> PortfolioORM:
+    recorded_at = datetime.now(timezone.utc)
     values = dict(
         name=payload.name.strip() or "Portfolio",
         description=payload.description.strip(),
         benchmark_symbol=(payload.benchmark_symbol or "").strip().upper() or None,
         currency=payload.currency,
         starting_cash=float(payload.starting_cash),
+        opening_cash_recorded_amount=float(payload.starting_cash),
+        opening_cash_recorded_currency=payload.currency,
+        opening_cash_recorded_at=recorded_at,
+        created_at=recorded_at,
     )
     if portfolio_id is not None:  # Trusted server identity, never from REST payload.
         values["id"] = str(UUID(portfolio_id))

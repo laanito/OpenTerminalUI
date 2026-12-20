@@ -1,5 +1,31 @@
 # External-agent project context
 
+Current slice (2026-12-20, after #405 installed acceptance): creation-time opening
+cash origin prerequisite. Maintainer/Hermes accepted discovered/callable base tools,
+review/change/exact replay/recovery, stale rev/no receipt, no-op and USD restore.
+Original EUR result remains rev2 while current account is USD rev3; opening0,
+empty holdings/ledger, no other account changed. First client session catalog was
+stale; refreshed session worked, no raw tools/list diagnostic claimed. New empty
+base fixture remains along with two populated repair fixtures; none authorized
+for deletion. Older two stay deleted. No private IDs/operation IDs copied here.
+New0039 adds nullable opening_cash_recorded_amount/currency/at to accounts, no
+defaults/backfill/table rebuild. Shared new-account creation captures normalized
+amount/unit + same creation timestamp atomically, preserved by supported settings
+and replay. Recorded creation facts, not verified funding/FX/timezone evidence.
+Legacy fields stay NULL, no inferred unit/date. Internal metadata only; no public
+source inputs, API/scopes/env/discovery change. Nonzero-base guard still blocks;
+reporting/history consumers unchanged pending coherent origin validation, legacy
+recovery and explicitly consented funded-base workflows. Apply0039 before model
+queries; downgrade retains metadata. Existing full-source deletion guards cover
+all new fields. No installed account patched or financial source converted.
+Local162 management/repair/migration/accounting/reporting/history cases pass;
+67 OAuth checks (26 real SDK profiles) and API/surface/mock guards pass;
+three HTTP contract groups now isolate SQLite routes/auth/direct reads rather
+than depend on prior lifespan/global temp schema; guarded PG gets no new DDL.
+New7 service/deletion cases join existing migrated PG CI, local PG not run/no
+bypass. Journal CSV stays deferred. See docs/design/v4/OPENING_CASH_ORIGIN.md.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-20, after #404 merged): MCP zero-opening base settings.
 Independent portfolio:base:write + account reads adds portfolio_base_currency_review,
 portfolio_base_currency_set and portfolio_base_currency_operation_get. Public20

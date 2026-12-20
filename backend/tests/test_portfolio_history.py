@@ -156,7 +156,7 @@ def test_missing_security_prices_never_use_future_or_stale_close(market, monkeyp
     assert result["issues"][0]["code"] == "ledger_price_or_fx_unavailable"
 
 
-def test_authenticated_primary_history_is_owner_scoped(market):
+def test_authenticated_primary_history_is_owner_scoped(market, isolated_portfolio_http_db):
     client = TestClient(app)
     def login():
         email, password = f"history-{uuid4().hex}@example.com", "history-test-123456"

@@ -705,6 +705,11 @@ class PortfolioORM(Base):
     benchmark_symbol: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     currency: Mapped[str] = mapped_column(String(8), default="USD")
     starting_cash: Mapped[float] = mapped_column(Float, default=0.0)
+    # Creation-time evidence only. NULL on legacy rows; never infer original units
+    # from a base setting that may already have changed. No public patch fields.
+    opening_cash_recorded_amount: Mapped[float | None] = mapped_column(Float, nullable=True)
+    opening_cash_recorded_currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    opening_cash_recorded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
 

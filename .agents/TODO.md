@@ -1,5 +1,30 @@
 # Current project state and backlog
 
+Current slice (2026-12-20): #405 accepted; capture opening-cash origins next.
+
+- [x] Installed synthetic base review/change/replay/recovery/stale/no-op/restore;
+      original rev2 outcome retained against current USD rev3. Empty source and
+      opening0 preserved, index not requested/checked. Refreshed client catalog
+      worked; raw tools/list unavailable. New empty base fixture and two populated
+      repair fixtures remain, no cleanup authorized. Older two stay deleted.
+- [x] Additive0039 nullable internal opening amount/unit/creation timestamp, no
+      backfill/defaults/financial rewrite. Shared account creation captures once
+      atomically; supported settings/replay preserve, public inputs cannot set it.
+      No new API/MCP/scopes/env or valuation change; funded edits still blocked.
+- [x] Local162 shared/REST/repair/migration/accounting/reporting/history tests.
+      Full67 OAuth checks (26 actual SDK profiles) and API/surface/mock guards pass.
+      Isolate the HTTP contracts' SQLite route/auth/direct reads from prior test
+      initialization; no PostgreSQL DDL or test-guard bypass. New7 account/deletion
+      cases join existing guarded migrated PG CI; local PG not run.
+- [ ] PR CI. Apply0039 before code selecting new account columns; no new OAuth or
+      installed MCP test is required for this internal capture prerequisite.
+- [ ] Validate origins/amount consistency, distinguish unknown legacy sources,
+      integrate reporting/history/legacy consumers and audited evidence recovery
+      before separately consented funded-base edits. General corrections/broader
+      Portfolio and other v4 remain. Journal CSV installed testing stays deferred.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-20): zero-opening MCP base settings after #404 merged.
 
 - [x] Independent portfolio:base:write + account-read consent, bounded review,

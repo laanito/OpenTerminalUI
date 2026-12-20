@@ -10,6 +10,8 @@ from fastapi.testclient import TestClient
 from backend.api.routes import portfolios as portfolio_routes
 from backend.main import app
 
+pytestmark = pytest.mark.usefixtures("isolated_portfolio_http_db")
+
 
 def _auth_headers(client: TestClient) -> dict[str, str]:
     password = "pw-accounting-routes-12345"

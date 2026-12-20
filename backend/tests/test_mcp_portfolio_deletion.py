@@ -68,11 +68,14 @@ def test_exact_review_delete_cascades_and_original_receipts_survive_expiry(delet
     assert found.status=="found" and found.receipt.result_code=="deleted"
 
 
-@pytest.mark.parametrize("change",["account_cash","account_name","holding_amount","holding_notes","transaction_fee","transaction_notes","embedded_evidence","added_holding","removed_transaction"])
+@pytest.mark.parametrize("change",["account_cash","account_name","opening_origin_amount","opening_origin_currency","opening_origin_time","holding_amount","holding_notes","transaction_fee","transaction_notes","embedded_evidence","added_holding","removed_transaction"])
 def test_source_changes_including_narratives_and_json_invalidate_review(deletion,change):
     m=deletion;d=m.data;review=m.review()
     with d.sessions.begin() as db:
         if change=="account_cash":db.get(Account,d.portfolio).starting_cash=1
+        elif change=="opening_origin_amount":db.get(Account,d.portfolio).opening_cash_recorded_amount=1
+        elif change=="opening_origin_currency":db.get(Account,d.portfolio).opening_cash_recorded_currency="EUR"
+        elif change=="opening_origin_time":db.get(Account,d.portfolio).opening_cash_recorded_at=datetime(2026,1,1)
         elif change=="account_name":update_account(db,d.owner,d.portfolio,PortfolioUpdateRequest(name="Changed settings"))
         elif change=="holding_amount":db.get(Holding,m.holding).shares=2
         elif change=="holding_notes":db.get(Holding,m.holding).notes="Changed narrative"
