@@ -887,7 +887,7 @@ def test_password_change_revokes_owned_agent_grants_and_pending_consent(data, co
     consent.review(request_id=request_id, owner_id=data.owner, browser="browser-one")
     with data.sessions() as db:
         replace_password(db, db.get(User, data.owner), "new-password-123")
-    assert consent.list_grants(owner_id=data.owner)[0].revoked_at is not None
+    assert next(g for g in consent.list_grants(owner_id=data.owner) if g.id==data.grant).revoked_at is not None
     with pytest.raises(OAuthError): consent.review(request_id=request_id, owner_id=data.owner, browser="browser-one")
 
 
@@ -990,7 +990,11 @@ def test_note_write_scope_requires_host_ceiling_and_separate_owner_consent(data,
 
 
 @pytest.mark.parametrize("scope",["portfolio:currency:write","portfolio:base:write"])
-def test_currency_consent_requires_account_read_without_expanding_old_grants(data,consent,scope):
+def test_currency_consent_requires_account_read_without_expanding_old_grants(data,consent,scope,monkeypatch):
+    # Both grants use the fixture's same timestamp. PostgreSQL may return the
+    # original grant first; force that valid ordering on SQLite as well.
+    list_grants=consent.list_grants
+    monkeypatch.setattr(consent,"list_grants",lambda **kwargs: sorted(list_grants(**kwargs),key=lambda grant:grant.id!=data.grant))
     data.store.set_client_scopes(client_id=data.client,scopes=["connection:read","portfolio:read",scope])
     old=pending(data,consent,scope="connection:read")
     view=consent.review(request_id=old,owner_id=data.owner,browser="browser-one")
@@ -1000,9 +1004,17 @@ def test_currency_consent_requires_account_read_without_expanding_old_grants(dat
         resource=RESOURCE,scope="connection:read "+scope,state="state",challenge=challenge_for(VERIFIER),browser="browser-one")
     with pytest.raises(OAuthError):consent.decide(**args,scopes=["connection:read",scope])
     assert all(scope not in grant.scopes for grant in consent.list_grants(owner_id=data.owner))
-    consent.decide(**args,scopes=["connection:read","portfolio:read",scope],portfolio_ids=[data.portfolio])
-    grant=consent.list_grants(owner_id=data.owner)[0]
+    callback=consent.decide(**args,scopes=["connection:read","portfolio:read",scope],portfolio_ids=[data.portfolio])
+    code=parse_qs(urlparse(callback).query)["code"][0]
+    pair=consent.redeem_code(code=code,client_id=data.client,resource=RESOURCE,redirect_uri=REDIRECT,verifier=VERIFIER)
+    principal=consent.verify_access(pair.access_token,resource=RESOURCE)
+    assert principal is not None
+    grants=consent.list_grants(owner_id=data.owner)
+    assert grants[0].id==data.grant  # The first result is deliberately NOT the new grant.
+    grant=next(g for g in grants if g.id==principal.grant_id)
     assert scope in grant.scopes and "portfolio:holdings" not in grant.scopes and "portfolio:ledger" not in grant.scopes
+    assert grant.portfolio_ids==(data.portfolio,)
+    assert next(g for g in grants if g.id==data.grant).scopes==("research:read",)
 
 
 @pytest.mark.parametrize("scope", ["journal:write","journal:delete"])

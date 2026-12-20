@@ -15,7 +15,11 @@ receipt revision is ORIGINAL resulting settings revision, not manifest1/current.
 Apply audit-only0038; retain desired scopes/add base write, renew OAuth and refresh
 actual gateway schemas. No new env. Local110 focused backend +67 OAuth checks
 (26 actual SDK profiles),24 consent tests/build/two browser checks pass; API guards
-current. New24 service cases join guarded migrated PG CI; local PG not run/no bypass.
+current. PR PostgreSQL CI exposed a consent test selecting the first grant when
+fixture creation timestamps tie. The test now forces older-first ordering locally,
+redeems the exact consent code and selects its grant by returned principal ID;
+original grant scopes remain unchanged. No runtime ordering or permission change.
+New24 service cases join guarded migrated PG CI; local PG not run/no bypass.
 PR CI and installed synthetic acceptance pending; no installed account changed by
 Codex. Both prior populated synthetic repair accounts remain untouched, no deletion
 authorized; older two stay deleted. Funded-base original denomination/boundary,

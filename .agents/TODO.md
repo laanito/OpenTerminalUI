@@ -12,6 +12,10 @@ Current slice (2026-12-20): zero-opening MCP base settings after #404 merged.
 - [x] Local110 backend +67 OAuth (26 real SDK profiles),24 consent tests/build/two
       browser checks. New24 cases added to existing guarded migrated PG CI;
       local PG not run/no bypass. API/surface/mock guards current.
+- [x] PR PostgreSQL consent-test ordering failure: same-timestamp grants need not
+      return newest first. Force older-first locally and select the new grant via
+      the exact redeemed consent code's principal ID; verify old scopes unchanged.
+      No production ordering/permissions change or PostgreSQL guard bypass.
 - [ ] PR CI and separately authorized installed synthetic acceptance. Apply0038,
       retain desired scopes/add portfolio:base:write with account reading, renew
       OAuth and refresh actual worker schemas. No new env. Both prior populated
