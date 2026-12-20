@@ -12,12 +12,14 @@ import pandas as pd
 from backend.api.deps import fetch_stock_snapshot_coalesced
 from backend.services.forex_service import service as forex_service
 from backend.services.portfolio_accounting import calculate_portfolio_accounting
+from backend.services.portfolio_opening_cash import value_opening_cash, cached_rate_resolver
 from backend.services.portfolio_analytics import BENCHMARK_MAP, portfolio_analytics_service
 
 METHOD = "daily_ledger_reconstruction"
 ASSUMPTIONS = [
     "Approximate reconstruction from the current recorded ledger, not retained account snapshots.",
     "Opening cash is applied from the earliest recorded activity or portfolio creation; no cash funding is invented.",
+    "Opening cash uses origin-boundary FX once and carries in base; this does not reconstruct historical native-currency cash balances or prove funding availability.",
     "UTC calendar-day closes; prior native closes carry for at most 7 days. Historical FX is valued for each portfolio day.",
     "Return index adjusts deposits/withdrawals as end-of-day external flows; intraday execution timing is unknown.",
     "No corporate-action replay is available; splits, adjusted provider closes or missing ledger entries can distort older values.",
@@ -193,10 +195,18 @@ async def reconstruct_portfolio_history(
         return fail("ledger_history_empty")
     days = list(pd.date_range(start, end, tz="UTC"))
 
+    resolve_cash_rate=cached_rate_resolver(forex_service.get_valuation_rate)
+    evidence, origin_issues, origin_reasons = await value_opening_cash(portfolio,base,resolve_cash_rate,as_of=end)
+    payload["opening_cash"] = evidence
+    if origin_issues:
+        return fail(evidence["origin_issue"])
+    opening_cash = evidence["reporting_value"]
+    reasons.extend(origin_reasons)
+
     # Reuse transaction-date conversion, fee-currency and cash conventions.
     accounting = await calculate_portfolio_accounting(
         base_currency=base, starting_cash=opening_cash, holdings=[], transactions=[tx for _, tx in rows],
-        quotes={}, resolve_rate=forex_service.get_valuation_rate,
+        quotes={}, resolve_rate=resolve_cash_rate,
     )
     if any(item["cash_delta_base"] is None for item in accounting["transactions"]):
         return fail("ledger_fx_or_currency_unavailable")

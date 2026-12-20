@@ -15601,6 +15601,16 @@
             "$ref": "#/components/schemas/PortfolioKnownTotals",
             "description": "Sum of successfully converted components, never a complete total when status is partial"
           },
+          "opening_cash": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortfolioReportOpeningCash"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
             "enum": [
               "complete",
@@ -15693,6 +15703,16 @@
           "known_totals": {
             "$ref": "#/components/schemas/PortfolioKnownTotals",
             "description": "Sum of successfully converted components, never a complete total when status is partial"
+          },
+          "opening_cash": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortfolioReportOpeningCash"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "enum": [
@@ -17222,6 +17242,16 @@
             "title": "Methodology",
             "type": "string"
           },
+          "opening_cash": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PortfolioReportOpeningCash"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "opening_position_adjustments": {
             "items": {
               "$ref": "#/components/schemas/PortfolioHistoryOpeningAdjustment"
@@ -18225,9 +18255,16 @@
       "PortfolioReportOpeningCash": {
         "properties": {
           "boundary_date": {
-            "format": "date",
-            "title": "Boundary Date",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boundary Date"
           },
           "fx": {
             "anyOf": [
@@ -18247,6 +18284,29 @@
           "native": {
             "$ref": "#/components/schemas/PortfolioNativeAmount"
           },
+          "origin_issue": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Issue"
+          },
+          "origin_status": {
+            "description": "Validated recorded creation capture, explicit legacy current-base assumption, neutral zero or unavailable evidence. Recorded is not independent funding verification.",
+            "enum": [
+              "recorded",
+              "legacy_assumed",
+              "zero",
+              "unavailable"
+            ],
+            "title": "Origin Status",
+            "type": "string"
+          },
           "reporting_value": {
             "anyOf": [
               {
@@ -18264,7 +18324,8 @@
           "reporting_value",
           "fx",
           "boundary_date",
-          "method"
+          "method",
+          "origin_status"
         ],
         "title": "PortfolioReportOpeningCash",
         "type": "object"

@@ -1,5 +1,29 @@
 # Current project state and backlog
 
+Current slice (2026-12-20): opening-cash origin valuation after #407 fixed.
+
+- [x] Maintainer confirmed embedding mapping fixed. Separately authorized legacy
+      Journal unit repair completed with shared writer/revision guards and protected
+      content verification; only units/normal metadata changed, stale owned chunks
+      invalidated, no reindex. No private details copied; no Portfolio patch.
+- [x] Shared origin resolution/FX across account accounting/report/history and
+      bounded MCP reporting. Captured amount consistency/unit/date validation;
+      legacy numeric assumption explicit/degraded, neutral zero preserves unknown
+      provenance, bad capture/rates withhold cash-dependent totals/partial curves.
+      Matching initial capital units; request-local FX deduplication.
+- [x] Local183 focused backend +67 OAuth (26 actual SDK profiles),15 Home adapter
+      checks; existing guarded PG lane covers new MCP cases. Local PG not run/no
+      guard bypass. API schema updated; funded-base write guard remains unchanged.
+- [ ] PR CI and installed read-only report schema check. Refresh MCP discovery/
+      actual gateway output schemas; no new OAuth scope/reauth/env/migration.
+      Existing0039 must be applied. Current three synthetic fixtures untouched,
+      no deletion authorized; older two remain deleted.
+- [ ] Audited legacy-origin evidence recovery, complete funded-base authority/
+      conflict/receipt semantics; general corrections and broader v4 management.
+      Journal CSV installed acceptance stays deferred.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-20): embedding Compose fix after #406 merged.
 
 - [x] Forward LLM_EMBED_MODEL/BRAIN_EMBED_DIM/BRAIN_EMBED_FALLBACK with runtime

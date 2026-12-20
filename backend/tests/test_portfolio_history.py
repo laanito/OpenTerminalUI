@@ -65,6 +65,34 @@ def run(rows, holdings, cash=1000):
     return asyncio.run(history.reconstruct_portfolio_history(portfolio(cash), holdings, rows, today=END))
 
 
+def test_history_converts_original_cash_at_its_captured_boundary_once(market,monkeypatch):
+    from backend.tests.test_portfolio_opening_cash import fx
+    p=portfolio(100);p.currency="EUR";p.created_at=datetime(2026,2,1)
+    p.opening_cash_recorded_amount=100;p.opening_cash_recorded_currency="USD";p.opening_cash_recorded_at=datetime(2026,1,1)
+    calls=[]
+    async def rate(source,target,day):
+        calls.append((source,target,day));return fx(source,target,day)
+    monkeypatch.setattr(history.forex_service,"get_valuation_rate",rate)
+    result=asyncio.run(history.reconstruct_portfolio_history(p,[],[],today=END))
+    assert len(result["equity_curve"])==30 and all(row["net_liquidation_value"]==80 for row in result["equity_curve"])
+    assert calls==[("USD","EUR",date(2026,1,1))]
+    assert result["opening_cash"]["origin_status"]=="recorded" and result["opening_cash"]["native"]["currency"]=="USD"
+    assert p.starting_cash==100 and p.currency=="EUR"
+
+
+@pytest.mark.parametrize("mode",["mismatch","partial","fx_failure"])
+def test_history_origin_gaps_clear_the_curve_before_price_fetches(market,monkeypatch,mode):
+    p=portfolio(100);p.currency="EUR"
+    p.opening_cash_recorded_amount=200 if mode=="mismatch" else 100
+    p.opening_cash_recorded_currency="USD";p.opening_cash_recorded_at=None if mode=="partial" else datetime(2026,1,1)
+    async def unavailable(*_args):raise ValueError("PRIVATE_PROVIDER_ERROR")
+    monkeypatch.setattr(history.forex_service,"get_valuation_rate",unavailable)
+    result=asyncio.run(history.reconstruct_portfolio_history(p,[],[],today=END))
+    assert result["status"]=="partial" and result["equity_curve"]==[] and market==[]
+    expected={"mismatch":"opening_cash_origin_amount_mismatch","partial":"opening_cash_origin_incomplete","fx_failure":"opening_cash_rate_unavailable"}
+    assert result["issues"][0]["code"]==expected[mode] and "PRIVATE_PROVIDER_ERROR" not in str(result)
+
+
 def test_replays_thirty_days_without_resetting_for_latest_purchase(market):
     rows = [tx("buy", "2026-10-01", "A", 2, 100), tx("sell", "2026-11-10", "A", 1, 120),
             tx("deposit", "2026-11-12", price=500), tx("buy", "2026-11-15", "B", 1, 50),

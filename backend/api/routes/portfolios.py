@@ -25,7 +25,7 @@ from backend.services.legacy_holdings import (
     primary_portfolio,
 )
 from backend.services.forex_service import SUPPORTED_CURRENCIES, service as forex_service
-from backend.services.portfolio_accounting import calculate_portfolio_accounting
+from backend.services.portfolio_opening_cash import calculate_accounting_for_account, OriginStatus
 from backend.services.portfolio_analytics import portfolio_analytics_service
 from backend.services.portfolio_history import reconstruct_portfolio_history
 from backend.services.portfolio_reporting import consolidate_portfolios
@@ -168,7 +168,18 @@ class PortfolioAllocationItem(BaseModel):
     value: float
 
 
+class PortfolioReportOpeningCash(BaseModel):
+    native: PortfolioNativeAmount
+    reporting_value: float | None
+    fx: PortfolioFXRateEvidence | None
+    boundary_date: date | None
+    method: Literal["portfolio_creation_boundary"]
+    origin_status: OriginStatus = Field(description="Validated recorded creation capture, explicit legacy current-base assumption, neutral zero or unavailable evidence. Recorded is not independent funding verification.")
+    origin_issue: str | None = Field(default=None,max_length=64)
+
+
 class PortfolioAccountingSummary(BaseModel):
+    opening_cash: PortfolioReportOpeningCash | None = None
     base_currency: str
     status: Literal["complete", "degraded", "partial"]
     as_of: datetime
@@ -256,14 +267,6 @@ class PortfolioReportPosition(BaseModel):
     portfolio_ids: list[str]
     metrics: PortfolioPositionMetrics
     lots: list[PortfolioReportLot]
-
-
-class PortfolioReportOpeningCash(BaseModel):
-    native: PortfolioNativeAmount
-    reporting_value: float | None
-    fx: PortfolioFXRateEvidence | None
-    boundary_date: date
-    method: Literal["portfolio_creation_boundary"]
 
 
 class PortfolioReportMember(BaseModel):
@@ -489,6 +492,7 @@ class PortfolioHistoryOpeningAdjustment(BaseModel):
 
 
 class PortfolioHistoryResponse(HistoricalAnalyticsMetadata):
+    opening_cash: PortfolioReportOpeningCash | None = None
     portfolio_id: str
     benchmark: str
     checked_at: datetime
@@ -584,9 +588,8 @@ async def _portfolio_accounting(
     transactions: list[PortfolioTransactionORM],
     quotes: dict[str, dict[str, Any]],
 ) -> dict[str, Any]:
-    return await calculate_portfolio_accounting(
-        base_currency=portfolio.currency,
-        starting_cash=portfolio.starting_cash,
+    return await calculate_accounting_for_account(
+        portfolio=portfolio, base_currency=portfolio.currency,
         holdings=holdings,
         transactions=transactions,
         quotes=quotes,
@@ -598,7 +601,7 @@ def _accounting_summary(accounting: dict[str, Any]) -> dict[str, Any]:
     """Keep collection responses useful without duplicating row-level evidence."""
     return {
         key: accounting[key]
-        for key in ("base_currency", "status", "as_of", "issues", "degraded_reasons", "fx_rates", "known_totals")
+        for key in ("base_currency", "status", "as_of", "issues", "degraded_reasons", "fx_rates", "known_totals", "opening_cash")
     }
 
 
@@ -1128,11 +1131,11 @@ async def get_portfolio_analytics(
             pass
     inception = min(inception_candidates) if inception_candidates else now
     years = max((now - inception).days / 365.25, 1 / 365.25)
-    initial_capital = float(portfolio.starting_cash or 0.0)
+    initial_capital = accounting["opening_cash"]["reporting_value"]
     # Current equity is available only when every required ledger and mark
     # conversion succeeded; a partial result must not become a return figure.
     final_equity = totals["net_liquidation_value"]
-    if initial_capital > 0 and final_equity is not None and final_equity > 0 and not any(tx.type in {"opening", "deposit", "withdrawal"} for tx in transactions):
+    if initial_capital is not None and initial_capital > 0 and final_equity is not None and final_equity > 0 and not any(tx.type in {"opening", "deposit", "withdrawal"} for tx in transactions):
         annualized_return = ((final_equity / initial_capital) ** (1 / years) - 1.0) * 100.0
     else:
         annualized_return = None

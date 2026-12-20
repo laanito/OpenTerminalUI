@@ -1,5 +1,31 @@
 # External-agent project context
 
+Current slice (2026-12-20, after #407 merged/maintainer confirmed): shared opening-
+cash origin valuation. Also completed an explicitly authorized legacy Journal unit
+repair through the owner/revision-guarded writer; protected values/narratives stayed
+unchanged, stale owned Journal chunks invalidated, no reindex. No private IDs,
+counts, monetary values or narratives copied here. No Portfolio source was patched.
+New portfolio_opening_cash.py validates complete capture/current amount/unit/date,
+distinguishes explicit degraded legacy current-base assumptions and neutral zero,
+and withholds cash/NLV for invalid/partial/mismatched capture or FX gaps. Same
+request-local pair/date FX result/failure shared with ledger/cost valuations.
+Account list/detail/analytics, consolidated reports, MCP reports and history now
+use original unit/boundary consistently; annualized initial capital uses converted
+opening value. History converts once/carries base under existing approximate
+ledger convention, not a native-cash wallet/PIT/verified funding date. New bounded
+opening_cash provenance in existing report output, no narratives/raw JSON; refresh
+MCP output schemas after deploy (restart stale gateway), no re-OAuth/new scope or
+migration beyond existing0039. Funded-base edits remain blocked. No capture repair,
+backfill, currency conversion write, funding, provider change or index generation.
+Local183 focused backend +67 OAuth (26 SDK profiles),15 Home adapter tests pass;
+new MCP origin cases join existing guarded migrated PG CI, local PG not run/no
+bypass. API artifacts updated; PR CI/installed refreshed read-only report check
+pending. All three current synthetic fixtures remain untouched, no cleanup
+authorized; older two stay deleted. Remaining audited legacy-origin recovery,
+full funded-base authority/conflicts/receipts, general corrections/broader v4;
+Journal CSV acceptance deferred. See docs/design/v4/OPENING_CASH_VALUATION.md.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-20, after #406 merged): embedding Compose mapping fix.
 Read-only synthetic probes confirmed the configured endpoint serves embeddings,
 but the running container used the default model ID and got404 because Compose

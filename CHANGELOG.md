@@ -23,6 +23,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   [contract](docs/design/v4/CURRENCY_REPAIRS.md).
 
 ### Fixed
+- Value Portfolio opening cash from validated recorded origins across accounting,
+  reports and history. Label legacy assumptions, withhold cash-dependent totals
+  for inconsistent capture, and use matching units for annualized capital.
+  MCP report provenance is additive; refresh client output schemas after deploy.
 - Forward embedding model, dimension hint and fallback settings from Compose to
   the backend. A configured embedding model no longer silently becomes the default
   model inside Docker. Recreate the backend after environment changes and reindex

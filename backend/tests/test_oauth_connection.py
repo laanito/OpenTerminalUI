@@ -463,6 +463,8 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         assert not report.is_error, report
                         assert report.structured_content["status"] == "partial"
                         assert report.structured_content["reporting_currency"] == "USD"
+                        assert report.structured_content["opening_cash"]["origin_status"] == "zero"
+                        assert report.structured_content["opening_cash"]["native"] == {"amount":0,"currency":None}
                         assert report.structured_content["metrics"]["cost_basis"]["value"] is None
                         assert not report.structured_content["narratives_included"]
                         assert (await client.call_tool("portfolio_report", {"portfolio_id":data.foreign,"reporting_currency":"USD"})).structured_content["status"] == "not_found"
