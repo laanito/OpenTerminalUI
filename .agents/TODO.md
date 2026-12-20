@@ -1,5 +1,24 @@
 # Current project state and backlog
 
+Current slice (2026-12-20): embedding Compose fix after #406 merged.
+
+- [x] Forward LLM_EMBED_MODEL/BRAIN_EMBED_DIM/BRAIN_EMBED_FALLBACK with runtime
+      defaults; document shared Fast endpoint/key, exact model ID, process-sticky
+      optional fallback and reindex after model/backend changes.
+- [x] Read-only synthetic probes confirmed endpoint availability and isolated
+      container-default model mismatch; no private text or configuration/index
+      writes. Compose render checks cover defaults/custom model/dimension/false
+      and correct workspace forwarding, with no credential output.
+- [ ] PR CI/deploy. Recreate backend to apply environment; index migration after
+      embedding model/backend changes is an explicit maintainer operation.
+      No live recreation, .env edit, reindex or financial action performed.
+- [ ] Resume origin validation/consumer/legacy-recovery/funded-base contracts;
+      #406 is merged (migration0039), no new installed MCP test was required.
+      Three current synthetic fixtures remain, no cleanup authorized; older two
+      deleted. Journal CSV installed acceptance stays deferred.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-20): #405 accepted; capture opening-cash origins next.
 
 - [x] Installed synthetic base review/change/replay/recovery/stale/no-op/restore;

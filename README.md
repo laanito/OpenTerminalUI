@@ -491,6 +491,14 @@ can use the same settings.
 | `BRAIN_EMBED_DIM` | `768` | pgvector dimension hint; keep compatible with the embedding model |
 | `BRAIN_EMBED_FALLBACK` | `true` | Allow installed local sentence-transformers fallback |
 
+Compose forwards all three embedding settings from `.env`. Embedding requests
+use `LLM_BASE_URL` and `LLM_API_KEY`, independently of the Deep profile; the exact
+`LLM_EMBED_MODEL` ID must be served by `/embeddings`. Recreate the backend after
+changing its environment. A failed endpoint can select the optional local
+`sentence-transformers/all-MiniLM-L6-v2` fallback until the process restarts.
+Reindex Brain after changing the embedding model/backend, including swaps with
+the same dimension: legacy vectors do not record model identity.
+
 PostgreSQL uses pgvector when available; SQLite uses in-process cosine search.
 Model/provider failure is labelled, not a licence to fabricate an answer.
 
