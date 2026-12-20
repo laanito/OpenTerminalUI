@@ -1,5 +1,22 @@
 # External-agent project context
 
+Current slice (2026-12-20, after #406 merged): embedding Compose mapping fix.
+Read-only synthetic probes confirmed the configured endpoint serves embeddings,
+but the running container used the default model ID and got404 because Compose
+omitted LLM_EMBED_MODEL/BRAIN_EMBED_DIM/BRAIN_EMBED_FALLBACK. Workspace-selected
+model returned200 with a valid768-vector; no Notes/private text sent, no secrets
+or local endpoint/model identifiers copied here. Add those three mappings with
+existing runtime defaults, document env/example and README restart/fallback /
+reindex semantics. Compose rendered defaults and explicit model/dimension/false
+correctly, and workspace configuration now forwards the selected model. No live
+container recreation, index write, .env edit, new provider or account action.
+Container must be recreated after deploy; reindex when model/backend changes,
+including same-dimension swaps (legacy model identity is not verified). No new
+MCP permission/schema. #406 origin metadata is merged; apply0039 before model
+queries. Remaining v4 origin validation/consumers/legacy recovery/funded authority
+unchanged. All three current synthetic fixtures remain, no cleanup authorized;
+Journal CSV acceptance deferred. Earlier snapshots below are historical.
+
 Current slice (2026-12-20, after #405 installed acceptance): creation-time opening
 cash origin prerequisite. Maintainer/Hermes accepted discovered/callable base tools,
 review/change/exact replay/recovery, stale rev/no receipt, no-op and USD restore.

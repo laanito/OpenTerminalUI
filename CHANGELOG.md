@@ -23,6 +23,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   [contract](docs/design/v4/CURRENCY_REPAIRS.md).
 
 ### Fixed
+- Forward embedding model, dimension hint and fallback settings from Compose to
+  the backend. A configured embedding model no longer silently becomes the default
+  model inside Docker. Recreate the backend after environment changes and reindex
+  Brain if its embedding model/backend changes.
 - Reject Portfolio base-currency edits that would silently relabel nonzero or
   invalid recorded opening cash. Preserve all settings on rejection and explain
   recovery in the browser without losing the draft. Converted reporting remains
