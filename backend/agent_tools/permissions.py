@@ -25,6 +25,9 @@ TOOL_SCOPES = {
     "portfolio_currency_repair_review": frozenset({"connection:read", "portfolio:read", "portfolio:currency:write"}),
     "portfolio_currency_repair": frozenset({"connection:read", "portfolio:read", "portfolio:currency:write"}),
     "portfolio_currency_operation_get": frozenset({"connection:read", "portfolio:read", "portfolio:currency:write"}),
+    "portfolio_base_currency_review": frozenset({"connection:read", "portfolio:read", "portfolio:base:write"}),
+    "portfolio_base_currency_set": frozenset({"connection:read", "portfolio:read", "portfolio:base:write"}),
+    "portfolio_base_currency_operation_get": frozenset({"connection:read", "portfolio:read", "portfolio:base:write"}),
     "portfolio_report": frozenset({"connection:read", "portfolio:read", "portfolio:report"}),
     "portfolio_create": frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"}),
     "portfolio_update": frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"}),
@@ -68,6 +71,9 @@ PORTFOLIO_ARGUMENTS = {
     "portfolio_currency_repair_review": frozenset({"portfolio_id", "source_kind", "source_id"}),
     "portfolio_currency_repair": frozenset({"operation_id", "portfolio_id", "source_kind", "source_id", "source_fingerprint", "changes", "reason"}),
     "portfolio_currency_operation_get": frozenset({"operation_id"}),
+    "portfolio_base_currency_review": frozenset({"portfolio_id"}),
+    "portfolio_base_currency_set": frozenset({"operation_id", "portfolio_id", "expected_revision", "currency", "reason"}),
+    "portfolio_base_currency_operation_get": frozenset({"operation_id"}),
     "portfolio_report": frozenset({"portfolio_id", "reporting_currency"}),
     "portfolio_create": frozenset({"operation_id", "account"}),
     "portfolio_update": frozenset({"operation_id", "portfolio_id", "expected_revision", "changes"}),
@@ -153,11 +159,19 @@ class ScopedMCPServer(MCPServer):
         # Authorization may have changed while work or output conversion ran.
         principal = await principal_for(self.grant_store, delivery_required)
         if principal is None or not tool_allowed(name, principal.scopes):
-            if name in {"notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import", "portfolio_create", "portfolio_update", "portfolio_delete", "portfolio_operation_record", "portfolio_opening_evidence_repair", "portfolio_currency_repair"}:
-                recovery = "portfolio_currency_operation_get" if name=="portfolio_currency_repair" else "portfolio_opening_evidence_operation_get" if name=="portfolio_opening_evidence_repair" else "portfolio_operation_get" if name=="portfolio_operation_record" else "portfolio_account_operation_get" if name in {"portfolio_create", "portfolio_update", "portfolio_delete"} else "journal_import_get" if name == "journal_import" else "notes_operation_get" if name == "notes_upsert_external" else "journal_operation_get"
+            if name in {"notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import", "portfolio_create", "portfolio_update", "portfolio_delete", "portfolio_operation_record", "portfolio_opening_evidence_repair", "portfolio_currency_repair", "portfolio_base_currency_set"}:
+                recovery = "portfolio_base_currency_operation_get" if name=="portfolio_base_currency_set" else "portfolio_currency_operation_get" if name=="portfolio_currency_repair" else "portfolio_opening_evidence_operation_get" if name=="portfolio_opening_evidence_repair" else "portfolio_operation_get" if name=="portfolio_operation_record" else "portfolio_account_operation_get" if name in {"portfolio_create", "portfolio_update", "portfolio_delete"} else "journal_import_get" if name == "journal_import" else "notes_operation_get" if name == "notes_upsert_external" else "journal_operation_get"
                 raise ToolError(f"Connection permission changed; the action may already have committed. After reconnecting, use {recovery} with the SAME operation_id before retrying. Do not create a replacement ID.")
             raise ToolError("Connection permission changed before the result completed. Reconnect before retrying.")
-        if name in {"portfolio_currency_repair", "portfolio_currency_operation_get", "portfolio_currency_repair_review"}:
+        if name in {"portfolio_base_currency_review", "portfolio_base_currency_set", "portfolio_base_currency_operation_get"}:
+            structured=getattr(result,"structured_content",None)
+            if isinstance(structured,BaseModel):structured=structured.model_dump(mode="json")
+            if not isinstance(structured,dict):raise ToolError("Base-setting result unavailable; reconcile SAME operation_id.")
+            token=get_access_token()
+            try:allowed=await run_in_threadpool(self.grant_store.verify_base_delivery,token.token if token else "",tool=name,result=structured)
+            except Exception:allowed=False
+            if not allowed:raise ToolError("Base-setting authority changed; a write may already have committed. Reconnect and use portfolio_base_currency_operation_get with SAME operation_id.")
+        elif name in {"portfolio_currency_repair", "portfolio_currency_operation_get", "portfolio_currency_repair_review"}:
             structured=getattr(result,"structured_content",None)
             if isinstance(structured,BaseModel):structured=structured.model_dump(mode="json")
             if not isinstance(structured,dict):raise ToolError("Currency repair result unavailable; reconcile SAME operation_id.")

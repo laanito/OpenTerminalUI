@@ -38,10 +38,10 @@ and its populated synthetic source remain unchanged.
 
 ## Remaining v4 contract
 
-This conservative guard does not finish base-currency management. A follow-on
-zero-opening-cash remote setting can reuse it, but still needs explicit financial
-consent, bounded review, required revision and durable original-outcome recovery.
-The existing metadata permission must not silently expand.
+This conservative guard does not finish base-currency management. The follow-on
+[zero-opening-cash MCP settings](BASE_CURRENCY_SETTINGS.md) now reuse it with
+independent financial consent, bounded review, required revision and durable
+original-outcome recovery. The existing metadata permission does not expand.
 
 Funded base changes require a separate immutable opening-cash denomination and
 recorded boundary, with coherent reporting/history/legacy consumer behavior,

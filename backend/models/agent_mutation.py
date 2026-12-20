@@ -81,3 +81,16 @@ class PortfolioCurrencyRepairManifest(Base):
     before_fees_currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
     after_fees_currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
     reason: Mapped[str] = mapped_column(String(2000))
+
+
+class PortfolioBaseCurrencyManifest(Base):
+    """Original base-setting outcome survives account deletion; no source FK."""
+    __tablename__ = "portfolio_base_currency_manifests"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"))
+    portfolio_id: Mapped[str] = mapped_column(String(36))
+    before_currency: Mapped[str] = mapped_column(String(8))
+    after_currency: Mapped[str] = mapped_column(String(8))
+    prior_settings_revision: Mapped[int] = mapped_column(BigInteger)
+    resulting_settings_revision: Mapped[int] = mapped_column(BigInteger)
+    reason: Mapped[str] = mapped_column(String(2000))
