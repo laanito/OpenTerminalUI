@@ -173,9 +173,11 @@ class PortfolioReportOpeningCash(BaseModel):
     reporting_value: float | None
     fx: PortfolioFXRateEvidence | None
     boundary_date: date | None
-    method: Literal["portfolio_creation_boundary"]
-    origin_status: OriginStatus = Field(description="Validated recorded creation capture, explicit legacy current-base assumption, neutral zero or unavailable evidence. Recorded is not independent funding verification.")
+    method: Literal["portfolio_creation_boundary", "recovered_opening_boundary"]
+    origin_status: OriginStatus = Field(description="Validated creation capture, separately recovered later evidence, explicit legacy assumption, neutral zero or unavailable evidence. Neither capture nor recovery independently verifies funding.")
     origin_issue: str | None = Field(default=None,max_length=64)
+    evidence_revision: int | None = Field(default=None,ge=1,le=9223372036854775807)
+    evidence_recorded_at: datetime | None = None
 
 
 class PortfolioAccountingSummary(BaseModel):

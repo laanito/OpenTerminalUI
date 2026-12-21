@@ -80,6 +80,23 @@ def test_history_converts_original_cash_at_its_captured_boundary_once(market,mon
     assert p.starting_cash==100 and p.currency=="EUR"
 
 
+def test_history_uses_later_recovered_boundary_without_changing_legacy_sources(market,monkeypatch):
+    from backend.tests.test_portfolio_opening_cash import fx
+    async def rate(source,target,day):return fx(source,target,day,rate=2)
+    monkeypatch.setattr(history.forex_service,"get_valuation_rate",rate)
+    p=portfolio(100)
+    p.opening_cash_recovery_id="synthetic-recovery"
+    p.opening_cash_recovery=NS(id=p.opening_cash_recovery_id,portfolio_id=p.id,
+        amount=100,currency="EUR",boundary_date=date(2026,1,2),recorded_at=datetime.now(timezone.utc),
+        revision=1,result_code="updated")
+    result=asyncio.run(history.reconstruct_portfolio_history(p,[],[],today=END))
+    parsed=PortfolioHistoryResponse.model_validate(result)
+    assert len(parsed.equity_curve)==30 and all(row.net_liquidation_value==200 for row in parsed.equity_curve)
+    assert parsed.opening_cash.origin_status=="recovered" and parsed.opening_cash.evidence_revision==1
+    assert parsed.opening_cash.evidence_recorded_at.date()>END  # Current-source reconstruction, not PIT.
+    assert not hasattr(p,"opening_cash_recorded_amount") and p.starting_cash==100
+
+
 @pytest.mark.parametrize("mode",["mismatch","partial","fx_failure"])
 def test_history_origin_gaps_clear_the_curve_before_price_fetches(market,monkeypatch,mode):
     p=portfolio(100);p.currency="EUR"

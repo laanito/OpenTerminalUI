@@ -13,6 +13,36 @@ from backend.main import app
 pytestmark = pytest.mark.usefixtures("isolated_portfolio_http_db")
 
 
+def test_rest_consumers_use_recovered_evidence_without_exposing_private_repair_text(monkeypatch):
+    from backend.models import PortfolioORM
+    from backend.services.portfolio_cash_recovery import review_recovery, recover_opening_cash, RecoveryRequest
+    from backend.tests.test_portfolio_opening_cash import fx
+    async def rate(source,target,day=None):return fx(source,target,day,rate=1.2)
+    monkeypatch.setattr(portfolio_routes.forex_service,"get_valuation_rate",rate)
+    client=TestClient(app);headers=_auth_headers(client)
+    identity=client.post("/api/portfolios",headers=headers,json={"name":"Synthetic recovered origin","starting_cash":100,"currency":"USD"}).json()["id"]
+    with app.state.db_session_factory.begin() as db:
+        row=db.get(PortfolioORM,identity)
+        # Disposable fixture only: model a pre-capture account, never live data.
+        row.opening_cash_recorded_amount=row.opening_cash_recorded_currency=row.opening_cash_recorded_at=None
+        row.created_at=datetime(2026,1,1);db.flush()
+        view=review_recovery(db,row.user_id,identity)
+        recover_opening_cash(db,row.user_id,identity,operation_id="synthetic",actor="PRIVATE-ACTOR",
+            request=RecoveryRequest(expected_revision=0,source_fingerprint=view["source_fingerprint"],
+                currency="EUR",boundary_date=date(2026,1,2),provenance="PRIVATE-PROVENANCE",reason="PRIVATE-REASON"))
+    path=f"/api/portfolios/{identity}"
+    detail=client.get(path,headers=headers)
+    analytics=client.get(path+"/analytics",headers=headers)
+    listing=client.get("/api/portfolios",headers=headers)
+    report=client.get("/api/portfolios/report",headers=headers,params={"portfolio_id":identity,"reporting_currency":"USD"})
+    assert all(r.status_code==200 for r in (detail,analytics,listing,report))
+    for payload in (detail.json(),analytics.json(),next(r for r in listing.json()["items"] if r["id"]==identity)):
+        assert payload["cash_balance"]==120 and payload["accounting"]["opening_cash"]["origin_status"]=="recovered"
+    assert report.json()["metrics"]["cash_balance"]["value"]==120
+    assert all("PRIVATE" not in r.text for r in (detail,analytics,listing,report))
+    assert client.patch(path,headers=headers,json={"currency":"EUR"}).status_code==409
+
+
 def test_rest_consumers_use_captured_cash_unit_and_boundary_without_enabling_base_edits(monkeypatch):
     from backend.models import PortfolioORM
     from backend.tests.test_portfolio_opening_cash import fx

@@ -116,8 +116,8 @@ def _check_revision(row: PortfolioORM, expected_revision: int | None) -> None:
 
 
 def _check_opening_cash_unit(row: PortfolioORM, currency: str | None) -> None:
-    # Opening cash has no independent denomination column: valuation/history use
-    # row.currency. Never silently reinterpret a nonzero amount via a base edit.
+    # Independent origin evidence is not authority for a funded base edit. Keep
+    # this guard until the separately consented funded-setting workflow exists.
     # This is recorded opening cash, NOT current cash, buying power or NLV.
     if currency is None or currency == row.currency:
         return

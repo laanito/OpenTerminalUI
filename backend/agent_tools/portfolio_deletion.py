@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID, uuid4
 from typing import Literal
 
@@ -12,6 +12,7 @@ from sqlalchemy import String, cast, func, select
 
 from backend.models import PortfolioORM as Account, PortfolioHoldingORM as Holding, PortfolioTransactionORM as Transaction
 from backend.models.agent_mutation import PortfolioDeleteReview
+from backend.models import PortfolioCashRecovery
 from backend.services.agent_mutations import AgentMutationStore, MutationError
 from backend.services.portfolio_accounts import owned_account, PortfolioAccountError
 
@@ -56,13 +57,19 @@ def snapshot(db, owner, portfolio_id):
     header = db.execute(select(Account.id, Account.revision, func.substr(Account.currency,1,9).label("currency"), Account.starting_cash).where(
         Account.id == portfolio_id, Account.user_id == owner).with_for_update()).one()
     models = [(Account, 1), (Holding, MAX_HOLDINGS), (Transaction, MAX_TRANSACTIONS)]
+    recovery_id = db.scalar(select(Account.opening_cash_recovery_id).where(Account.id==portfolio_id,Account.user_id==owner))
+    if recovery_id:
+        models.append((PortfolioCashRecovery, 1))
     queries, total = [], 0
     for model, maximum in models:
         columns = list(model.__table__.columns)
         size = sum(func.coalesce(func.length(cast(column, String)), 0) for column in columns)
         query = db.query(*columns)
         if model is Account: query = query.filter(Account.id == portfolio_id, Account.user_id == owner)
-        else: query = query.join(Account, Account.id == model.portfolio_id).filter(Account.id == portfolio_id, Account.user_id == owner)
+        else:
+            query = query.join(Account, Account.id == model.portfolio_id).filter(Account.id == portfolio_id, Account.user_id == owner)
+            if model is PortfolioCashRecovery:
+                query = query.filter(model.id==recovery_id,model.user_id==owner)
         query = query.order_by(model.id).limit(maximum+1)
         sizes = query.with_entities(model.id, size.label("characters")).with_for_update().all()
         if len(sizes)>maximum: raise ReviewTooLarge()
@@ -73,7 +80,7 @@ def snapshot(db, owner, portfolio_id):
     # narratives and ALL embedded operation evidence in the guard, never output.
     groups = [[dict(row._mapping) for row in query.with_for_update().all()] for query in queries]
     def encode(value):
-        if isinstance(value, datetime): return value.isoformat()
+        if isinstance(value, (date, datetime)): return value.isoformat()
         raise ValueError("Unsupported source type")
     encoded = json.dumps(groups,sort_keys=True,separators=(",",":"),ensure_ascii=False,allow_nan=False,default=encode).encode("utf-8")
     if len(encoded)>MAX_SOURCE_BYTES: raise ReviewTooLarge()
@@ -103,7 +110,7 @@ class AccountDeletionReviews:
                 count=db.scalar(select(func.count()).select_from(PortfolioDeleteReview).where(PortfolioDeleteReview.user_id==principal.owner_id))
                 if count>=MAX_REVIEWS: raise ReviewLimited()
                 row=PortfolioDeleteReview(id=str(uuid4()),user_id=principal.owner_id,portfolio_id=target,settings_revision=header.revision,
-                    source_fingerprint=fingerprint,fingerprint_version=1,holdings_count=holdings,transactions_count=transactions,
+                    source_fingerprint=fingerprint,fingerprint_version=2,holdings_count=holdings,transactions_count=transactions,
                     created_at=now,expires_at=now+REVIEW_SECONDS)
                 db.add(row);db.flush()
                 result=DeleteReviewResult(status="ready",portfolio_id=target,review_id=row.id,settings_revision=header.revision,
@@ -121,7 +128,7 @@ class AccountDeletionReviews:
     def check(self, db, principal, target, review_id):
         row=db.scalar(select(PortfolioDeleteReview).where(PortfolioDeleteReview.id==review_id,
             PortfolioDeleteReview.user_id==principal.owner_id,PortfolioDeleteReview.portfolio_id==target).with_for_update())
-        if row is None or row.expires_at<=self.oauth._now() or row.fingerprint_version!=1 or row.used_at is not None: raise ReviewRequired()
+        if row is None or row.expires_at<=self.oauth._now() or row.fingerprint_version!=2 or row.used_at is not None: raise ReviewRequired()
         owned_account(db,target,principal.owner_id,lock=True)
         header,holdings,transactions,fingerprint=snapshot(db,principal.owner_id,target)
         if (header.revision,holdings,transactions,fingerprint)!=(row.settings_revision,row.holdings_count,row.transactions_count,row.source_fingerprint):raise ReviewConflict()

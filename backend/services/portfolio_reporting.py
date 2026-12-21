@@ -19,7 +19,7 @@ from backend.services.portfolio_opening_cash import calculate_accounting_for_acc
 METHOD = "native_dated_fx_by_portfolio_v1"
 ASSUMPTIONS = [
     "Current quotes and FX are retrieved observations, not simultaneous or guaranteed live prices.",
-    "Opening cash uses captured creation evidence when valid; uncaptured nonzero legacy cash assumes current account settings. Neither is a verified deposit date.",
+    "Opening cash uses valid creation capture or separately recovered later evidence; without either, nonzero legacy cash assumes current settings. None verifies a deposit date or point-in-time knowledge.",
     "Cash and cost replay retain existing portfolio accounting semantics; this is not a multi-currency cash wallet or tax-lot calculation.",
     "Positions combine exact stored symbols, exchange and supported quote units only; aliases and currency variants are not merged.",
     "No consolidated historical returns, aggregate risk or AI interpretation is implied.",

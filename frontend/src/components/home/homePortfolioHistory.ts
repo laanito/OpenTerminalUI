@@ -24,6 +24,7 @@ const issueLabels: Record<string, string> = {
   opening_cash_origin_invalid: "Opening cash origin needs review",
   opening_cash_origin_amount_mismatch: "Opening cash amount does not match its recorded origin",
   opening_cash_rate_unavailable: "Historical opening cash FX is unavailable",
+  opening_cash_recovery_invalid: "Recovered opening cash evidence needs review",
   ledger_price_or_fx_unavailable: "Historical price or FX unavailable",
   ledger_opening_contribution_unavailable: "Opening position entry value or historical FX unavailable",
   ledger_fx_or_currency_unavailable: "Ledger currency or historical FX unavailable",

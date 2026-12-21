@@ -467,6 +467,26 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         assert report.structured_content["opening_cash"]["native"] == {"amount":0,"currency":None}
                         assert report.structured_content["metrics"]["cost_basis"]["value"] is None
                         assert not report.structured_content["narratives_included"]
+                        if permissions == ("portfolio:read", "portfolio:report"):
+                            # Internal disposable fixture exercises new provenance
+                            # through the actual closed SDK output schema. No remote
+                            # recovery tool/scope is enabled by this implementation.
+                            from datetime import date
+                            from backend.models import PortfolioCashRecovery, BrainChunkORM
+                            from backend.services.portfolio_cash_recovery import review_recovery, recover_opening_cash, RecoveryRequest
+                            if data.engine.dialect.name=="sqlite":
+                                for model in (PortfolioCashRecovery,BrainChunkORM):model.__table__.create(data.engine,checkfirst=True)
+                            with data.sessions.begin() as db:
+                                view=review_recovery(db,data.owner,data.portfolio)
+                                recover_opening_cash(db,data.owner,data.portfolio,operation_id="sdk-origin",actor="synthetic-sdk",
+                                    request=RecoveryRequest(expected_revision=0,source_fingerprint=view["source_fingerprint"],
+                                        currency="EUR",boundary_date=date(2026,1,1),provenance="PRIVATE-SDK",reason="PRIVATE-REASON"))
+                            repaired_report=await client.call_tool("portfolio_report",{"portfolio_id":data.portfolio,"reporting_currency":"USD"})
+                            assert not repaired_report.is_error, repaired_report
+                            opening=repaired_report.structured_content["opening_cash"]
+                            assert opening["origin_status"]=="recovered" and opening["evidence_revision"]==1
+                            assert opening["native"]=={"amount":0,"currency":"EUR"}
+                            assert "PRIVATE-SDK" not in str(repaired_report) and "PRIVATE-REASON" not in str(repaired_report)
                         assert (await client.call_tool("portfolio_report", {"portfolio_id":data.foreign,"reporting_currency":"USD"})).structured_content["status"] == "not_found"
                         assert (await client.call_tool("portfolio_report", {"portfolio_id":data.portfolio})).is_error
                         assert (await client.call_tool("portfolio_report", {"portfolio_id":data.portfolio,"reporting_currency":"GBp"})).is_error

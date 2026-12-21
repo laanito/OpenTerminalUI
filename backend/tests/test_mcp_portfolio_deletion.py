@@ -68,6 +68,30 @@ def test_exact_review_delete_cascades_and_original_receipts_survive_expiry(delet
     assert found.status=="found" and found.receipt.result_code=="deleted"
 
 
+def test_recovery_invalidates_old_review_and_keeps_audit_after_fresh_delete(deletion):
+    from datetime import date
+    from backend.models import PortfolioCashRecovery
+    from backend.services.portfolio_cash_recovery import review_recovery, recover_opening_cash, RecoveryRequest
+    m=deletion;d=m.data
+    if d.engine.dialect.name=="sqlite":PortfolioCashRecovery.__table__.create(d.engine,checkfirst=True)
+    old=m.review()
+    with d.sessions.begin() as db:
+        view=review_recovery(db,d.owner,d.portfolio)
+        outcome=recover_opening_cash(db,d.owner,d.portfolio,operation_id="synthetic",actor="synthetic",
+            request=RecoveryRequest(expected_revision=0,source_fingerprint=view["source_fingerprint"],
+                currency="EUR",boundary_date=date(2026,1,1),provenance="PRIVATE-SYNTHETIC",reason="Documented legacy recovery"))
+    with pytest.raises(ReviewConflict):m.delete(old)
+    fresh=m.review()
+    assert fresh.settings_revision==old.settings_revision and "PRIVATE" not in fresh.model_dump_json()
+    with d.sessions.begin() as db:db.get(PortfolioDeleteReview,str(fresh.review_id)).fingerprint_version=1
+    with pytest.raises(ReviewRequired):m.delete(fresh)
+    result=m.delete(m.review())
+    assert result.receipt.result_code=="deleted"
+    with d.sessions() as db:
+        assert db.get(Account,d.portfolio) is None
+        assert db.get(PortfolioCashRecovery,outcome["target_id"]).provenance=="PRIVATE-SYNTHETIC"
+
+
 @pytest.mark.parametrize("change",["account_cash","account_name","opening_origin_amount","opening_origin_currency","opening_origin_time","holding_amount","holding_notes","transaction_fee","transaction_notes","embedded_evidence","added_holding","removed_transaction"])
 def test_source_changes_including_narratives_and_json_invalidate_review(deletion,change):
     m=deletion;d=m.data;review=m.review()

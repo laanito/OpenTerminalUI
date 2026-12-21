@@ -82,9 +82,11 @@ class OpeningCashEvidence(StrictResult):
     reporting_value: float | None
     fx: FXEvidence | None
     boundary_date: date | None
-    method: Literal["portfolio_creation_boundary"]
-    origin_status: OriginStatus = Field(description="recorded: complete creation capture matches current opening amount, not verified funding; legacy_assumed: current base/boundary used with degraded numeric totals; zero: uncaptured neutral amount without invented provenance; unavailable: invalid/partial/mismatched capture, cash-dependent totals withheld.")
+    method: Literal["portfolio_creation_boundary", "recovered_opening_boundary"]
+    origin_status: OriginStatus = Field(description="recorded: creation capture matches opening amount; recovered: separately documented later evidence, not creation capture; legacy_assumed: current base/boundary assumed with degraded totals; zero: neutral without provenance; unavailable: invalid evidence. None independently verifies funding.")
     origin_issue: str | None = Field(default=None,max_length=64)
+    evidence_revision: int | None = Field(default=None,ge=1,le=9223372036854775807,strict=True)
+    evidence_recorded_at: datetime | None = None
 
 
 class AccountingIssue(StrictResult):
@@ -131,7 +133,7 @@ class ReportResult(StrictResult):
     monetary_semantics: Literal["explicit_reporting_currency_native_dated_fx_known_components_not_complete_totals"] = "explicit_reporting_currency_native_dated_fx_known_components_not_complete_totals"
     time_semantics: Literal["valuation_attempt_time_not_simultaneous_market_time_or_point_in_time_history"] = "valuation_attempt_time_not_simultaneous_market_time_or_point_in_time_history"
     snapshot_semantics: Literal["live_membership_checked_not_persisted_no_content_revision"] = "live_membership_checked_not_persisted_no_content_revision"
-    opening_cash_semantics: Literal["creation_boundary_not_verified_deposit_date"] = "creation_boundary_not_verified_deposit_date"
+    opening_cash_semantics: Literal["recorded_or_recovered_boundary_not_verified_deposit_date"] = "recorded_or_recovered_boundary_not_verified_deposit_date"
     provider_access: Literal["current_snapshots_and_dated_fx_may_be_fetched"] = "current_snapshots_and_dated_fx_may_be_fetched"
     narratives_included: Literal[False] = False
     operation_data_included: Literal[False] = False
@@ -172,9 +174,13 @@ class PortfolioReports:
             query = owned_accounts(db, owner).filter(Account.id == portfolio_id)
             if ids is not None: query = query.filter(Account.id.in_(ids))
             row = query.with_entities(Account.id, func.substr(Account.currency, 1, 9).label("currency"), Account.starting_cash, Account.created_at, Account.opening_cash_recorded_amount,
-                func.substr(Account.opening_cash_recorded_currency,1,9).label("opening_cash_recorded_currency"), Account.opening_cash_recorded_at).first()
+                func.substr(Account.opening_cash_recorded_currency,1,9).label("opening_cash_recorded_currency"), Account.opening_cash_recorded_at,
+                func.substr(Account.opening_cash_recovery_id,1,37).label("opening_cash_recovery_id")).first()
             if row is None: return None
             account = SimpleNamespace(**row._mapping, name="")
+            if account.opening_cash_recovery_id:
+                from backend.services.portfolio_cash_recovery import load_recovered_origin
+                account.opening_cash_recovery = load_recovered_origin(db,owner,portfolio_id,account.opening_cash_recovery_id)
             def sources(model, columns, maximum):
                 return db.query(*columns).join(Account, Account.id == model.portfolio_id).filter(
                     Account.user_id == owner, Account.id == portfolio_id).order_by(model.id).limit(maximum+1).all()
