@@ -1,5 +1,22 @@
 # Current project state and backlog
 
+Current slice (2026-12-21): #408 merged and installed read-only report accepted.
+
+- [x] Observed explicit legacy-origin assumption/degradation, separate unavailable
+      realized P&L, and other independently complete metrics. Structured JSON
+      returned, no explicit validation flag/independent conformance claimed.
+      No writes; three current synthetic accounts untouched.
+- [x] Define audited legacy opening-cash recovery contract: separate later evidence,
+      preserved creation capture, full-source/revision guards, atomic history/audit,
+      deletion-review binding and original immutable outcomes, distinct recovered
+      read status, no grant expansion or funded-base edit.
+- [ ] Implement shared storage/domain/resolver/read-schema integration per
+      docs/design/v4/OPENING_CASH_RECOVERY.md, then independently consented remote
+      surface and disposable synthetic acceptance. No existing source patches or
+      cleanup authorized. General corrections/broader v4 remain; Journal CSV deferred.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-20): opening-cash origin valuation after #407 fixed.
 
 - [x] Maintainer confirmed embedding mapping fixed. Separately authorized legacy
