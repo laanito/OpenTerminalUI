@@ -1,5 +1,20 @@
 # External-agent project context
 
+Current slice (2026-12-21, after #408 merged): installed read-only opening-cash
+report accepted. Hermes observed explicit legacy_assumed evidence/degradation,
+separate realized-P&L coverage gaps and independent complete metrics. Structured
+JSON returned; no explicit validation flag, so no independent schema-conformance
+claim. No source writes. Three synthetic fixtures remain untouched.
+Next contract: docs/design/v4/OPENING_CASH_RECOVERY.md. Preserve creation capture;
+separate later recovered evidence/revision and immutable outcomes, required source
+fingerprint plus revision, atomic audit/deletion-review integration, shared resolver
+recovered status and bounded read schemas. Domain/storage/consumers before new
+remote authority; existing grants do not expand. No implementation/migration/new
+scope, funded-base edit or installed repair in this documentation slice. Synthetic
+legacy acceptance requires an explicitly authorized disposable fixture, not clearing
+capture on a real/existing account. Journal CSV acceptance stays deferred.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-20, after #407 merged/maintainer confirmed): shared opening-
 cash origin valuation. Also completed an explicitly authorized legacy Journal unit
 repair through the owner/revision-guarded writer; protected values/narratives stayed

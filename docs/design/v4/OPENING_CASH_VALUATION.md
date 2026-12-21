@@ -73,9 +73,16 @@ annualized capital consistency, explicit legacy assumptions, zero versus absent
 provenance, invalid/partial/mismatched capture, FX failure/identity/deduplication,
 known-component preservation, scoped MCP projection and schema transport. New MCP
 cases run in guarded migrated PostgreSQL CI; local PostgreSQL was not run and no
-test guard was bypassed. A refreshed installed read-only report check is pending.
+test guard was bypassed.
 
-Audited legacy-origin recovery, complete funded-base authority/conflicts/receipts,
+After #408 merged, maintainer/Hermes completed the installed read-only report
+check. The response exposed `legacy_assumed` opening evidence and its explicit
+degradation separately from an unavailable realized-P&L metric. Independently
+complete metrics stayed available; no source was repaired. The client received
+structured JSON with the expected new fields; it had no explicit validation
+result, so this is not claimed as independent schema conformance verification.
+
+[Audited legacy-origin recovery](OPENING_CASH_RECOVERY.md), complete funded-base authority/conflicts/receipts,
 general financial corrections and broader v4 management remain work. This does
 not expand a grant that authorizes zero-opening changes only. Current synthetic
 fixtures remain untouched; no cleanup or index generation is part of this slice.
