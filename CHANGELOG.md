@@ -7,6 +7,11 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 ## [Unreleased]
 
 ### Added
+- Internal audited recovery of legacy opening-cash evidence, preserving creation
+  capture, balances and native rows. Separate recovery revisions and retained
+  original outcomes feed accounting/report/history with explicit `recovered`
+  provenance. Apply additive migration `0040`; no backfill or public recovery
+  route/tool/scope is enabled. Refresh cached MCP report schemas after deploy.
 - Preserve creation-time opening-cash amount, currency and timestamp as internal
   metadata for new accounts. Apply additive migration `0039`; existing accounts
   remain unknown without inferred backfill. Funded base edits remain blocked.

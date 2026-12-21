@@ -1,8 +1,47 @@
 # Audited recovery of legacy opening-cash evidence
 
-Status: implementation contract; no recovery writer, API, MCP tool or permission
-is enabled by this document. This follows the accepted read-only
+Status: shared storage/domain/resolver implementation; no public recovery API,
+MCP tool or permission is enabled. This follows the accepted read-only
 [valuation slice](OPENING_CASH_VALUATION.md). Funded-base edits remain blocked.
+
+## Current implementation and deployment
+
+Apply additive `0040_opening_cash_recovery` after `0039` before deploying code
+that selects the new account pointer. It adds `portfolio_cash_recoveries` and a
+nullable `portfolios.opening_cash_recovery_id`, with no defaults, financial rewrite
+or backfill. Binary downgrade retains both. Recovery records have an owner FK
+but no account FK, so original audit survives account deletion. The live pointer
+disappears with the account. No existing installed account was changed.
+
+`portfolio_cash_recovery.py` provides internal owner-scoped review, guarded write
+and original-outcome lookup. Callers must supply trusted actor/authority, own the
+transaction and roll back on failure. Returned outcomes are flushed, not claimed
+committed before caller commit. They are domain manifests, not new public MCP
+mutation receipts. The later remote adapter must use the existing mutation store
+for admission, receipt/audit atomicity, scoped recovery and delivery rechecks.
+`recovery_manifest_id` supplies the stable server-selected target for that wrapper.
+
+The current source is the account's pointer to an immutable original outcome;
+its `prior_id` chain preserves prior evidence. Pointer-only writes preserve the
+account-settings revision. Updated evidence increments its own revision; a guarded
+no-op compares currency, boundary, provenance and reason exactly, creates only an
+unchanged operation outcome, and leaves the current pointer/history and research
+unchanged. A provenance/reason change therefore records a new evidence revision.
+
+The shared read resolver uses a narrow scalar projection. REST and MCP reports
+add `recovered`, `recovered_opening_boundary`, `evidence_revision` and
+`evidence_recorded_at`; no provenance, reason, actor or raw audit bodies are exposed
+there. The new recording time is server-written UTC in the existing timezone-naive
+storage convention. Reconstruction can use evidence recorded later than its
+historical window; it does not claim that evidence was known then. Missing, foreign,
+invalid or amount-mismatched current evidence withholds cash-dependent totals.
+
+Deletion review version 2 binds the current recovery record as well as the
+account pointer. Earlier unconsumed reviews require a fresh review after deploy;
+already committed delete retries still recover their original receipts.
+Refresh actual MCP output schemas after deploy. No scope, OAuth reauthorization,
+environment variable or dependency is added. No installed write test is requested
+for this internal slice; the independently consented remote surface remains next.
 
 ## Purpose and limit
 
@@ -133,11 +172,11 @@ Indexing remains separately not requested/not checked, never implied ready.
 
 ## Implementation and acceptance sequence
 
-1. Add nullable/separate evidence storage and immutable audit manifests without
+1. Implemented: nullable/separate evidence storage and immutable audit manifests without
    backfill, default expansion or rewriting financial rows. Freeze repeated and
    partial upgrade behavior, PostgreSQL compilation and retained audit on downgrade.
-2. Implement the shared guarded service and resolver/read-schema integration in
-   the same slice. Test distinct clocks, original-null capture preservation,
+2. Implemented: shared guarded service and resolver/read-schema integration in
+   the same slice. Checks cover distinct clocks, original-null capture preservation,
    documented zero, stale source/revision, deletion races, rollback, exact replay,
    no-op equality, later correction, original recovery and isolated owners.
 3. Add independently consented bounded remote review/write/recovery, registry and
@@ -153,3 +192,15 @@ Indexing remains separately not requested/not checked, never implied ready.
 The three existing installed synthetic accounts remain untouched. No cleanup,
 backfill or real-account repair is authorized by this plan. Funded-base authority
 and general financial correction remain separate follow-up work.
+
+## Verification
+
+Automated checks cover source/evidence clocks, protected account/child fields,
+strict documented inputs, invalid/foreign/missing recovery, atomic rollback and
+research preservation, competing writers, deletion races, stale deletion reviews,
+no-op history preservation and original outcomes after correction/deletion.
+Shared REST/report/history and actual MCP SDK output checks distinguish later
+evidence without private provenance. Frozen migration tests exercise repeat/partial
+upgrade, retained audit on downgrade/source deletion and PostgreSQL DDL compilation.
+New domain and MCP report/deletion/SDK cases run in the existing guarded migrated
+PostgreSQL CI lane; local PostgreSQL was not run and no test guard was bypassed.

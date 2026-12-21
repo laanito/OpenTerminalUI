@@ -9,11 +9,12 @@ source. Funded-base edits remain blocked by the shared writer and MCP contract.
 | `origin_status` | Interpretation and valuation |
 | --- | --- |
 | `recorded` | All three capture fields are present, finite/supported, have a usable recorded boundary, and the captured amount equals current recorded opening cash. Use the captured unit/date independently of current base settings. This is consistency validation, not verified bank funding. |
+| `recovered` | All creation fields are absent and separate later evidence matches the opening amount with a valid unit/boundary. Use that evidence, exposing its revision and later recording time. This does not turn it into creation-time or point-in-time knowledge. |
 | `legacy_assumed` | All capture fields are absent and opening cash is nonzero. Retain the old current-base/creation-date numerical convention, but label the assumption and degrade the result. Do not persist inferred provenance or authorize a funded edit. |
 | `zero` | Uncaptured recorded opening amount is zero. Its value is neutral without inventing a native currency or date; those provenance fields remain null. |
 | `unavailable` | Capture is partial, invalid, future-dated or amount-inconsistent, or the legacy amount/unit/boundary is unusable. Never fall back to current base when a capture exists but fails validation. |
 
-Captured zero retains its recorded unit/date and needs no FX lookup. Unit spelling
+Captured or recovered zero retains its unit/date and needs no FX lookup. Unit spelling
 is preserved: unsupported/minor-unit spellings are not uppercased into a different
 unit. Validation makes no source writes and performs no legacy backfill.
 
@@ -33,7 +34,9 @@ rates stay explicit in the opening component and are not listed as fetched
 provider observations. FX exceptions produce fixed messages, not upstream bodies.
 
 The `opening_cash` component contains native amount/unit, reporting value,
-recorded boundary, FX when applicable, `origin_status` and `origin_issue`.
+recorded boundary, FX when applicable, `origin_status` and `origin_issue`. Later
+recovery adds `evidence_revision` and `evidence_recorded_at`; its method is
+`recovered_opening_boundary` rather than `portfolio_creation_boundary`.
 Cash-dependent complete totals become null when opening valuation is unavailable;
 independently known holdings and ledger components remain visible. Legacy assumed
 values stay numerically compatible and explicitly degraded, with one short reason
@@ -62,8 +65,9 @@ curve behavior. No date, currency, rate or funding event is invented to fill a g
 
 ## Deployment and acceptance
 
-No new migration, environment variable, tool or OAuth scope. Existing metadata
-migration0039 must already be applied. **Refresh MCP discovery/output schemas**
+The original valuation slice required existing metadata migration0039. The later
+internal recovery integration additionally requires migration0040; neither adds
+an environment variable, public write tool or OAuth scope. **Refresh MCP discovery/output schemas**
 after deploy; restart a gateway that retains old strict schemas. Reauthorization
 is not required. The report output adds provenance, and neutral-zero boundaries
 can now be null. Generated OpenAPI documents those response changes.
@@ -82,7 +86,9 @@ complete metrics stayed available; no source was repaired. The client received
 structured JSON with the expected new fields; it had no explicit validation
 result, so this is not claimed as independent schema conformance verification.
 
-[Audited legacy-origin recovery](OPENING_CASH_RECOVERY.md), complete funded-base authority/conflicts/receipts,
+[Audited legacy-origin recovery](OPENING_CASH_RECOVERY.md) now has shared storage,
+guarded internal writes and read-consumer integration. Independently consented
+remote recovery, complete funded-base authority/conflicts/receipts,
 general financial corrections and broader v4 management remain work. This does
 not expand a grant that authorizes zero-opening changes only. Current synthetic
 fixtures remain untouched; no cleanup or index generation is part of this slice.

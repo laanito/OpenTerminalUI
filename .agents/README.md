@@ -1,5 +1,31 @@
 # External-agent project context
 
+Current slice (2026-12-21, after #409 merged): shared legacy opening-cash recovery.
+Additive0040 creates retained owner-bound outcomes plus nullable current pointer;
+no defaults/backfill/financial rewrite. Internal review/write/lookup preserve
+creation capture, starting_cash, native rows and settings revision; separate evidence
+clock, guarded exact no-op/replay, prior chain, rollback and original recovery after
+correction/deletion. Trusted caller owns authority/transaction/rollback; domain
+outcomes are not pre-commit acknowledgements or new MCP receipts. Stable manifest
+target supports later common mutation-store adapter. No public recovery API/tool/
+permission or funded-base edit enabled. Scoped research invalidation is atomic;
+no embeddings/providers. Existing installed sources/three fixtures untouched.
+Shared read resolver/REST/MCP/history expose recovered status, separate boundary
+method and revision/recording-time scalars, without provenance/reason/actor text.
+Current-source reconstruction may use later-recorded evidence, not PIT knowledge.
+Invalid/missing/foreign/amount-mismatched evidence never falls back to legacy.
+Deletion review version2 binds pointer/current outcome; old unused reviews require
+refresh, committed delete replay stays unchanged. Apply0040 before code; refresh
+cached MCP report output schemas, no OAuth/env changes. New tests join guarded
+migrated PG lane; local PG not run, no guard bypass. Independently consented remote
+recovery plus disposable legacy acceptance is next; no real fixture manipulation.
+Validation:274 related backend checks,37 recovery checks after final identity-guard
+additions,67 OAuth checks including26 actual SDK profiles and16 Home adapter checks;
+generated API/surface/mock guards and Markdown links pass. Counts overlap, not a
+combined total. CI pending. No new installed write test for internal domain slice.
+See docs/design/v4/OPENING_CASH_RECOVERY.md. Journal CSV acceptance stays deferred.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-21, after #408 merged): installed read-only opening-cash
 report accepted. Hermes observed explicit legacy_assumed evidence/degradation,
 separate realized-P&L coverage gaps and independent complete metrics. Structured

@@ -18266,6 +18266,31 @@
             ],
             "title": "Boundary Date"
           },
+          "evidence_recorded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Recorded At"
+          },
+          "evidence_revision": {
+            "anyOf": [
+              {
+                "maximum": 9.223372036854776e+18,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Revision"
+          },
           "fx": {
             "anyOf": [
               {
@@ -18277,7 +18302,10 @@
             ]
           },
           "method": {
-            "const": "portfolio_creation_boundary",
+            "enum": [
+              "portfolio_creation_boundary",
+              "recovered_opening_boundary"
+            ],
             "title": "Method",
             "type": "string"
           },
@@ -18297,9 +18325,10 @@
             "title": "Origin Issue"
           },
           "origin_status": {
-            "description": "Validated recorded creation capture, explicit legacy current-base assumption, neutral zero or unavailable evidence. Recorded is not independent funding verification.",
+            "description": "Validated creation capture, separately recovered later evidence, explicit legacy assumption, neutral zero or unavailable evidence. Neither capture nor recovery independently verifies funding.",
             "enum": [
               "recorded",
+              "recovered",
               "legacy_assumed",
               "zero",
               "unavailable"

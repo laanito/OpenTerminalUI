@@ -29,8 +29,10 @@ consumers must preserve that caveat. The normalized unit follows existing accoun
 creation rules, not a new verification of currency membership or rate support.
 
 Supported settings edits preserve the capture, including zero-opening base changes
-and mandate/benchmark edits. Nonzero-base edits still reject. There is no repair or
-recapture endpoint. This is an application-writer contract, not database-enforced
+and mandate/benchmark edits. Nonzero-base edits still reject. There is no capture
+repair or recapture endpoint. Later [legacy recovery](OPENING_CASH_RECOVERY.md)
+stores separate evidence and cannot replace these creation fields.
+This is an application-writer contract, not database-enforced
 immutability against trusted direct SQL or an audit of every past account change.
 Any later amount/metadata mismatch needs explicit treatment before valuation can
 rely on the evidence.

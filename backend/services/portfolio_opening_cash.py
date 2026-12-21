@@ -14,7 +14,7 @@ from typing import Any, Literal
 from backend.services.forex_service import SUPPORTED_CURRENCIES
 from backend.services.portfolio_accounting import RateResolver, calculate_portfolio_accounting
 
-OriginStatus = Literal["recorded", "legacy_assumed", "zero", "unavailable"]
+OriginStatus = Literal["recorded", "recovered", "legacy_assumed", "zero", "unavailable"]
 ORIGIN_FIELDS = ("opening_cash_recorded_amount", "opening_cash_recorded_currency", "opening_cash_recorded_at")
 LEGACY_REASON = "Opening cash denomination is assumed from legacy account settings."
 
@@ -36,6 +36,8 @@ class OpeningOrigin:
     currency: str | None
     boundary: date | None
     issue: str | None = None
+    evidence_revision: int | None = None
+    evidence_recorded_at: datetime | None = None
 
 
 def _number(value):
@@ -57,6 +59,32 @@ def resolve_opening_origin(portfolio, *, as_of: date | None = None) -> OpeningOr
     except (ValueError,TypeError,AttributeError):return OpeningOrigin("unavailable",None,None,None,"opening_cash_amount_invalid")
     recorded=[getattr(portfolio,key,None) for key in ORIGIN_FIELDS]
     if all(value is None for value in recorded):
+        identity = getattr(portfolio, "opening_cash_recovery_id", None)
+        if identity is not None:
+            try:
+                if not isinstance(identity,str) or not identity or len(identity)>36:raise ValueError
+                # Detached bounded MCP projections attach these scalars explicitly.
+                recovery = getattr(portfolio, "opening_cash_recovery", None)
+                if recovery is None:
+                    from sqlalchemy.orm import object_session
+                    from backend.services.portfolio_cash_recovery import load_recovered_origin
+                    db = object_session(portfolio)
+                    if db is not None:
+                        recovery = load_recovered_origin(db, portfolio.user_id, portfolio.id, identity)
+                if (recovery is None or recovery.id != identity or recovery.portfolio_id != portfolio.id
+                        or recovery.result_code != "updated" or _number(recovery.amount) != amount
+                        or amount < 0 or recovery.currency not in SUPPORTED_CURRENCIES
+                        or type(recovery.revision) is not int or not 1 <= recovery.revision <= 9223372036854775807):
+                    raise ValueError
+                boundary = _day(recovery.boundary_date)
+                recorded_day = _day(recovery.recorded_at)
+                today = datetime.now(timezone.utc).date()
+                if boundary > recorded_day or recorded_day > today or boundary > (as_of or today):
+                    raise ValueError
+                return OpeningOrigin("recovered", amount, recovery.currency, boundary,
+                    evidence_revision=recovery.revision, evidence_recorded_at=recovery.recorded_at)
+            except Exception:
+                return OpeningOrigin("unavailable", amount, None, None, "opening_cash_recovery_invalid")
         # Zero is neutral even when no historical unit was captured. Never turn
         # this into a persisted original unit or a funded-base permission.
         if amount==0:return OpeningOrigin("zero",0,None,None)
@@ -80,7 +108,9 @@ def resolve_opening_origin(portfolio, *, as_of: date | None = None) -> OpeningOr
 async def value_opening_cash(portfolio, target: str, resolve_rate: RateResolver, *, as_of: date | None = None):
     origin=resolve_opening_origin(portfolio,as_of=as_of)
     evidence={"native":{"amount":origin.amount,"currency":origin.currency},"reporting_value":None,"fx":None,
-        "boundary_date":origin.boundary,"method":"portfolio_creation_boundary","origin_status":origin.status,"origin_issue":origin.issue}
+        "boundary_date":origin.boundary,"method":"recovered_opening_boundary" if origin.status=="recovered" else "portfolio_creation_boundary",
+        "origin_status":origin.status,"origin_issue":origin.issue,
+        "evidence_revision":origin.evidence_revision,"evidence_recorded_at":origin.evidence_recorded_at}
     issues=[]
     reasons=[LEGACY_REASON] if origin.status=="legacy_assumed" else []
     def unavailable(code):

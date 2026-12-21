@@ -1,5 +1,29 @@
 # Current project state and backlog
 
+Current slice (2026-12-21): shared legacy recovery implementation after #409.
+
+- [x] Additive0040 retained outcomes/current pointer; no backfill/source relabel.
+      Internal bounded owner review, source/revision guards, trusted actor, own
+      transaction, atomic audit/pointer/index invalidation; separate evidence clock.
+      Original replay/recovery after correction/deletion, no-op preserves history.
+- [x] Shared resolver/accounting/report/history and bounded REST/MCP read schemas
+      distinguish later recovered evidence, expose revision/recording time without
+      private provenance/reason/actor. Invalid evidence withholds cash totals.
+      Deletion review v2 covers recovered source; old unused reviews require refresh.
+- [x] Local274 related backend checks, final37 recovery checks,67 OAuth/26 real SDK
+      profiles and16 Home adapter checks; counts overlap. Generated API/surface/mock
+      guards and Markdown links pass. Guarded migrated PG includes new cases;
+      local PG not run/no bypass. No installed source/test fixture changed.
+- [ ] PR CI. Apply0040 before new code, refresh MCP output schemas. No new public
+      tools/scopes/OAuth/env or installed write test for internal domain slice.
+      Current three synthetic accounts unchanged; no cleanup authorized.
+- [ ] Independently consented remote recovery through common mutation admission/
+      receipts, bounded discovery/schema/authority and post-commit delivery checks;
+      then explicit disposable legacy fixture acceptance. Funded-base/general
+      corrections/broader v4 remain separate; Journal CSV stays deferred.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-21): #408 merged and installed read-only report accepted.
 
 - [x] Observed explicit legacy-origin assumption/degradation, separate unavailable

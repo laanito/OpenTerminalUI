@@ -42,6 +42,40 @@ def reports(data):
 
 
 @pytest.mark.asyncio
+async def test_recovered_origin_transports_only_bounded_valuation_scalars(reports):
+    from backend.models import PortfolioCashRecovery, BrainChunkORM
+    from backend.services.portfolio_cash_recovery import review_recovery, recover_opening_cash, RecoveryRequest
+    from datetime import date
+    d=reports.data
+    if d.engine.dialect.name=="sqlite":
+        for model in (PortfolioCashRecovery,BrainChunkORM):model.__table__.create(d.engine,checkfirst=True)
+    with d.sessions.begin() as db:
+        row=db.get(Account,d.portfolio)
+        row.opening_cash_recorded_amount=row.opening_cash_recorded_currency=row.opening_cash_recorded_at=None
+        db.flush()
+        view=review_recovery(db,d.owner,d.portfolio)
+        recover_opening_cash(db,d.owner,d.portfolio,operation_id="synthetic-recovery",actor="PRIVATE-ACTOR",
+            request=RecoveryRequest(expected_revision=0,source_fingerprint=view["source_fingerprint"],
+                currency="EUR",boundary_date=date(2026,1,2),provenance="PRIVATE-PROVENANCE",reason="PRIVATE-REASON"))
+    statements=[]
+    def sql(_c,_cu,statement,_p,_co,_m):statements.append(statement)
+    event.listen(d.engine,"before_cursor_execute",sql)
+    try:result=await reports.reads.get(d.owner,None,d.portfolio,"USD")
+    finally:event.remove(d.engine,"before_cursor_execute",sql)
+    assert result.status=="available" and result.opening_cash.origin_status=="recovered"
+    assert result.opening_cash.evidence_revision==1 and result.opening_cash.evidence_recorded_at
+    assert result.opening_cash.method=="recovered_opening_boundary" and result.metrics.cash_balance.value==1200
+    assert "PRIVATE" not in result.model_dump_json()
+    selected=" ".join(statements).lower()
+    assert "portfolio_cash_recoveries" in selected
+    assert all("portfolio_cash_recoveries."+field not in selected for field in ("provenance","reason","actor","request_hash","operation_id"))
+    # Transport through both closed response models, including explicit nulls.
+    from backend.api.routes.portfolios import PortfolioReportOpeningCash
+    assert PortfolioReportOpeningCash.model_validate_json(result.opening_cash.model_dump_json()).origin_status=="recovered"
+    assert reporting.ReportResult.model_validate_json(result.model_dump_json()).opening_cash.evidence_revision==1
+
+
+@pytest.mark.asyncio
 async def test_report_reuses_shared_dated_fx_and_preserves_known_components(reports):
     d=reports.data;reports.add();reports.add(model=Transaction)
     result=await reports.reads.get(d.owner,None,d.portfolio,"USD")

@@ -45,6 +45,10 @@ describe("Home actual ledger history", () => {
     const result = buildHomeHistory(history([point("2026-11-15"), point("2026-11-16")], { status: "partial", issues: [{ code: "ledger_holdings_mismatch", symbol: "A" }] }), NOW);
     expect(result.navPoints).toEqual([]); expect(result.notes).toContain("Ledger quantities do not match current holdings (A)");
   });
+  it("explains invalid recovered cash evidence and withholds the curve", () => {
+    const result = buildHomeHistory(history([point("2026-11-15"), point("2026-11-16")], { status: "partial", issues: [{ code: "opening_cash_recovery_invalid" }] }), NOW);
+    expect(result.navPoints).toEqual([]); expect(result.notes).toContain("Recovered opening cash evidence needs review");
+  });
   it.each([{}, { methodology: "current_open_holdings_constant_quantity" }, null])("rejects legacy or missing metadata", (value) => {
     expect(buildHomeHistory(value, NOW).status).toBe("unavailable");
   });

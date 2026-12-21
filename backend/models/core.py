@@ -710,6 +710,8 @@ class PortfolioORM(Base):
     opening_cash_recorded_amount: Mapped[float | None] = mapped_column(Float, nullable=True)
     opening_cash_recorded_currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
     opening_cash_recorded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # Current later-recovered evidence; intentionally no FK to retained audit.
+    opening_cash_recovery_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
 
