@@ -14,6 +14,10 @@ Current slice (2026-12-20): opening-cash origin valuation after #407 fixed.
 - [x] Local183 focused backend +67 OAuth (26 actual SDK profiles),15 Home adapter
       checks; existing guarded PG lane covers new MCP cases. Local PG not run/no
       guard bypass. API schema updated; funded-base write guard remains unchanged.
+- [x] Full-CI reporting fixture failures: intended complete cases now explicitly
+      capture their opening origin; UTC fixture captures the supplied timestamp.
+      Separate uncaptured regression verifies legacy value/degradation. Runtime
+      assumption handling and strict complete/stale-rate expectations preserved.
 - [ ] PR CI and installed read-only report schema check. Refresh MCP discovery/
       actual gateway output schemas; no new OAuth scope/reauth/env/migration.
       Existing0039 must be applied. Current three synthetic fixtures untouched,

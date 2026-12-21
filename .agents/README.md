@@ -18,6 +18,11 @@ MCP output schemas after deploy (restart stale gateway), no re-OAuth/new scope o
 migration beyond existing0039. Funded-base edits remain blocked. No capture repair,
 backfill, currency conversion write, funding, provider change or index generation.
 Local183 focused backend +67 OAuth (26 SDK profiles),15 Home adapter tests pass;
+Full PR CI exposed two standalone reporting cases omitted from the focused run:
+their intended complete-data fixtures lacked capture and correctly became legacy-
+assumed/degraded. Fixtures now explicitly capture origin, UTC-boundary setup keeps
+capture aligned, and a separate uncaptured regression retains value with the
+legacy reason. Complete/degraded-rate assertions remain strict; no runtime change.
 new MCP origin cases join existing guarded migrated PG CI, local PG not run/no
 bypass. API artifacts updated; PR CI/installed refreshed read-only report check
 pending. All three current synthetic fixtures remain untouched, no cleanup
