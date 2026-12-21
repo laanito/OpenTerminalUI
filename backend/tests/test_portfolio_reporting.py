@@ -5,13 +5,18 @@ from types import SimpleNamespace as Row
 import pytest
 
 from backend.services.portfolio_reporting import consolidate_portfolios
+from backend.services.portfolio_opening_cash import LEGACY_REASON
 from backend.tests.test_portfolio_accounting import _holding, _resolver, _tx
 
 AS_OF = datetime(2026, 11, 19, tzinfo=timezone.utc)
 
 
-def portfolio(id="p1", currency="USD", cash=0):
-    return Row(id=id, name=id, currency=currency, starting_cash=cash, created_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+def portfolio(id="p1", currency="USD", cash=0, *, captured=True):
+    created=datetime(2026, 1, 1, tzinfo=timezone.utc)
+    return Row(id=id, name=id, currency=currency, starting_cash=cash, created_at=created,
+        opening_cash_recorded_amount=cash if captured else None,
+        opening_cash_recorded_currency=currency if captured else None,
+        opening_cash_recorded_at=created if captured else None)
 
 
 def holding(portfolio_id="p1", symbol="AAPL", shares=1, cost=100, currency="USD", id="h1", day="2026-01-02"):
@@ -56,6 +61,7 @@ async def test_native_dated_revaluation_preserves_lots_and_deduplicates_rates():
         quotes={"SAP.DE": {"current_price": 120, "currency": "EUR", "exchange": "XETRA"}}, resolve=resolver,
     )
     assert result["status"] == "complete"
+    assert all(member["opening_cash"]["origin_status"]=="recorded" for member in result["portfolios"])
     metrics = result["metrics"]
     assert metrics["market_value"]["value"] == pytest.approx(468)
     assert metrics["cost_basis"]["value"] == pytest.approx(350)
@@ -160,6 +166,16 @@ async def test_degraded_rate_keeps_value_and_evidence():
 
 
 @pytest.mark.asyncio
+async def test_uncaptured_legacy_cash_retains_value_with_an_explicit_assumption():
+    resolve=_resolver({("EUR","USD",date(2026,1,1)):1.1})
+    result=await report(portfolios=[portfolio(currency="EUR",cash=100,captured=False)],resolve=resolve)
+    assert result["status"]=="degraded" and result["degraded_reasons"]==[LEGACY_REASON]
+    assert result["metrics"]["cash_balance"]["value"]==pytest.approx(110)
+    assert result["portfolios"][0]["opening_cash"]["origin_status"]=="legacy_assumed"
+    assert resolve.calls==[("EUR","USD",date(2026,1,1))]
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("rate", [0, -1, float("nan"), float("inf")])
 async def test_invalid_fx_cannot_become_a_converted_value(rate):
     resolve = _resolver({("EUR", "USD", None): rate})
@@ -194,6 +210,7 @@ async def test_missing_historical_fx_keeps_current_value_and_shares_failure_look
 async def test_opening_cash_boundary_uses_utc_recording_day():
     row = portfolio(currency="EUR", cash=100)
     row.created_at = datetime(2026, 1, 2, 0, 30, tzinfo=timezone(timedelta(hours=2)))
+    row.opening_cash_recorded_at = row.created_at
     resolver = _resolver({("EUR", "USD", date(2026, 1, 1)): 1.1})
     result = await report(portfolios=[row], resolve=resolver)
     assert result["portfolios"][0]["opening_cash"]["boundary_date"] == date(2026, 1, 1)

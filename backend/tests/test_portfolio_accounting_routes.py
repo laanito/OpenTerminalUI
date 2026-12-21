@@ -13,6 +13,37 @@ from backend.main import app
 pytestmark = pytest.mark.usefixtures("isolated_portfolio_http_db")
 
 
+def test_rest_consumers_use_captured_cash_unit_and_boundary_without_enabling_base_edits(monkeypatch):
+    from backend.models import PortfolioORM
+    from backend.tests.test_portfolio_opening_cash import fx
+    calls=[]
+    async def rate(source,target,day=None):
+        calls.append((source,target,day));return fx(source,target,day)
+    monkeypatch.setattr(portfolio_routes.forex_service,"get_valuation_rate",rate)
+    client=TestClient(app);headers=_auth_headers(client)
+    identity=client.post("/api/portfolios",headers=headers,json={"name":"Synthetic origin","starting_cash":100,"currency":"USD"}).json()["id"]
+    path=f"/api/portfolios/{identity}"
+    assert client.patch(path,headers=headers,json={"currency":"EUR"}).status_code==409
+    # Model a documented original unit distinct from current settings. This is
+    # fixture setup, not an available funded-base editing endpoint.
+    with app.state.db_session_factory.begin() as db:
+        row=db.get(PortfolioORM,identity);row.currency="EUR";row.created_at=datetime(2026,2,1)
+        row.opening_cash_recorded_at=datetime(2026,1,1)
+    detail=client.get(path,headers=headers).json()
+    listing=next(row for row in client.get("/api/portfolios",headers=headers).json()["items"] if row["id"]==identity)
+    analytics=client.get(path+"/analytics",headers=headers).json()
+    report=client.get("/api/portfolios/report",headers=headers,params={"portfolio_id":identity,"reporting_currency":"EUR"}).json()
+    assert detail["cash_balance"]==listing["cash_balance"]==analytics["cash_balance"]==report["metrics"]["cash_balance"]["value"]==80
+    assert detail["net_liquidation_value"]==80 and analytics["annualized_return"]==0
+    assert detail["accounting"]["opening_cash"]["native"]=={"amount":100,"currency":"USD"}
+    assert calls and all(call==("USD","EUR",date(2026,1,1)) for call in calls)
+    with app.state.db_session_factory.begin() as db:
+        row=db.get(PortfolioORM,identity);row.opening_cash_recorded_amount=200
+    invalid=client.get(path,headers=headers).json()
+    assert invalid["cash_balance"] is None and invalid["net_liquidation_value"] is None
+    assert invalid["accounting"]["opening_cash"]["origin_issue"]=="opening_cash_origin_amount_mismatch"
+
+
 def _auth_headers(client: TestClient) -> dict[str, str]:
     password = "pw-accounting-routes-12345"
     email = f"accounting-{uuid4().hex[:10]}@example.com"

@@ -37,6 +37,7 @@ def reports(data):
             row=model(**(values|changes));db.add(row);db.flush();return row.id
     with data.sessions.begin() as db:
         a=db.get(Account,data.portfolio);a.currency="USD";a.starting_cash=1000;a.created_at=datetime(2026,1,1)
+        a.opening_cash_recorded_amount=1000;a.opening_cash_recorded_currency="USD";a.opening_cash_recorded_at=a.created_at
     return SimpleNamespace(data=data,add=add,calls=calls,quote=quote,rate=rate,reads=PortfolioReports(data.sessions,snapshot=quote,resolve_rate=rate))
 
 
@@ -222,3 +223,39 @@ async def test_fx_evidence_must_match_requested_pair_and_date(reports):
     result=await reports.reads.get(d.owner,None,d.portfolio,"USD")
     assert result.status=="partial" and result.metrics.market_value.value is None and not result.fx_rates
     assert all(issue.message=="Dated FX evidence unavailable" for issue in result.accounting_issues)
+
+
+@pytest.mark.asyncio
+async def test_report_origin_is_bounded_and_invalid_capture_only_withholds_cash_dependent_totals(reports):
+    d=reports.data;reports.add()
+    with d.sessions.begin() as db:db.get(Account,d.portfolio).opening_cash_recorded_amount=999
+    result=await reports.reads.get(d.owner,None,d.portfolio,"USD")
+    assert result.status=="partial" and result.opening_cash.origin_status=="unavailable"
+    assert result.opening_cash.origin_issue=="opening_cash_origin_amount_mismatch"
+    assert result.metrics.cash_balance.value is None and result.metrics.net_liquidation_value.value is None
+    assert result.metrics.market_value.value==144 and result.metrics.net_liquidation_value.known_value==144
+    assert "PRIVATE" not in result.model_dump_json()
+
+
+@pytest.mark.asyncio
+async def test_report_distinguishes_legacy_assumption_from_captured_original_unit(reports):
+    d=reports.data
+    with d.sessions.begin() as db:
+        row=db.get(Account,d.portfolio)
+        row.opening_cash_recorded_amount=None;row.opening_cash_recorded_currency=None;row.opening_cash_recorded_at=None
+    result=await reports.reads.get(d.owner,None,d.portfolio,"USD")
+    assert result.status=="degraded" and result.opening_cash.origin_status=="legacy_assumed"
+    assert result.metrics.cash_balance.value==1000 and result.metrics.net_liquidation_value.value==1000
+    assert any("assumed" in reason for reason in result.degraded_reasons)
+
+
+@pytest.mark.asyncio
+async def test_report_projects_original_unit_and_boundary_independently_of_current_base(reports):
+    d=reports.data
+    with d.sessions.begin() as db:
+        row=db.get(Account,d.portfolio);row.currency="EUR";row.created_at=datetime(2026,2,1)
+    result=await reports.reads.get(d.owner,None,d.portfolio,"EUR")
+    assert result.status=="available" and result.metrics.cash_balance.value==1200
+    assert result.opening_cash.native.currency=="USD" and result.opening_cash.origin_status=="recorded"
+    assert result.opening_cash.boundary_date.isoformat()=="2026-01-01"
+    assert reports.calls==[("USD","EUR",result.opening_cash.boundary_date)]

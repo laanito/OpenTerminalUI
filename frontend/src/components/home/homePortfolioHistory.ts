@@ -17,6 +17,13 @@ const positive = (value: unknown): value is number => finite(value) && value > 0
 const date = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)
   && Number.isFinite(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
 const issueLabels: Record<string, string> = {
+  opening_cash_amount_invalid: "Recorded opening cash amount is invalid",
+  opening_cash_boundary_invalid: "Opening cash recording date is unavailable",
+  opening_cash_unit_invalid: "Opening cash currency is unavailable",
+  opening_cash_origin_incomplete: "Opening cash origin needs review",
+  opening_cash_origin_invalid: "Opening cash origin needs review",
+  opening_cash_origin_amount_mismatch: "Opening cash amount does not match its recorded origin",
+  opening_cash_rate_unavailable: "Historical opening cash FX is unavailable",
   ledger_price_or_fx_unavailable: "Historical price or FX unavailable",
   ledger_opening_contribution_unavailable: "Opening position entry value or historical FX unavailable",
   ledger_fx_or_currency_unavailable: "Ledger currency or historical FX unavailable",

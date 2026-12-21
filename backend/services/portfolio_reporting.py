@@ -9,16 +9,17 @@ from __future__ import annotations
 import asyncio
 import math
 from collections import defaultdict
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Iterable
 
 from backend.services.forex_service import SUPPORTED_CURRENCIES
-from backend.services.portfolio_accounting import RateResolver, calculate_portfolio_accounting
+from backend.services.portfolio_accounting import RateResolver
+from backend.services.portfolio_opening_cash import calculate_accounting_for_account
 
 METHOD = "native_dated_fx_by_portfolio_v1"
 ASSUMPTIONS = [
     "Current quotes and FX are retrieved observations, not simultaneous or guaranteed live prices.",
-    "Starting cash uses the portfolio creation UTC date as its recorded opening boundary; this is not a verified deposit date.",
+    "Opening cash uses captured creation evidence when valid; uncaptured nonzero legacy cash assumes current account settings. Neither is a verified deposit date.",
     "Cash and cost replay retain existing portfolio accounting semantics; this is not a multi-currency cash wallet or tax-lot calculation.",
     "Positions combine exact stored symbols, exchange and supported quote units only; aliases and currency variants are not merged.",
     "No consolidated historical returns, aggregate risk or AI interpretation is implied.",
@@ -96,57 +97,14 @@ async def consolidate_portfolios(
     groups: dict[tuple[str, ...], list[dict[str, Any]]] = defaultdict(list)
     for portfolio in portfolio_rows:
         rows = holdings_by_portfolio[portfolio.id]
-        accounting = await calculate_portfolio_accounting(
-            base_currency=reporting_currency, starting_cash=0, holdings=rows,
+        accounting = await calculate_accounting_for_account(
+            portfolio=portfolio, base_currency=reporting_currency, holdings=rows,
             transactions=transactions_by_portfolio[portfolio.id], quotes=clean_quotes,
             resolve_rate=shared_rate, as_of=valued_at,
         )
-        # Opening cash has its own native currency and recorded boundary. It is
-        # never passed to the calculator as if already denominated in reporting units.
-        opening = float(portfolio.starting_cash)
-        created = portfolio.created_at
-        if isinstance(created, datetime):
-            opening_day = created.astimezone(timezone.utc).date() if created.tzinfo else created.date()
-        else:
-            opening_day = date.fromisoformat(str(created)[:10])
-        opening_fx = None
-        opening_value: float | None = opening
-        if opening and portfolio.currency != reporting_currency:
-            try:
-                opening_fx = await shared_rate(portfolio.currency, reporting_currency, opening_day)
-                opening_value = opening * opening_fx["rate"]
-                if opening_fx not in accounting["fx_rates"]:
-                    accounting["fx_rates"].append(opening_fx)
-                if opening_fx.get("degraded"):
-                    reason = str(opening_fx.get("degraded_reason") or "Opening cash FX is degraded")
-                    if reason not in accounting["degraded_reasons"]:
-                        accounting["degraded_reasons"].append(reason)
-            except Exception:
-                opening_value = None
-                accounting["issues"].append({
-                    "code": "rate_unavailable", "scope": "opening_cash", "id": portfolio.id,
-                    "source_currency": portfolio.currency, "target_currency": reporting_currency,
-                    "requested_date": opening_day, "message": "Opening cash FX is unavailable at the recorded portfolio creation boundary",
-                })
-        elif opening:
-            opening_fx = {
-                "base_currency": reporting_currency, "quote_currency": reporting_currency,
-                "rate": 1.0, "rate_at": datetime.combine(opening_day, time.min, tzinfo=timezone.utc),
-                "requested_date": opening_day, "source": "identity",
-                "source_symbol": reporting_currency * 2, "freshness": "historical",
-                "cache_status": "identity", "degraded": False, "degraded_reason": None,
-            }
-        totals = accounting["totals"]
-        accounting["known_totals"]["cash_balance"] += opening_value or 0
-        totals["cash_balance"] = totals["cash_balance"] + opening_value if totals["cash_balance"] is not None and opening_value is not None else None
-        totals["net_liquidation_value"] = totals["total_value"] + totals["cash_balance"] if totals["total_value"] is not None and totals["cash_balance"] is not None else None
-        accounting["status"] = "partial" if accounting["issues"] else "degraded" if accounting["degraded_reasons"] else "complete"
         reports.append({
             "portfolio_id": portfolio.id, "name": portfolio.name, "portfolio_currency": portfolio.currency,
-            "opening_cash": {"native": {"amount": opening, "currency": portfolio.currency},
-                             "reporting_value": opening_value, "fx": opening_fx,
-                             "boundary_date": opening_day, "method": "portfolio_creation_boundary"},
-            "accounting": accounting,
+            "opening_cash": accounting["opening_cash"], "accounting": accounting,
         })
         openings = {(tx.symbol, tx.lot_id): tx for tx in transactions_by_portfolio[portfolio.id] if tx.type == "opening" and getattr(tx, "lot_id", "")}
         details = {detail["id"]: detail for detail in accounting["holdings"]}

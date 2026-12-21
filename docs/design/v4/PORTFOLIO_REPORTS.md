@@ -140,3 +140,13 @@ narratives out of the report; label the account A.
    or scope_too_large, report that without lowering scope or inventing totals.
 Confirm nothing was modified.
 ```
+
+## Opening-cash provenance update
+
+The [shared origin valuation](OPENING_CASH_VALUATION.md) now adds bounded
+`opening_cash` evidence to `portfolio_report`: validated recorded capture, explicit
+legacy assumption, neutral zero or unavailable origin. Invalid capture withholds
+cash-dependent totals; other known components remain visible. Refresh strict MCP
+output schemas after deployment; no new OAuth scope or reauthorization is needed.
+The creation boundary remains unverified as a deposit date, and membership hashes
+remain membership-only. Installed refreshed-output acceptance is pending.

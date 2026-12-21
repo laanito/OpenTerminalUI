@@ -20,6 +20,7 @@ from backend.agent_tools.portfolio import AccountScope, AllowedIDs, scope_name
 from backend.models import PortfolioORM as Account, PortfolioHoldingORM as Holding, PortfolioTransactionORM as Transaction
 from backend.services.portfolio_accounts import owned_accounts
 from backend.services.portfolio_reporting import METHOD, consolidate_portfolios
+from backend.services.portfolio_opening_cash import OriginStatus
 
 logger = logging.getLogger(__name__)
 ReportingCurrency = Literal["USD", "EUR", "GBP", "JPY", "CHF", "AUD", "CAD", "INR"]
@@ -71,6 +72,21 @@ class FXEvidence(StrictResult):
     degraded_reason: str | None = Field(max_length=512)
 
 
+class OpeningCashNative(StrictResult):
+    amount: float | None
+    currency: str | None = Field(max_length=8)
+
+
+class OpeningCashEvidence(StrictResult):
+    native: OpeningCashNative
+    reporting_value: float | None
+    fx: FXEvidence | None
+    boundary_date: date | None
+    method: Literal["portfolio_creation_boundary"]
+    origin_status: OriginStatus = Field(description="recorded: complete creation capture matches current opening amount, not verified funding; legacy_assumed: current base/boundary used with degraded numeric totals; zero: uncaptured neutral amount without invented provenance; unavailable: invalid/partial/mismatched capture, cash-dependent totals withheld.")
+    origin_issue: str | None = Field(default=None,max_length=64)
+
+
 class AccountingIssue(StrictResult):
     code: str = Field(max_length=64)
     scope: str = Field(max_length=64)
@@ -99,6 +115,7 @@ class ReportResult(StrictResult):
     as_of: datetime | None = None
     method: Literal["native_dated_fx_by_portfolio_v1"] = METHOD
     metrics: Metrics | None = None
+    opening_cash: OpeningCashEvidence | None = Field(default=None,description="Recorded opening amount/unit/boundary and valuation provenance; not current cash or verified deposit/execution evidence.")
     holdings_count: int | None = Field(default=None, ge=0, le=MAX_HOLDINGS)
     transactions_count: int | None = Field(default=None, ge=0, le=MAX_TRANSACTIONS)
     source_membership_fingerprint: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
@@ -154,7 +171,8 @@ class PortfolioReports:
         with self.sessions() as db:
             query = owned_accounts(db, owner).filter(Account.id == portfolio_id)
             if ids is not None: query = query.filter(Account.id.in_(ids))
-            row = query.with_entities(Account.id, func.substr(Account.currency, 1, 9).label("currency"), Account.starting_cash, Account.created_at).first()
+            row = query.with_entities(Account.id, func.substr(Account.currency, 1, 9).label("currency"), Account.starting_cash, Account.created_at, Account.opening_cash_recorded_amount,
+                func.substr(Account.opening_cash_recorded_currency,1,9).label("opening_cash_recorded_currency"), Account.opening_cash_recorded_at).first()
             if row is None: return None
             account = SimpleNamespace(**row._mapping, name="")
             def sources(model, columns, maximum):
@@ -257,7 +275,7 @@ class PortfolioReports:
         reasons=raw["degraded_reasons"]
         if any(not isinstance(reason,str) or len(reason)>512 for reason in reasons): raise ValueError("Invalid degradation evidence")
         return ReportResult(status="available" if raw["status"]=="complete" else raw["status"],
-            portfolio_currency=account.currency,as_of=raw["as_of"],metrics=raw["metrics"],
+            portfolio_currency=account.currency,as_of=raw["as_of"],metrics=raw["metrics"],opening_cash=accounting["opening_cash"],
             holdings_count=len(holdings),transactions_count=len(txs),source_membership_fingerprint=membership_fingerprint(holdings,txs),
             accounting_issues=accounting["issues"][:20],accounting_issue_count=len(accounting["issues"]),
             degraded_reasons=reasons[:20],degraded_reason_count=len(reasons),

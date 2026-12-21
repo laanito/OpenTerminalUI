@@ -60,13 +60,13 @@ scope, environment setting, discovery refresh or OAuth consent is needed. No
 installed record was patched or backfilled by Codex. The three current synthetic
 fixtures remain untouched; no cleanup is authorized.
 
-Reporting/history/legacy consumers still use their current opening-cash rules;
-this capture alone is not proof of coherent funded-base management. Next work
-must validate capture completeness and amount consistency, distinguish unknown
-legacy origins, integrate independent native units and recorded boundaries across
-all consumers, and define audited evidence repair and original-outcome recovery.
-Only then can an explicitly consented funded-base edit be exposed. Do not silently
-expand grants whose descriptions authorize zero-opening changes only.
+The [shared valuation slice](OPENING_CASH_VALUATION.md) now validates completeness,
+amount consistency, units and boundaries across accounting/reporting/history and
+bounded MCP reporting. Legacy numerical conventions remain explicitly assumed and
+degraded; inconsistent capture cannot silently fall back to current settings.
+Audited legacy recovery, full funded-base authority/conflicts/receipts and other
+v4 work remain prerequisites. Do not silently expand grants whose descriptions
+authorize zero-opening changes only.
 
 ## Checks
 
