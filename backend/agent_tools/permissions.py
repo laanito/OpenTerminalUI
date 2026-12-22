@@ -1,5 +1,6 @@
 """Per-tool discovery and invocation gates over live owner grants."""
 from pydantic import BaseModel
+from uuid import UUID
 from mcp.server import MCPServer
 from mcp.server.auth.middleware.auth_context import get_access_token
 from mcp.server.mcpserver.exceptions import ToolError
@@ -19,6 +20,7 @@ TOOL_SCOPES = {
     "portfolio_holding_get": frozenset({"connection:read", "portfolio:read", "portfolio:holdings"}),
     "portfolio_transactions": frozenset({"connection:read", "portfolio:read", "portfolio:ledger"}),
     "portfolio_transaction_get": frozenset({"connection:read", "portfolio:read", "portfolio:ledger"}),
+    "portfolio_opening_cash_review": frozenset({"connection:read", "portfolio:read", "portfolio:cash:evidence"}),
     "portfolio_opening_evidence_get": frozenset({"connection:read", "portfolio:read", "portfolio:evidence"}),
     "portfolio_opening_evidence_repair": frozenset({"connection:read", "portfolio:read", "portfolio:evidence", "portfolio:evidence:write"}),
     "portfolio_opening_evidence_operation_get": frozenset({"connection:read", "portfolio:read", "portfolio:evidence", "portfolio:evidence:write"}),
@@ -60,6 +62,7 @@ TOOL_SCOPES = {
 TOOL_ANY_SCOPES = {"journal_operation_get": frozenset({"journal:write", "journal:delete"}),
     "portfolio_account_operation_get": frozenset({"portfolio:accounts:write", "portfolio:accounts:delete"})}
 PORTFOLIO_ARGUMENTS = {
+    "portfolio_opening_cash_review": frozenset({"portfolio_id"}),
     "portfolio_list": frozenset({"limit", "after_id"}),
     "portfolio_get": frozenset({"portfolio_id"}),
     "portfolio_primary_get": frozenset(),
@@ -163,7 +166,17 @@ class ScopedMCPServer(MCPServer):
                 recovery = "portfolio_base_currency_operation_get" if name=="portfolio_base_currency_set" else "portfolio_currency_operation_get" if name=="portfolio_currency_repair" else "portfolio_opening_evidence_operation_get" if name=="portfolio_opening_evidence_repair" else "portfolio_operation_get" if name=="portfolio_operation_record" else "portfolio_account_operation_get" if name in {"portfolio_create", "portfolio_update", "portfolio_delete"} else "journal_import_get" if name == "journal_import" else "notes_operation_get" if name == "notes_upsert_external" else "journal_operation_get"
                 raise ToolError(f"Connection permission changed; the action may already have committed. After reconnecting, use {recovery} with the SAME operation_id before retrying. Do not create a replacement ID.")
             raise ToolError("Connection permission changed before the result completed. Reconnect before retrying.")
-        if name in {"portfolio_base_currency_review", "portfolio_base_currency_set", "portfolio_base_currency_operation_get"}:
+        if name == "portfolio_opening_cash_review":
+            structured=getattr(result,"structured_content",None)
+            if isinstance(structured,BaseModel):structured=structured.model_dump(mode="json")
+            requested=str(UUID(str((arguments or {}).get("portfolio_id"))))
+            if not isinstance(structured,dict) or structured.get("portfolio_id")!=requested:
+                raise ToolError("Opening cash review target does not match the request.")
+            token=get_access_token()
+            try:allowed=await run_in_threadpool(self.grant_store.verify_cash_review_delivery,token.token if token else "",result=structured)
+            except Exception:allowed=False
+            if not allowed:raise ToolError("Opening cash review changed or authority expired before delivery. Refresh the review; no write occurred.")
+        elif name in {"portfolio_base_currency_review", "portfolio_base_currency_set", "portfolio_base_currency_operation_get"}:
             structured=getattr(result,"structured_content",None)
             if isinstance(structured,BaseModel):structured=structured.model_dump(mode="json")
             if not isinstance(structured,dict):raise ToolError("Base-setting result unavailable; reconcile SAME operation_id.")

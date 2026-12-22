@@ -237,6 +237,7 @@ jobs:
           backend/tests/test_portfolio_currency_guards.py
           backend/tests/test_portfolio_accounts.py
           backend/tests/test_portfolio_cash_recovery.py
+          backend/tests/test_mcp_cash_review.py
           backend/tests/test_portfolio_primary.py
           backend/tests/test_external_note_ingest.py
           backend/tests/test_brain_memos.py

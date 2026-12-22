@@ -1,7 +1,8 @@
 # Audited recovery of legacy opening-cash evidence
 
-Status: shared storage/domain/resolver implementation; no public recovery API,
-MCP tool or permission is enabled. This follows the accepted read-only
+Status: shared storage/domain/resolver implementation, followed by a separately
+consented [read-only MCP review](OPENING_CASH_REVIEW.md). No public recovery write
+API/tool or write permission is enabled. This follows the accepted read-only
 [valuation slice](OPENING_CASH_VALUATION.md). Funded-base edits remain blocked.
 
 ## Current implementation and deployment
@@ -39,9 +40,11 @@ invalid or amount-mismatched current evidence withholds cash-dependent totals.
 Deletion review version 2 binds the current recovery record as well as the
 account pointer. Earlier unconsumed reviews require a fresh review after deploy;
 already committed delete retries still recover their original receipts.
-Refresh actual MCP output schemas after deploy. No scope, OAuth reauthorization,
-environment variable or dependency is added. No installed write test is requested
-for this internal slice; the independently consented remote surface remains next.
+Refresh actual MCP output schemas after deploy. The internal implementation added
+no scope or OAuth reauthorization; subsequent read-only review has its own new
+permission and consent, as documented above. No environment variable or dependency
+is added. No installed write test is requested for this internal slice; the
+independently consented remote writer remains next.
 
 ## Purpose and limit
 

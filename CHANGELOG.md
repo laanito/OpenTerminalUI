@@ -7,6 +7,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 ## [Unreleased]
 
 ### Added
+- Read-only MCP `portfolio_opening_cash_review`, with independent
+  `portfolio:cash:evidence` plus account-read consent. Bounded legacy eligibility
+  and current recovered provenance, source guards and delivery rechecks; no
+  recovery writer. Renew OAuth and refresh discovery after enrolling the scope.
 - Internal audited recovery of legacy opening-cash evidence, preserving creation
   capture, balances and native rows. Separate recovery revisions and retained
   original outcomes feed accounting/report/history with explicit `recovered`

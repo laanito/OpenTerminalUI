@@ -5,6 +5,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { decideConnection, reviewConnection, type ConsentReview } from "../api/oauth";
 
 const scopeDescriptions: Record<string, string> = {
+  "portfolio:cash:evidence": "Read legacy opening-cash eligibility, recorded amount, review guards and current recovered provenance/reason in approved accounts. Requires account reading. Separate from non-cash opening evidence; no history, repairs, current balance, FX, providers, models or indexing.",
   "portfolio:operations:write": "Record supplied buys/sells, cash deposits/withdrawals/dividends and non-cash openings in approved accounts, with durable original-outcome recovery. Requires Portfolio account reading. Financial records and holdings change; no broker execution, verified buying power, FX/provider/model calls, reversal or account deletion. Changed derived research is invalidated; no embeddings.",
   "portfolio:accounts:delete": "Destructively delete approved accounts and their holdings/ledger after a short-lived source-content review. Requires Portfolio account reading, separately from editing. Financial records can be removed; no cash transfer or broker execution. Contextual Notes, Journal, saved evidence and receipts remain. No automatic reindex.",
   "portfolio:accounts:write": "Create zero-opening-cash accounts only with all-owned account consent; edit name, mandate and benchmark of approved accounts using settings revisions and durable receipts. Requires Portfolio account reading. No funding, currency edits, trades or deletion. Changed mandate/name invalidates derived portfolio research; no embeddings.",
@@ -27,6 +28,7 @@ const scopeDescriptions: Record<string, string> = {
   "journal:read": "Read your Journal entries, recorded trade details and narratives, plus bounded statistics, calendar, P&L curves and missing-field checks. Monetary results stay separate by recorded unit. No portfolio access, changes or answer generation.",
 };
 const optionalPermissions: Array<{ scope: string; label: string; requires?: string }> = [
+  { scope: "portfolio:cash:evidence", requires: "portfolio:read", label: "Allow opening-cash evidence reading: review legacy eligibility and recovered provenance. Requires Portfolio account reading; no repairs." },
   { scope: "portfolio:operations:write", requires: "portfolio:read", label: "Allow Portfolio operation recording: change recorded cash/holdings with buys, sells, cash events and openings. Requires Portfolio account reading." },
   { scope: "portfolio:accounts:delete", requires: "portfolio:read", label: "Allow Portfolio account deletion: remove reviewed accounts, holdings and ledger. Requires Portfolio account reading; separate destructive permission." },
   { scope: "portfolio:accounts:write", requires: "portfolio:read", label: "Allow Portfolio account editing: zero-cash creation and name, mandate or benchmark edits. Requires Portfolio account reading." },
@@ -72,7 +74,7 @@ export function OAuthConsentPage() {
   const understood = review && [...review.scopes, ...(review.available_scopes || [])].every(scope => Object.prototype.hasOwnProperty.call(scopeDescriptions, scope));
   function selectScope(scope: string, checked: boolean) {
     if (scope === "portfolio:read" && !checked) { setPortfolioIds([]); setAllPortfolios(false); }
-    setSelectedScopes(current => checked ? [...new Set([...current, scope])] : current.filter(value => value !== scope && !(scope === "portfolio:evidence" && value === "portfolio:evidence:write") && !((scope === "journal:read" && ["journal:write", "journal:delete"].includes(value)) || (scope === "portfolio:read" && ["portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"].includes(value)))));
+    setSelectedScopes(current => checked ? [...new Set([...current, scope])] : current.filter(value => value !== scope && !(scope === "portfolio:evidence" && value === "portfolio:evidence:write") && !((scope === "journal:read" && ["journal:write", "journal:delete"].includes(value)) || (scope === "portfolio:read" && ["portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:cash:evidence", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"].includes(value)))));
   }
   async function decide(decision: "approve" | "deny") {
     if (!review || writing.current || (decision === "approve" && (!name.trim() || !understood || (selectedScopes.includes("portfolio:read") && !allPortfolios && !portfolioIds.length)))) return;

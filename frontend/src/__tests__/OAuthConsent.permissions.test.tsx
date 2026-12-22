@@ -295,3 +295,17 @@ test("currency repair is separate financial consent and clears with account read
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:currency:write"], { portfolio_ids: [id], all_portfolios: false }));
 });
+
+test("keeps opening-cash evidence reading separate and dependent on account consent", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "portfolio:read", "portfolio:cash:evidence"], portfolio_options: portfolioOptions });
+  page();
+  const read = await screen.findByRole("checkbox", { name: /^Allow opening-cash evidence reading/ });
+  expect(read).toBeDisabled();
+  const account = screen.getByRole("checkbox", { name: /^Allow Portfolio account reading/ });
+  fireEvent.click(account); fireEvent.click(read);
+  expect(read).toBeChecked();
+  fireEvent.click(account); expect(read).not.toBeChecked(); expect(read).toBeDisabled();
+  fireEvent.click(account); fireEvent.click(screen.getByRole("checkbox", { name: /^Core/ })); fireEvent.click(read);
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:cash:evidence"], { portfolio_ids: [id], all_portfolios: false }));
+});

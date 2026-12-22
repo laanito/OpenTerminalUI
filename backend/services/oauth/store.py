@@ -478,6 +478,19 @@ class OAuthStore:
         return self._verify_portfolio_rows_delivery(token, portfolio_id=portfolio_id, rows=transactions,
             account_scope=account_scope, not_found=not_found, model=PortfolioTransactionORM, read_scope="portfolio:ledger")
 
+    def verify_cash_review_delivery(self, token: str, *, result: dict) -> bool:
+        from backend.agent_tools.cash_review import SCOPES, CashReviewReads, CashReviewResult
+        try: delivered=CashReviewResult.model_validate(result)
+        except Exception:return False
+        with self.sessions.begin() as db:
+            principal=self.verify_access_in_session(db,token,resource=self.settings.resource,required_scopes=SCOPES)
+            if principal is None:return False
+            expected="all_owned_current_and_future" if principal.portfolio_ids is None else "selected_owned"
+            if delivered.account_scope!=expected:return False
+            if delivered.status=="not_found":return True  # No source fields are allowed.
+            current=CashReviewReads.read_in_session(db,principal.owner_id,principal.portfolio_ids,str(delivered.portfolio_id))
+            return current.model_dump(exclude={"checked_at"})==delivered.model_dump(exclude={"checked_at"})
+
     def verify_opening_evidence_delivery(self, token: str, *, portfolio_id: str, transaction_id: str, has_evidence: bool, account_scope: str, not_found: bool = False) -> bool:
         return self._verify_portfolio_rows_delivery(token, portfolio_id=portfolio_id,
             rows=[(transaction_id, portfolio_id)] if has_evidence else [], account_scope=account_scope,
