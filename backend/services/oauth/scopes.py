@@ -21,6 +21,7 @@ PUBLIC_SCOPES = (
     "portfolio:evidence:write",
     "portfolio:currency:write",
     "portfolio:base:write",
+    "portfolio:cash:evidence",
     "portfolio:report",
     "portfolio:accounts:write",
     "portfolio:accounts:delete",

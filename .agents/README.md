@@ -1,5 +1,25 @@
 # External-agent project context
 
+Current slice (2026-12-22, after #410 merged/deployed by maintainer): read-only MCP
+portfolio_opening_cash_review under independent portfolio:cash:evidence plus
+account/connection reads. Public21-scope registry/consent/SDK parity; old grants
+unchanged. Bounded legacy eligibility/current recovered provenance+reason, source
+fingerprint and independent settings/evidence clocks; no raw manifest/actor/operation
+identity/history. Captured/partial/invalid sources unavailable without partial data;
+foreign/unapproved/missing indistinguishable. Fresh exact target/source/authority
+comparison after conversion; read-only capability, no financial write expansion.
+No new migration beyond0040/env/dependency. Retain desired client scopes, enroll
+cash evidence read, renew OAuth and refresh actual worker schemas after merge.
+Internal writer is NOT exposed; common mutation-store admission/receipt adapter
+and separate recovery-write consent remain next. Installed read-only acceptance
+pending; no source/fixture/deletion/reindex action performed. Three current fixtures
+untouched. See docs/design/v4/OPENING_CASH_REVIEW.md for safe acceptance prompt.
+Local89 related backend,69 OAuth (27 actual SDK profiles),25 consent tests and build/
+two Chrome desktop/mobile checks pass; final invalid-source delivery case checked
+separately. API/surface/mock guards current. New cases join migrated guarded PG CI;
+local PG not run/no bypass. Journal CSV acceptance stays deferred.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-21, after #409 merged): shared legacy opening-cash recovery.
 Additive0040 creates retained owner-bound outcomes plus nullable current pointer;
 no defaults/backfill/financial rewrite. Internal review/write/lookup preserve

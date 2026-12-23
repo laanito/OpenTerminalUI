@@ -1,5 +1,24 @@
 # Current project state and backlog
 
+Current slice (2026-12-22): #410 merged/deployed; MCP opening-cash review reads.
+
+- [x] Independent portfolio:cash:evidence + parent account read,21-scope enrollment/
+      consent/discovery/SDK parity; no old grant expansion or financial writes.
+      Bounded current private provenance with exact source/target/delivery guards;
+      no history/raw manifest, providers, mutation or index generation.
+- [x] Local89 backend +69 OAuth/27 actual SDK profiles;25 frontend consent tests,
+      build/two Chrome desktop/mobile acceptance checks. API/surface/mock guards
+      current; extra invalid-source delivery case checked. Existing guarded
+      migrated PG CI includes new cases; local PG not run/no bypass.
+- [ ] PR CI and installed read-only review: retain scopes/enroll cash evidence read,
+      renew OAuth and refresh actual gateway discovery. Existing0040 only, no env
+      change. Exact uniquely named Core account; no fixture creation/write/cleanup.
+- [ ] Separately consented recovery writer/common receipt admission, original
+      outcome recovery and post-commit delivery; then authorized disposable legacy
+      acceptance. Funded-base/general corrections/broader v4 remain separate.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-21): shared legacy recovery implementation after #409.
 
 - [x] Additive0040 retained outcomes/current pointer; no backfill/source relabel.
