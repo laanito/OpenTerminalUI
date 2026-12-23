@@ -1,5 +1,29 @@
 # Current project state and backlog
 
+Current slice (2026-12-23): unit-safe account reads after #413 merged.
+
+- [x] Shared bounded origin summary, validated original currency/date distinct from
+      accounting base and raw starting_cash; unknown/assumed/neutral/invalid stays
+      null, recovered clock separate. No FX/provider/financial/source/index writes.
+- [x] MCP exact/primary details with bounded owner-bound scalar projection, no raw
+      recovery narratives; list remains summary-only. REST list/detail + UI settings
+      original-unit display, unchanged draft/saved base and precise conflict copy.
+      Portfolio thesis/holdings export audit found no opening/base pair to relabel.
+- [x] Local186 related backend,71 OAuth/28 actual SDK profiles,13 settings units,
+      build/four Chrome checks; API/surface/mock/link/diff guards pass. New9 read
+      cases added to guarded migrated PG CI; local PG not run/no bypass.
+- [x] Invalid/nonfinite REST opening amount remains null, not zero or list-wide JSON
+      failure; existing MCP invalid-account behavior unchanged.19 final focused
+      REST/metadata checks pass; nullable UI type checked.
+- [ ] PR CI and refreshed installed read-only account schema smoke. Existing0040,
+      no new scopes/OAuth/env/migration. All ordinary funded edits remain blocked.
+      Current three synthetic fixtures unchanged; no cleanup authorized.
+- [ ] Explicit guarded shared funded-base settings/audit, independent remote
+      authority/receipts and authorized new positive-opening fixture per contract.
+      General corrections/broader v4 and deferred Journal CSV remain separate.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-23): #412 installed synthetic recovery accepted; funded-base
 contract before implementation.
 

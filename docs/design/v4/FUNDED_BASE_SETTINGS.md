@@ -24,11 +24,11 @@ write performs no provider lookup and promises no complete valuation or returns.
 
 ## Unit-safe read prerequisite
 
-Current `portfolio_get`/`portfolio_primary_get` detail exposes `starting_cash`
-beside `currency`, but does not independently expose the opening unit. REST account
-responses also retain the raw opening amount. Before admitting funded edits:
+The [unit-safe read implementation](PORTFOLIO_READS.md) now separates the raw
+opening amount's original-unit evidence from current base in MCP detail/primary,
+REST list/detail and settings labels. No funded writer is enabled. Its contract:
 
-- Add a bounded, narrative-free opening-origin projection to account-detail reads
+- Provide a bounded, narrative-free opening-origin projection to account-detail reads
   and relevant REST consumers/labels. Keep `currency` explicitly the current base;
   `starting_cash` remains the unchanged native recorded opening amount. Never
   replace it with a converted value to make those fields appear to match.
@@ -36,7 +36,7 @@ responses also retain the raw opening amount. Before admitting funded edits:
   evidence separately. Expose a validated original unit/boundary only when supported
   by capture/recovery; unknown units stay null rather than inheriting current base.
   Include recovery revision/time when applicable, without private provenance text.
-- Proposed detail shape: `opening_cash_origin` with `origin_status`, `currency`,
+- Implemented detail shape: `opening_cash_origin` with `origin_status`, `currency`,
   `boundary_date`, `evidence_revision`, `evidence_recorded_at` and `origin_issue`.
   Here `currency`/boundary describe validated original evidence only. They are
   null for an unverified legacy assumption or neutral uncaptured zero; existing
@@ -146,8 +146,9 @@ this workflow; immutable retained audit is not a new account-deletion cascade.
 
 ## Delivery order and acceptance
 
-1. Deliver the unit-safe account/read-label prerequisite with the shared resolver
-   and strict transport tests. Ordinary funded edits remain blocked.
+1. Implemented: unit-safe account/read-label prerequisite with shared resolver,
+   bounded projections and actual SDK schemas. Installed read-only schema smoke
+   remains pending; ordinary funded edits stay blocked.
 2. Implement the guarded shared funded-base operation and retained original audit.
    Cover valid capture and recovered origins, mismatches, missing/assumed sources,
    no-op clocks, recovery races, settings/deletion serialization, rollback and

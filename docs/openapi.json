@@ -14876,6 +14876,95 @@
         "title": "OpenScriptRunResponse",
         "type": "object"
       },
+      "OpeningCashOriginSummary": {
+        "additionalProperties": false,
+        "description": "Validated original units only; no reporting assumption, rate or narrative.",
+        "properties": {
+          "boundary_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Captured or documented original calendar boundary, not a verified funding date. Null for unverified origins.",
+            "title": "Boundary Date"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "maxLength": 8,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Validated original opening unit, independent of current accounting base. Null for assumed/unknown/invalid origin or neutral uncaptured zero.",
+            "title": "Currency"
+          },
+          "evidence_recorded_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Later evidence recording wall time, separate from the original boundary; persisted timezone is not independently verified.",
+            "title": "Evidence Recorded At"
+          },
+          "evidence_revision": {
+            "anyOf": [
+              {
+                "maximum": 9.223372036854776e+18,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Revision"
+          },
+          "origin_issue": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin Issue"
+          },
+          "origin_status": {
+            "description": "Internal origin-consistency status; not independent verification of funding or historical availability.",
+            "enum": [
+              "recorded",
+              "recovered",
+              "legacy_assumed",
+              "zero",
+              "unavailable"
+            ],
+            "title": "Origin Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "origin_status",
+          "currency",
+          "boundary_date"
+        ],
+        "title": "OpeningCashOriginSummary",
+        "type": "object"
+      },
       "OptimizePayload": {
         "properties": {
           "config": {
@@ -16827,6 +16916,9 @@
             ],
             "title": "Net Liquidation Value"
           },
+          "opening_cash_origin": {
+            "$ref": "#/components/schemas/OpeningCashOriginSummary"
+          },
           "realized_pnl": {
             "anyOf": [
               {
@@ -16845,8 +16937,16 @@
             "type": "integer"
           },
           "starting_cash": {
-            "title": "Starting Cash",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unchanged finite recorded native opening amount, not current cash or a converted amount. Null for invalid amount, never substituted zero.",
+            "title": "Starting Cash"
           },
           "total_cost": {
             "anyOf": [
@@ -16900,6 +17000,7 @@
           "benchmark_symbol",
           "currency",
           "starting_cash",
+          "opening_cash_origin",
           "created_at",
           "total_cost",
           "total_value",
@@ -17546,11 +17647,26 @@
             ],
             "title": "Net Liquidation Value"
           },
+          "opening_cash_origin": {
+            "$ref": "#/components/schemas/OpeningCashOriginSummary"
+          },
           "revision": {
             "default": 1,
             "minimum": 1.0,
             "title": "Revision",
             "type": "integer"
+          },
+          "starting_cash": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Unchanged finite recorded native opening amount; null for an invalid amount, never substituted zero. Its original unit is independent of current currency; inspect opening_cash_origin.",
+            "title": "Starting Cash"
           },
           "total_value": {
             "anyOf": [
@@ -17570,6 +17686,8 @@
           "description",
           "benchmark_symbol",
           "currency",
+          "starting_cash",
+          "opening_cash_origin",
           "created_at",
           "total_value",
           "cash_balance",

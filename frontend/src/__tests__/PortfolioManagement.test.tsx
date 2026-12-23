@@ -91,7 +91,7 @@ it("explains opening-cash denomination conflicts, retains the draft and allows r
   fireEvent.change(screen.getByLabelText("Portfolio thesis"),{target:{value:"Retained mandate draft"}});
   fireEvent.change(screen.getByLabelText("Accounting base currency"),{target:{value:"EUR"}});
   fireEvent.click(screen.getByRole("button",{name:"Save portfolio settings"}));
-  expect(await screen.findByRole("alert")).toHaveTextContent("Restore the original base currency");
+  expect(await screen.findByRole("alert")).toHaveTextContent("Restore the saved accounting base");
   expect(screen.getByRole("alert")).not.toHaveTextContent("settings changed");
   expect(screen.getByLabelText("Portfolio thesis")).toHaveValue("Retained mandate draft");
   expect(screen.getByLabelText("Accounting base currency")).toHaveValue("EUR");
@@ -100,4 +100,26 @@ it("explains opening-cash denomination conflicts, retains the draft and allows r
   fireEvent.click(screen.getByRole("button",{name:"Save portfolio settings"}));
   await waitFor(()=>expect(changed).toHaveBeenCalledTimes(1));
   expect(api.update).toHaveBeenLastCalledWith("p1",expect.objectContaining({currency:"USD",description:"Retained mandate draft",expected_revision:3}));
+});
+
+it("labels native opening cash independently of saved and draft accounting base", async () => {
+  render(<PortfolioSettingsDialog portfolio={{ id:"p1",name:"Captured",currency:"EUR",starting_cash:100,revision:3,
+    opening_cash_origin:{origin_status:"recorded",currency:"USD",boundary_date:"2026-01-01",evidence_revision:null,evidence_recorded_at:null,origin_issue:null} }} onClose={vi.fn()} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+  const opening=screen.getByRole("region",{name:"Recorded opening cash"});
+  expect(opening).toHaveTextContent("100 USD");
+  expect(opening).toHaveTextContent("Recorded at creation");
+  fireEvent.change(screen.getByLabelText("Accounting base currency"),{target:{value:"GBP"}});
+  expect(opening).toHaveTextContent("100 USD");
+  expect(opening).not.toHaveTextContent("100 EUR"); expect(opening).not.toHaveTextContent("100 GBP");
+  await waitFor(()=>expect(api.holdings).toHaveBeenCalled());
+  expect(api.update).not.toHaveBeenCalled();
+});
+
+it.each(["legacy_assumed","zero","unavailable"] as const)("keeps %s original units unverified instead of borrowing current base", async (status) => {
+  render(<PortfolioSettingsDialog portfolio={{ id:"p1",name:"Legacy",currency:"USD",starting_cash:status==="zero"?0:100,
+    opening_cash_origin:{origin_status:status,currency:null,boundary_date:null,evidence_revision:null,evidence_recorded_at:null,origin_issue:null} }} onClose={vi.fn()} onChanged={vi.fn()} onDeleted={vi.fn()} />);
+  const opening=screen.getByRole("region",{name:"Recorded opening cash"});
+  expect(opening).not.toHaveTextContent("USD");
+  expect(opening).toHaveTextContent(status==="zero"?"unit not recorded":status==="unavailable"?"unit unavailable":"unit unverified");
+  await waitFor(()=>expect(api.holdings).toHaveBeenCalled());
 });
