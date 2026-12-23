@@ -7,6 +7,9 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 ## [Unreleased]
 
 ### Added
+- Expose validated opening-cash unit provenance separately from current accounting
+  base in account detail/primary reads and Portfolio settings. Legacy unknown units
+  stay null; no conversion, new write authority or migration. Refresh MCP schemas.
 - Separately consented MCP opening-cash recovery and original-outcome lookup under
   `portfolio:cash:evidence:write` plus cash-evidence/account reads. Flat guarded
   inputs, atomic audit/receipts and original before/after evidence; no amount/base

@@ -13,6 +13,20 @@ from backend.main import app
 pytestmark = pytest.mark.usefixtures("isolated_portfolio_http_db")
 
 
+def test_invalid_native_opening_amount_stays_unavailable_in_list_and_detail():
+    from backend.models import PortfolioORM
+    client=TestClient(app);headers=_auth_headers(client)
+    identity=client.post("/api/portfolios",headers=headers,json={"name":"Synthetic invalid opening","starting_cash":100}).json()["id"]
+    with app.state.db_session_factory.begin() as db:db.get(PortfolioORM,identity).starting_cash=float("inf")
+    listing=client.get("/api/portfolios",headers=headers)
+    detail=client.get(f"/api/portfolios/{identity}",headers=headers)
+    assert listing.status_code==detail.status_code==200
+    item=next(row for row in listing.json()["items"] if row["id"]==identity)
+    for row in (item,detail.json()):
+        assert row["starting_cash"] is None and row["cash_balance"] is None
+        assert row["opening_cash_origin"]["origin_status"]=="unavailable" and row["opening_cash_origin"]["currency"] is None
+
+
 def test_rest_consumers_use_recovered_evidence_without_exposing_private_repair_text(monkeypatch):
     from backend.models import PortfolioORM
     from backend.services.portfolio_cash_recovery import review_recovery, recover_opening_cash, RecoveryRequest
@@ -66,6 +80,9 @@ def test_rest_consumers_use_captured_cash_unit_and_boundary_without_enabling_bas
     assert detail["cash_balance"]==listing["cash_balance"]==analytics["cash_balance"]==report["metrics"]["cash_balance"]["value"]==80
     assert detail["net_liquidation_value"]==80 and analytics["annualized_return"]==0
     assert detail["accounting"]["opening_cash"]["native"]=={"amount":100,"currency":"USD"}
+    assert detail["currency"]=="EUR" and detail["starting_cash"]==100
+    assert detail["opening_cash_origin"]["currency"]=="USD" and detail["opening_cash_origin"]["origin_status"]=="recorded"
+    assert listing["starting_cash"]==100 and listing["opening_cash_origin"]==detail["opening_cash_origin"]
     assert calls and all(call==("USD","EUR",date(2026,1,1)) for call in calls)
     with app.state.db_session_factory.begin() as db:
         row=db.get(PortfolioORM,identity);row.opening_cash_recorded_amount=200

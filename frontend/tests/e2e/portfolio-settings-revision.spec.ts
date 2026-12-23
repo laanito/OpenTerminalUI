@@ -58,7 +58,7 @@ test("@smoke Portfolio opening-cash unit conflict explains recovery without losi
   await dialog.getByLabel("Portfolio thesis").fill("Keep denomination draft");
   await dialog.getByLabel("Accounting base currency").selectOption("EUR");
   await dialog.getByRole("button",{name:"Save portfolio settings",exact:true}).click();
-  await expect(dialog.getByRole("alert")).toContainText("Restore the original base currency");
+  await expect(dialog.getByRole("alert")).toContainText("Restore the saved accounting base");
   await expect(dialog.getByRole("alert")).not.toContainText("settings changed");
   await expect(dialog.getByLabel("Portfolio thesis")).toHaveValue("Keep denomination draft");
   await expect(dialog.getByLabel("Accounting base currency")).toHaveValue("EUR");
@@ -68,3 +68,24 @@ test("@smoke Portfolio opening-cash unit conflict explains recovery without losi
   await dialog.getByRole("button",{name:"Save portfolio settings",exact:true}).click();
   await expect(dialog).toHaveCount(0);expect(saves).toHaveLength(2);
 });
+
+for (const width of [1440,390]) {
+  test(`@smoke Portfolio opening amount retains original units beside a different base at ${width}px`, async ({page},info) => {
+    await page.setViewportSize({width,height:1000}); await portfolioAcceptanceRoutes(page);
+    let writes=0;
+    await page.route("**/api/portfolios",route=>route.fulfill({json:{items:[{id:"p1",name:"Core",currency:"EUR",starting_cash:100,revision:3,
+      opening_cash_origin:{origin_status:"recorded",currency:"USD",boundary_date:"2026-01-01",evidence_revision:null,evidence_recorded_at:null,origin_issue:null}}]}}));
+    await page.route("**/api/portfolios/p1",route=>{writes++;return route.fulfill({status:500,json:{detail:"No settings write authorized by this test"}});});
+    await page.goto("/equity/portfolio?portfolio=p1&reporting_currency=USD");
+    await page.getByRole("button",{name:"Portfolio settings",exact:true}).click();
+    const dialog=page.getByRole("dialog",{name:"Portfolio settings · Core",exact:true});
+    const native=dialog.getByRole("region",{name:"Recorded opening cash",exact:true});
+    await expect(native).toContainText("100 USD");
+    await expect(dialog.getByLabel("Accounting base currency")).toHaveValue("EUR");
+    await dialog.getByLabel("Accounting base currency").selectOption("GBP");
+    await expect(native).toContainText("100 USD"); await expect(native).not.toContainText("100 GBP");
+    expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+    await page.screenshot({path:info.outputPath("opening-unit-separate-from-base.png"),fullPage:true,animations:"disabled"});
+    await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0); expect(writes).toBe(0);
+  });
+}
