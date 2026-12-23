@@ -478,6 +478,27 @@ class OAuthStore:
         return self._verify_portfolio_rows_delivery(token, portfolio_id=portfolio_id, rows=transactions,
             account_scope=account_scope, not_found=not_found, model=PortfolioTransactionORM, read_scope="portfolio:ledger")
 
+    def verify_cash_recovery_delivery(self, token: str, *, tool: str, result: dict) -> bool:
+        from backend.agent_tools.cash_recovery import SCOPES, TOOL, CashRecoveries, CashRecoveryResult
+        from backend.models import AgentMutationReceipt
+        try:delivered=CashRecoveryResult.model_validate(result)
+        except Exception:return False
+        with self.sessions.begin() as db:
+            principal=self.verify_access_in_session(db,token,resource=self.settings.resource,required_scopes=SCOPES)
+            if principal is None:return False
+            if delivered.status=="not_found":return tool=="portfolio_opening_cash_operation_get"
+            if tool not in {TOOL,"portfolio_opening_cash_operation_get"}:return False
+            receipt=delivered.receipt
+            stored=db.get(AgentMutationReceipt,(principal.owner_id,receipt.operation_id))
+            if stored is None or any(getattr(stored,key)!=getattr(receipt,key) for key in
+                    ("tool","target_id","result_code","record_id","resource_revision","committed_at")):return False
+            try:
+                CashRecoveries.authorize(db,principal,receipt.target_id)
+                row,original=CashRecoveries.original_change(db,principal.owner_id,receipt.target_id)
+            except Exception:return False
+            return (row["revision"]==receipt.resource_revision and row["result_code"]==receipt.result_code
+                and original==delivered.change)
+
     def verify_cash_review_delivery(self, token: str, *, result: dict) -> bool:
         from backend.agent_tools.cash_review import SCOPES, CashReviewReads, CashReviewResult
         try: delivered=CashReviewResult.model_validate(result)

@@ -1,5 +1,31 @@
 # External-agent project context
 
+Current slice (2026-12-23): #411 installed read accepted after fresh OAuth exposed
+cash-review capability/tool. Uniquely selected account ready/evidence0/current
+evidence absent; no values/dates/funding facts inferred, no source modification.
+Next: portfolio_opening_cash_recover + portfolio_opening_cash_operation_get under
+independent portfolio:cash:evidence:write and BOTH cash-evidence/account reads.
+Public22-scope registry/consent/SDK parity, new effective write capability/financial
+flag. Flat documented unit/date/provenance/reason plus original evidence revision/
+fingerprint. Common mutation admission/locks/receipt/audit wrap shared domain;
+existing0040 only. Retained before/after/private evidence, exact replay and no-op
+recording-time semantics; original recovery after correction/deletion. No adoption
+of internal-only outcomes as new MCP commits. Exact operation/account, stored
+receipt/immutable original evidence and live authority rechecked after conversion.
+No amount/base/holding/ledger/capture edits, FX/provider/model/embedding calls.
+Owned derived portfolio invalidation atomic; no-op/replay preserve newer source.
+Retain enrolled scopes/add cash-evidence WRITE, renew OAuth, refresh actual worker
+schemas; no env/dependency/migration change. Installed success-case writes remain
+pending explicit facts or a disposable legacy environment. Do not clear capture
+on Core/existing fixtures. Three current fixtures untouched, no cleanup authorized.
+See docs/design/v4/OPENING_CASH_WRITES.md. Funded-base/general corrections/broader
+v4 remain; Journal CSV acceptance stays deferred. Local guarded PG not run/no bypass.
+Validation:132 related backend checks plus final19 remote recovery checks (overlap),
+71 OAuth/28 real SDK profiles and final parent/full-profile rechecks,26 frontend
+consent tests, build/two Chrome desktop/mobile checks. API/surface/mock guards,
+Markdown links and diff checks pass. PR CI pending; no installed mutation test.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-22, after #410 merged/deployed by maintainer): read-only MCP
 portfolio_opening_cash_review under independent portfolio:cash:evidence plus
 account/connection reads. Public21-scope registry/consent/SDK parity; old grants

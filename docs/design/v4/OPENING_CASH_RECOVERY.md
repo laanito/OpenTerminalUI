@@ -1,8 +1,10 @@
 # Audited recovery of legacy opening-cash evidence
 
 Status: shared storage/domain/resolver implementation, followed by a separately
-consented [read-only MCP review](OPENING_CASH_REVIEW.md). No public recovery write
-API/tool or write permission is enabled. This follows the accepted read-only
+consented [read-only MCP review](OPENING_CASH_REVIEW.md).
+[Separately consented MCP writes](OPENING_CASH_WRITES.md) now wrap the internal
+service with shared admission/receipts and original-outcome delivery checks.
+This follows the accepted read-only
 [valuation slice](OPENING_CASH_VALUATION.md). Funded-base edits remain blocked.
 
 ## Current implementation and deployment
@@ -17,8 +19,8 @@ disappears with the account. No existing installed account was changed.
 `portfolio_cash_recovery.py` provides internal owner-scoped review, guarded write
 and original-outcome lookup. Callers must supply trusted actor/authority, own the
 transaction and roll back on failure. Returned outcomes are flushed, not claimed
-committed before caller commit. They are domain manifests, not new public MCP
-mutation receipts. The later remote adapter must use the existing mutation store
+committed before caller commit. They are domain manifests, distinct from MCP
+mutation receipts. The remote adapter uses the existing mutation store
 for admission, receipt/audit atomicity, scoped recovery and delivery rechecks.
 `recovery_manifest_id` supplies the stable server-selected target for that wrapper.
 
@@ -44,7 +46,7 @@ Refresh actual MCP output schemas after deploy. The internal implementation adde
 no scope or OAuth reauthorization; subsequent read-only review has its own new
 permission and consent, as documented above. No environment variable or dependency
 is added. No installed write test is requested for this internal slice; the
-independently consented remote writer remains next.
+subsequent remote writer requires new write consent as documented separately.
 
 ## Purpose and limit
 
