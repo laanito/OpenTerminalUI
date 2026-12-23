@@ -18,7 +18,7 @@ dependency or migration beyond already-required0040.
 It does not set `financial_writes=true`. Account metadata, reporting, recorded-unit
 repair, zero-opening base settings and transaction-opening evidence permissions
 do not independently grant it. Transaction openings are non-cash positions; this
-tool concerns an account's recorded opening cash.
+tool concerns an account's recorded opening cash. Subsequent [write/recovery tools](OPENING_CASH_WRITES.md) add separate financial consent; this read permission alone still authorizes no repair.
 
 ## Result and guards
 
@@ -67,3 +67,9 @@ coverage includes actual SDK discovery/output, scope/parent parity, old grants,
 bounded private content, exact target and live source/authority delivery checks.
 New cases run in the existing guarded migrated PostgreSQL lane; local PostgreSQL
 was not run and no test guard was bypassed.
+
+After #411, maintainer/Hermes accepted installed review: fresh OAuth exposed the
+capability and tool, one uniquely selected permitted account returned ready with
+evidence revision zero, null recovered evidence and all expected guard fields.
+No data was inferred or modified. This is read-only observed-case acceptance;
+write authority and success-case recovery remain separate.

@@ -1,5 +1,28 @@
 # Current project state and backlog
 
+Current slice (2026-12-23): read acceptance complete; remote cash recovery/receipts.
+
+- [x] #411 installed read-only ready/evidence0/null recovered state accepted after
+      OAuth; no schema/tool error, no private financial facts inferred or changed.
+- [x] Independent cash-evidence WRITE plus both read parents,22-scope parity,
+      new effective write/financial flags. Flat guarded facts, common mutation
+      admission/receipt/audit/locks and shared domain; original before/after and
+      no-op clocks, exact replay/correction/deletion recovery, scoped invalidation.
+      Post-conversion request/context/receipt/evidence/current-authority rechecks.
+- [x] Local132 related backend +final19 recovery checks (overlap),71 OAuth/28 actual
+      SDK profiles plus final parent/full-profile checks,26 consent unit tests,
+      build/two Chrome viewport checks. API/surface/mock/link/diff guards pass.
+      New cases join existing guarded migrated PG CI; local PG not run/no bypass.
+- [ ] PR CI and separately authorized installed success case. Existing0040 only;
+      retain desired scopes/add portfolio:cash:evidence:write, renew OAuth and refresh
+      actual schemas. No existing source/fixture manipulation authorized; use owner-
+      supplied explicit evidence or a disposable legacy environment. No Core writes,
+      capture clearing, synthetic cleanup or index generation performed.
+- [ ] Funded-base authority/conflicts/receipts, general corrections and broader v4;
+      Journal CSV installed acceptance remains deferred.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-22): #410 merged/deployed; MCP opening-cash review reads.
 
 - [x] Independent portfolio:cash:evidence + parent account read,21-scope enrollment/

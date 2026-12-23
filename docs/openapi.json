@@ -6491,6 +6491,7 @@
                     "portfolio:currency:write",
                     "portfolio:base:write",
                     "portfolio:cash:evidence",
+                    "portfolio:cash:evidence:write",
                     "portfolio:report",
                     "portfolio:accounts:write",
                     "portfolio:accounts:delete",
@@ -6498,7 +6499,7 @@
                   ],
                   "type": "string"
                 },
-                "maxItems": 21,
+                "maxItems": 22,
                 "type": "array"
               },
               {

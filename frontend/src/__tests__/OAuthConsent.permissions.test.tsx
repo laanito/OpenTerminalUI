@@ -309,3 +309,20 @@ test("keeps opening-cash evidence reading separate and dependent on account cons
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:cash:evidence"], { portfolio_ids: [id], all_portfolios: false }));
 });
+
+test("opening-cash recovery is separate financial consent and clears through both parents", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "portfolio:read", "portfolio:cash:evidence", "portfolio:cash:evidence:write"], portfolio_options: [{ id, name: "Core" }] });
+  page();
+  const write = await screen.findByRole("checkbox", { name: /^Allow opening-cash evidence recovery/ });
+  const read = screen.getByRole("checkbox", { name: /^Allow opening-cash evidence reading/ });
+  const account = screen.getByRole("checkbox", { name: /^Allow Portfolio account reading/ });
+  expect(write).toBeDisabled(); fireEvent.click(account); expect(write).toBeDisabled();
+  fireEvent.click(read); expect(write).not.toBeChecked(); fireEvent.click(write);
+  expect(screen.getByRole("list", { name: "Requested permissions" })).toHaveTextContent("Changes valuation/history interpretation");
+  fireEvent.click(read); expect(write).not.toBeChecked(); expect(write).toBeDisabled();
+  fireEvent.click(read); fireEvent.click(write); fireEvent.click(account);
+  expect(read).not.toBeChecked(); expect(write).not.toBeChecked();
+  fireEvent.click(account); fireEvent.click(screen.getByRole("checkbox", { name: /^Core/ })); fireEvent.click(read); fireEvent.click(write);
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:cash:evidence", "portfolio:cash:evidence:write"], { portfolio_ids: [id], all_portfolios: false }));
+});
