@@ -1,5 +1,29 @@
 # External-agent project context
 
+Current slice (2026-12-23, after #412 merged/installed synthetic acceptance): cash
+recovery flow accepted on the separately authorized pinned empty base fixture.
+Original creation receipt and metadata/settings3/zero/empty children verified;
+EUR evidence1/replay, stale conflict without receipt, no-op clocks and USD evidence2,
+original EUR outcome recovery, final unchanged settings3/zero/empty children.
+No providers/AI/indexing/funding/trades/capture clearing/deletion. Other accounts
+including Core and populated fixtures unchanged. That base fixture now has synthetic
+recovered evidence2; it is no longer an unreviewed virgin-origin fixture. All three
+remain; no further modification or cleanup authorized. Receipt target is manifest,
+change.portfolio_id is account; do not copy model narrative shorthand into identity
+claims. IDs withheld from public documentation.
+Next contract: docs/design/v4/FUNDED_BASE_SETTINGS.md, documentation only. First
+make account detail/REST labels independently unit-safe: current MCP detail has raw
+starting_cash beside current base without opening unit. Then explicit guarded
+shared funded-base operation, retained origin-aware original audit and separately
+consented remote surface. Existing zero-opening grant/ordinary REST guard stay.
+Proposed scope/tools are NOT enrolled/implemented; no migration/env/OAuth/test now.
+Funded eligibility needs positive finite amount and valid recorded/recovered origin;
+no assumptions, numeric conversion, source rewrite or provider work on settings write.
+Future acceptance needs separately authorized new funded captured-origin fixture;
+do not alter zero fixture/opening cash/real account to force eligibility.
+Journal CSV/general correction/broader v4 remain separate. Earlier snapshots below
+are historical.
+
 Current slice (2026-12-23): #411 installed read accepted after fresh OAuth exposed
 cash-review capability/tool. Uniquely selected account ready/evidence0/current
 evidence absent; no values/dates/funding facts inferred, no source modification.

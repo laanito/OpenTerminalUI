@@ -101,8 +101,13 @@ used a separately authorized fixture; other accounts stayed untouched. All three
 current fixtures remain, with no deletion authorized. Journal CSV acceptance
 remains deferred.
 
-Funded-base changes still require independent original opening-cash denomination
-and boundary semantics across reporting/history/legacy consumers, explicit
-conversion-versus-setting intent, audit and recovery. Current labels cannot prove
-the original denomination of already edited accounts. General financial correction,
-broader Portfolio/research management and other v4 work remain separate items.
+Origin capture, shared valuation and legacy recovery are now implemented, with
+installed synthetic recovery acceptance after #412. The originally empty base-test
+fixture retains synthetic cash evidence at revision2 while settings remain rev3,
+opening cash zero and holdings/ledger empty. It is not a funded fixture.
+
+The next [funded-base contract](FUNDED_BASE_SETTINGS.md) requires unit-safe account
+reads before an explicit separately consented writer. Existing zero-opening grants
+do not expand. Current labels cannot prove original units; no provider-backed
+conversion occurs through a settings write. General correction, broader Portfolio/
+research management and other v4 work remain separate items.
