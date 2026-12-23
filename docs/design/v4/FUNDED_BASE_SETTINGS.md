@@ -1,0 +1,172 @@
+# Reviewed funded-account base settings
+
+Status: implementation contract only. This document enables no writer, tool,
+scope or migration. The existing [zero-opening base permission](BASE_CURRENCY_SETTINGS.md)
+and shared ordinary settings guard remain restricted to finite zero opening cash.
+
+The origin [capture](OPENING_CASH_ORIGIN.md), [valuation](OPENING_CASH_VALUATION.md)
+and [legacy recovery](OPENING_CASH_WRITES.md) prerequisites are implemented.
+Installed recovery acceptance exercised a zero-opening synthetic account, not a
+funded change or real-account repair. It does not open the funded gate.
+
+## Intended effect
+
+Change an account's current accounting base while preserving its original recorded
+opening amount/unit/boundary and every native holding, ledger and fee field.
+This is a reporting-setting change. It is not FX execution, a funding event,
+conversion/relabeling of stored money, broker action or verification of balances.
+
+For example, an account can retain opening cash of 100 USD at its recorded origin
+while its current accounting base becomes EUR. Reads convert the USD origin at
+its documented boundary; they must not treat the unchanged numeric 100 as EUR.
+Valuation can remain partial because of unrelated source/FX gaps. The settings
+write performs no provider lookup and promises no complete valuation or returns.
+
+## Unit-safe read prerequisite
+
+Current `portfolio_get`/`portfolio_primary_get` detail exposes `starting_cash`
+beside `currency`, but does not independently expose the opening unit. REST account
+responses also retain the raw opening amount. Before admitting funded edits:
+
+- Add a bounded, narrative-free opening-origin projection to account-detail reads
+  and relevant REST consumers/labels. Keep `currency` explicitly the current base;
+  `starting_cash` remains the unchanged native recorded opening amount. Never
+  replace it with a converted value to make those fields appear to match.
+- Identify `recorded`, `recovered`, neutral zero, legacy assumption and invalid
+  evidence separately. Expose a validated original unit/boundary only when supported
+  by capture/recovery; unknown units stay null rather than inheriting current base.
+  Include recovery revision/time when applicable, without private provenance text.
+- Proposed detail shape: `opening_cash_origin` with `origin_status`, `currency`,
+  `boundary_date`, `evidence_revision`, `evidence_recorded_at` and `origin_issue`.
+  Here `currency`/boundary describe validated original evidence only. They are
+  null for an unverified legacy assumption or neutral uncaptured zero; existing
+  reporting's explicitly assumed numerical convention remains separately labeled.
+  A detail can therefore show `starting_cash=100`, current `currency=EUR` and
+  opening-origin `currency=USD` without suggesting that money was converted in
+  storage. Do not copy the report's assumed legacy unit into a validated-unit field.
+- Reuse the shared origin resolver and bounded recovery projections. No providers,
+  money conversion or raw audit/narrative materialization for account reads.
+  Existing report/history evidence remains separate from account metadata.
+- Audit shared research text, exports and UI/API labels that combine opening cash
+  and current base. Prevent mislabeled money from becoming an indexed assumption.
+  Update API reference, strict MCP output schemas, tool descriptions and tests
+  together. Refresh clients retaining closed output schemas after deployment.
+
+This prerequisite adds no funded-write authority or inferred evidence. Keep the
+ordinary REST patch and zero-opening MCP behavior unchanged while it is delivered.
+
+## Eligibility, review and conflicts
+
+Funded eligibility requires finite, strictly positive recorded opening cash and a
+valid independent origin in state `recorded` or `recovered`. The origin amount must
+exactly match `starting_cash`; currency/boundary and recovery binding must validate.
+Legacy assumptions, absent/partial/invalid capture, stale or foreign recovery,
+amount mismatches and invalid dates cannot authorize an edit. Do not repair them
+automatically. Zero-opening accounts continue through the existing zero workflow.
+
+A bounded owned-account review returns current base/settings revision, opening
+amount, validated original unit/boundary/origin status, any evidence revision and
+recording time, plus a source fingerprint. Exclude provenance/reasons, raw audit,
+holdings/ledger bodies, quotes, rates, valuations and generated answers.
+Missing/foreign/unapproved targets must remain indistinguishable.
+
+The fingerprint binds owner/account identity, current base/settings revision,
+opening amount/creation timestamp, raw capture fields, recovery pointer and the
+current bounded recovery source. It is a live guard, not a persisted approval,
+ledger-content clock, quote/FX snapshot or independent verification. Concurrent
+native trades do not become content conflicts solely because they occurred.
+
+Writes require the exact account, reviewed settings revision AND fingerprint,
+explicit supported target base, nonblank bounded reason and explicit fixed intent
+`reporting_base_setting_only`. Refresh the source under the same owner/account
+locking order as recovery, settings and deletion. Revalidate origin and guards
+even for a new same-base no-op. Evidence changes that do not advance settings
+revision must still invalidate the review. Reject stale guards without an outcome
+receipt; never auto-advance them or recapture original facts from current labels.
+
+## Authority and shared writer
+
+Proposed new scope: `portfolio:base:funded:write` plus `portfolio:read` and
+`connection:read`, with exact selected-account or all-owned owner consent.
+Proposed curated tools: `portfolio_funded_base_review`, `portfolio_funded_base_set`
+and `portfolio_funded_base_operation_get`. Final names must be consistent across
+registry, consent UI, discovery, SDK schemas and delivery checks when implemented.
+Do not enroll these proposed names yet; they are not public capabilities.
+
+The new permission authorizes only this bounded narrative-free review and funded
+setting workflow. It does not imply zero-opening base changes, origin recovery,
+cash-evidence narratives/history, trading, holdings/ledger reads or corrections.
+Those remain independently consented. Existing `portfolio:base:write`, cash-evidence
+write, metadata and currency-repair grants gain no funded authority. The funded
+capability sets `financial_writes=true` because accounting interpretation changes.
+
+Implement an explicit shared domain operation with required intent/source guards,
+not an `allow_nonzero` flag in public metadata patches. The trusted operation may
+change only `currency` and the resulting account SETTINGS revision after origin
+validation. It must not update capture, recovery pointer/evidence clock, starting
+cash, native rows, source dates or prior operation outcomes. A same-base no-op
+preserves settings revision, evidence and existing derived research.
+
+Source change, original manifest, common mutation receipt/audit and necessary
+owned derived-source invalidation commit atomically. Use current mutation-store
+admission/bounded request rules. No provider, FX, model or embedding calls. Verify
+that any research invalidation is limited to sources whose interpreted text changes;
+independent Notes, Journal and saved evidence remain intact. Indexing is separately
+not requested/not checked, never implied ready. Financial writes require caller
+transaction rollback on failure; no partial manifest or setting is acceptable.
+
+## Original outcomes and deletion
+
+An additive retained manifest must preserve original account identity, before/after
+base, original prior/resulting settings revisions, reason/intent, reviewed source
+fingerprint and bounded original-origin scalars (including evidence version/time).
+Recovery must not consult later origin evidence to reconstruct that original trace.
+No account FK may erase original receipts/manifests on account deletion; owner
+retention/deletion rules remain consistent with existing mutation evidence.
+
+`receipt.target_id` is the manifest UUID; the account UUID is separate.
+`resource_revision` is the ORIGINAL resulting settings revision, not origin
+revision, current settings or manifest version. Updated base advances settings
+once; guarded no-op records `unchanged` at the existing settings revision.
+
+Exact retries retain the original operation ID, account, intent, guards, base and
+reason. They return original outcomes after later base/origin edits or deletion,
+without reverting, recreating or repeating invalidation. Changed intent under an
+old ID conflicts. Reconcile uncertain acknowledgement using the SAME operation
+ID; `not_found` does not prove a request is no longer in flight. Never generate a
+replacement ID or refresh conflicting guards automatically.
+
+After result conversion, recheck current original-target authority, exact requested
+operation/account, stored receipt and immutable original evidence. Revocation can
+withhold an acknowledgement after commit. Source deletion or changed current
+settings cannot convert original-outcome recovery into a new mutation. A reused
+foreign account UUID must not inherit authority from a retained receipt.
+Existing deletion reviews must bind every live source introduced or changed by
+this workflow; immutable retained audit is not a new account-deletion cascade.
+
+## Delivery order and acceptance
+
+1. Deliver the unit-safe account/read-label prerequisite with the shared resolver
+   and strict transport tests. Ordinary funded edits remain blocked.
+2. Implement the guarded shared funded-base operation and retained original audit.
+   Cover valid capture and recovered origins, mismatches, missing/assumed sources,
+   no-op clocks, recovery races, settings/deletion serialization, rollback and
+   unchanged numeric/native/source fields. Freeze additive migration/rollback.
+3. Add independently consented MCP review/set/original lookup through the common
+   mutation store. Cover parent/grant non-expansion, scoped private reads, admission,
+   replay after correction/deletion, original context, post-commit revocation and
+   actual SDK/client-schema parity. Include new cases in guarded migrated PG CI;
+   never bypass the local PostgreSQL test guard.
+4. Request installed synthetic acceptance only with a newly and explicitly
+   authorized positive-opening fixture created through a supported flow retaining
+   valid creation capture. A deposit into a zero-opening account does not make
+   recorded opening cash nonzero; do not rewrite opening cash/capture to fake it.
+   Pin receipt/account identity and all numeric/source fields before testing.
+
+No installed writes follow from this contract. The three existing synthetic
+accounts remain for inspection; the formerly empty base-test account now has
+synthetic recovered cash evidence at revision 2, while settings revision remains 3,
+opening amount remains zero and holdings/ledger remain empty. Do not reuse or
+alter it as a funded fixture. Core Portfolio and other accounts are not test
+fallbacks. No cleanup is authorized. General financial corrections, broader v4
+management and deferred Journal CSV acceptance remain separate work.

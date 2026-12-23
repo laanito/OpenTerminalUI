@@ -76,10 +76,26 @@ rotated-grant recovery. UI checks cover separate financial consent and parent
 clearing at desktop/mobile widths. New cases join migrated guarded PostgreSQL CI;
 local PostgreSQL was not run and no test guard was bypassed.
 
-No installed account or synthetic fixture has been modified. Success-case live
-acceptance remains pending separately authorized evidence or a disposable legacy
-test environment. Supported account creation captures origins, so it cannot make
-an eligible legacy fixture. Do not clear capture on Core Portfolio or any existing
-fixture, or substitute a real account to make a test pass. All three current
-fixtures stay untouched; no cleanup is authorized. Journal CSV acceptance stays
-deferred. Funded-base changes/general corrections remain separate work.
+After #412, maintainer/Hermes completed the separately authorized synthetic flow
+on the pinned empty base-settings fixture, recovered from its original creation
+receipt. Eligibility was ready with zero opening cash/no prior evidence, unchanged
+settings revision and empty holdings/ledger. EUR recovery committed evidence rev1;
+exact replay retained the original outcome; stale guards rejected with no receipt;
+a fresh guarded no-op retained revision/recording time; USD correction produced
+evidence rev2. Original EUR receipt still returned its original rev1 outcome.
+
+Final readback retained account metadata, USD base, zero opening amount, settings
+rev3 and empty holdings/ledger. Indexing stayed not requested/not checked. The
+fixture remains for inspection with synthetic recovered evidence; it was not
+deleted or recreated. This is observed synthetic-case acceptance, not independent
+verification of every scenario covered by automation or any real funding facts.
+Receipt target is the manifest UUID; the account is `change.portfolio_id`.
+
+Other accounts, including Core Portfolio and the two populated synthetic fixtures,
+were not modified. No capture clearing, providers, AI, trades, funding, FX or index
+generation was performed. No further fixture modification or cleanup is authorized.
+Future legacy fixtures still require explicit authorization; supported creation
+captures origins and cannot manufacture legacy eligibility. The next
+[funded-base contract](FUNDED_BASE_SETTINGS.md) keeps funded writes disabled while
+unit-safe reads, distinct authority and original-outcome semantics are prepared.
+Journal CSV acceptance and general financial corrections remain separate work.

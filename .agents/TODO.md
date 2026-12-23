@@ -1,5 +1,26 @@
 # Current project state and backlog
 
+Current slice (2026-12-23): #412 installed synthetic recovery accepted; funded-base
+contract before implementation.
+
+- [x] Pinned previously empty synthetic base fixture verified from original create
+      receipt. Zero opening/empty ledger+holdings; EUR evidence1, original replay,
+      stale guard/no receipt, fresh no-op clocks, USD evidence2 and original EUR
+      receipt recovery. Settings remain3; no other account changed. Three fixtures
+      remain; no further modification/cleanup authorized. No providers/indexing.
+- [x] Define funded-base contract: unit-safe opening-cash account reads/labels first,
+      then explicit guarded domain/origin-aware retained outcomes and independent
+      consent. No scope/route/tool/migration enabled by this documentation slice.
+- [ ] Implement narrative-free account/REST opening-origin unit projection using
+      shared resolver, preserving strict account scope/bounds/no provider work.
+      Ordinary funded writes remain blocked; refresh transport schemas on rollout.
+- [ ] Guarded shared funded-base setting plus audit, separately consented remote
+      review/set/recovery, actual SDK/guarded migrated PG checks and authorized new
+      funded synthetic acceptance per docs/design/v4/FUNDED_BASE_SETTINGS.md.
+      General corrections/broader v4 and deferred Journal CSV remain separate.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-23): read acceptance complete; remote cash recovery/receipts.
 
 - [x] #411 installed read-only ready/evidence0/null recovered state accepted after
