@@ -1,5 +1,47 @@
 # Portfolio account reads through MCP
 
+## Independent opening-cash units
+
+Account details from `portfolio_get` and `portfolio_primary_get` now include
+`opening_cash_origin`: origin status, validated original currency/calendar
+boundary, recovery revision/recording time when present, and a bounded issue code.
+`currency` stays the current accounting base; `starting_cash` stays the unchanged
+recorded native opening amount. Neither is current cash/buying power or verified
+funding. An origin can be internally consistent without independent verification.
+
+Recorded/recovered origins expose their validated unit/boundary. Legacy assumptions,
+neutral uncaptured zero and invalid evidence expose null original units/dates;
+never infer them from current base. In particular, reporting's separately labeled
+legacy numeric convention does not become verified original evidence in metadata.
+Recovery has its own clock, independent of account-settings revision. The metadata
+projection contains no private provenance/reason, actor, raw capture, audit or
+fingerprint. It grants no cash-evidence repair or funded-base authority.
+
+MCP list summaries still omit opening amounts and origin details. Existing scoped
+bounded account reads and delivery checks remain; metadata performs no FX, quotes,
+models, indexing or writes. REST list/detail adds the same original-unit projection
+and raw opening amount so the settings dialog can label it separately from base.
+REST's pre-existing valuation fetches remain separate; this projection adds none.
+Invalid/nonfinite REST opening amounts are null, never zero; readable independent
+components remain available. MCP retains its existing unavailable-account behavior
+for an invalid raw amount. Normal finite native amounts are never converted here.
+Portfolio thesis indexing uses name/description only, and holdings CSV export
+contains native holding fields rather than an opening/base pair; neither changes.
+
+No new scope, tool, OAuth, migration, environment variable or dependency. Existing
+origin metadata migration0040 must already be applied. **Refresh cached MCP
+discovery/output schemas** after deploy, including account list monetary-semantics
+schema. Funded writes remain blocked; the [next contract](FUNDED_BASE_SETTINGS.md)
+is not implemented by these read changes. A refreshed installed read-only detail
+check remains pending; no installed account or fixture has been modified.
+
+After merge, use only connection/account list/get/primary reads: select the exact
+unique permitted target, inspect origin status and field presence, and keep private
+amounts/identifiers/timestamps/narratives out of the report. Unknown original units
+must remain null. No repair, new fixture, fund transfer or quote/FX call is needed.
+
+## Original account-read slice
+
 Merged as #389 after the shared account prerequisite #388, three tools reuse the owned account query:
 `portfolio_list`, `portfolio_get`, and `portfolio_primary_get`. They expose account
 settings under new, independent `portfolio:read` consent. They do not expose

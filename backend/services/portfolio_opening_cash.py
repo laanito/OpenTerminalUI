@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, time, timezone
 import math
 from typing import Any, Literal
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from backend.services.forex_service import SUPPORTED_CURRENCIES
 from backend.services.portfolio_accounting import RateResolver, calculate_portfolio_accounting
@@ -38,6 +39,40 @@ class OpeningOrigin:
     issue: str | None = None
     evidence_revision: int | None = None
     evidence_recorded_at: datetime | None = None
+
+
+class OpeningCashOriginSummary(BaseModel):
+    """Validated original units only; no reporting assumption, rate or narrative."""
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    origin_status: OriginStatus = Field(description="Internal origin-consistency status; not independent verification of funding or historical availability.")
+    currency: str | None = Field(max_length=8, description="Validated original opening unit, independent of current accounting base. Null for assumed/unknown/invalid origin or neutral uncaptured zero.")
+    boundary_date: date | None = Field(description="Captured or documented original calendar boundary, not a verified funding date. Null for unverified origins.")
+    evidence_revision: int | None = Field(default=None,ge=1,le=9223372036854775807)
+    evidence_recorded_at: datetime | None = Field(default=None,description="Later evidence recording wall time, separate from the original boundary; persisted timezone is not independently verified.")
+    origin_issue: str | None = Field(default=None,max_length=64)
+
+    @model_validator(mode="after")
+    def consistent_original_units(self):
+        validated=self.origin_status in {"recorded","recovered"}
+        if validated:
+            if self.currency not in SUPPORTED_CURRENCIES or self.boundary_date is None:
+                raise ValueError("Validated opening origin needs original units and boundary")
+            if self.origin_status=="recovered" and (self.evidence_revision is None or self.evidence_recorded_at is None):
+                raise ValueError("Recovered origin needs its separate evidence clock")
+        elif any(value is not None for value in (self.currency,self.boundary_date,self.evidence_revision,self.evidence_recorded_at)):
+            raise ValueError("Unverified origin cannot expose validated original evidence")
+        return self
+
+
+def opening_cash_origin_summary(portfolio) -> OpeningCashOriginSummary:
+    origin = resolve_opening_origin(portfolio)
+    validated = origin.status in {"recorded", "recovered"}
+    return OpeningCashOriginSummary(origin_status=origin.status,
+        currency=origin.currency if validated else None,
+        boundary_date=origin.boundary if validated else None,
+        evidence_revision=origin.evidence_revision if validated else None,
+        evidence_recorded_at=origin.evidence_recorded_at if validated else None,
+        origin_issue=origin.issue)
 
 
 def _number(value):

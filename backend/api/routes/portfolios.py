@@ -25,7 +25,7 @@ from backend.services.legacy_holdings import (
     primary_portfolio,
 )
 from backend.services.forex_service import SUPPORTED_CURRENCIES, service as forex_service
-from backend.services.portfolio_opening_cash import calculate_accounting_for_account, OriginStatus
+from backend.services.portfolio_opening_cash import calculate_accounting_for_account, OriginStatus, OpeningCashOriginSummary, opening_cash_origin_summary
 from backend.services.portfolio_analytics import portfolio_analytics_service
 from backend.services.portfolio_history import reconstruct_portfolio_history
 from backend.services.portfolio_reporting import consolidate_portfolios
@@ -300,6 +300,8 @@ class PortfolioListItemResponse(BaseModel):
     description: str
     benchmark_symbol: str | None
     currency: str
+    starting_cash: float | None = Field(description="Unchanged finite recorded native opening amount; null for an invalid amount, never substituted zero. Its original unit is independent of current currency; inspect opening_cash_origin.")
+    opening_cash_origin: OpeningCashOriginSummary
     created_at: str
     total_value: float | None
     cash_balance: float | None
@@ -318,7 +320,8 @@ class PortfolioDetailResponse(BaseModel):
     description: str
     benchmark_symbol: str | None
     currency: str
-    starting_cash: float
+    starting_cash: float | None = Field(description="Unchanged finite recorded native opening amount, not current cash or a converted amount. Null for invalid amount, never substituted zero.")
+    opening_cash_origin: OpeningCashOriginSummary
     created_at: str
     total_cost: float | None
     total_value: float | None
@@ -749,6 +752,8 @@ async def list_portfolios(
                 "description": row.description,
                 "benchmark_symbol": row.benchmark_symbol,
                 "currency": row.currency,
+                "starting_cash": accounting["opening_cash"]["native"]["amount"],
+                "opening_cash_origin": opening_cash_origin_summary(row),
                 "created_at": row.created_at.isoformat(),
                 "total_value": totals["total_value"],
                 "cash_balance": totals["cash_balance"],
@@ -846,7 +851,8 @@ async def get_portfolio(
         "description": row.description,
         "benchmark_symbol": row.benchmark_symbol,
         "currency": row.currency,
-        "starting_cash": row.starting_cash,
+        "starting_cash": accounting["opening_cash"]["native"]["amount"],
+        "opening_cash_origin": opening_cash_origin_summary(row),
         **accounting["totals"],
         "accounting": accounting,
         "created_at": row.created_at.isoformat(),

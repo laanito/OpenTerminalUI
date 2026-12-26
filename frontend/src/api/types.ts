@@ -203,6 +203,15 @@ export type SecurityHubEsgResponse = {
   source?: string;
 };
 
+export type OpeningCashOrigin = {
+  origin_status: "recorded" | "recovered" | "legacy_assumed" | "zero" | "unavailable";
+  currency: string | null;
+  boundary_date: string | null;
+  evidence_revision: number | null;
+  evidence_recorded_at: string | null;
+  origin_issue: string | null;
+};
+
 export type MultiPortfolio = {
   id: string;
   revision?: number;
@@ -213,7 +222,8 @@ export type MultiPortfolio = {
   total_value?: number | null;
   cash_balance?: number | null;
   net_liquidation_value?: number | null;
-  starting_cash?: number;
+  starting_cash?: number | null;
+  opening_cash_origin?: OpeningCashOrigin;
   created_at?: string;
   accounting?: PortfolioAccountingSummary;
 };

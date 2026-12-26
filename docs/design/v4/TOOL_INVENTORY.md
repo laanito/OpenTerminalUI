@@ -165,3 +165,9 @@ ready. The v4 release is not complete at the read-only/ingestion stages. Paper
 trading remains an explicit open decision; none of these grants implies live
 broker execution. Wider provider repair and new analytical capabilities retain
 their v5/v6+ sequence.
+
+Account detail/primary now expose bounded original opening-unit provenance under
+existing account reading; MCP list stays summary-only. REST/settings labels retain
+raw opening amount separately from current base. Unknown original units stay null;
+no raw recovery narratives or new authority. Refresh cached output schemas; see
+PORTFOLIO_READS.md. Funded writes remain blocked pending the shared writer contract.

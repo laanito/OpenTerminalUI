@@ -1,5 +1,36 @@
 # External-agent project context
 
+Current slice (2026-12-23, after #413 merged): independent opening-unit account
+reads. Shared OpeningCashOriginSummary uses resolver without FX, exposes original
+unit/boundary only for recorded/recovered origins; legacy/zero/unavailable retain
+null validated fields. Six bounded origin fields, no raw capture/pointer/private
+provenance/reason/actor/fingerprint. MCP detail and actual primary use same bounded
+capture/recovery scalar load and current account scope; list remains summary-only.
+REST list/detail includes raw unchanged starting_cash + same origin projection;
+existing valuation calls unchanged. UI shows native opening amount/unit separately
+from saved/draft base and honest unknown/zero states. Conflict copy refers to saved
+base rather than original unit. Ordinary funded guard unchanged/no new writer.
+Audit: portfolio index text is name/thesis only; holdings CSV exports native rows,
+not opening/base labels. No source/index writes or reindex. Existing22 scopes,
+OAuth/env/dependency/migration unchanged;0040 already required. Refresh actual MCP
+output schemas (including list monetary-semantics value) after deploy; installed
+read-only smoke pending. No installed account/fixture changed; three fixtures
+retained, base fixture cash evidence2/settings3/zero/empty children as accepted.
+Next guarded shared funded-base operation/audit, then independent remote consent
+and separately authorized positive-opening captured-origin acceptance. Proposed
+funded tools/scope remain unimplemented; no Core/fixture writes or cleanup.
+Journal CSV/general correction/broader v4 remain separate. Earlier snapshots below
+are historical.
+
+Read-slice validation:186 related backend checks,71 OAuth (28 actual SDK profiles),
+13 settings unit checks and production build/four Chrome checks (desktop/mobile
+original-unit readout and saved-draft conflict behavior). API/surface/mock guards,
+local doc links and diff checks pass. New9 metadata cases join existing guarded
+migrated PG CI; local PG not run/no bypass. Installed read-only schema smoke pending.
+Final REST edge check keeps nonfinite native amounts null without breaking the list
+or substituting zero; existing MCP invalid-account behavior unchanged.19 focused
+REST/metadata checks pass after that addition; frontend nullable type rechecked.
+
 Current slice (2026-12-23, after #412 merged/installed synthetic acceptance): cash
 recovery flow accepted on the separately authorized pinned empty base fixture.
 Original creation receipt and metadata/settings3/zero/empty children verified;

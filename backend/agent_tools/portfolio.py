@@ -5,6 +5,7 @@ import logging
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 from uuid import UUID
+from types import SimpleNamespace
 
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func
@@ -13,6 +14,8 @@ from starlette.concurrency import run_in_threadpool
 
 from backend.models import PortfolioORM as Account
 from backend.services.portfolio_accounts import owned_accounts
+from backend.services.portfolio_opening_cash import ORIGIN_FIELDS, OpeningCashOriginSummary, opening_cash_origin_summary
+from backend.services.portfolio_cash_recovery import load_recovered_origin
 
 logger = logging.getLogger(__name__)
 AccountID = UUID
@@ -26,7 +29,7 @@ class AccountSummary(BaseModel):
     id: UUID
     revision: int = Field(ge=1)
     name: str = Field(max_length=128)
-    currency: str = Field(max_length=8)
+    currency: str = Field(max_length=8,description="Current accounting base. It does not establish the original denomination of recorded starting_cash.")
     benchmark_symbol: str | None = Field(max_length=32)
     created_at: datetime
     truncated_fields: list[Literal["name", "currency", "benchmark_symbol", "description"]] = Field(default_factory=list, max_length=4)
@@ -35,7 +38,8 @@ class AccountSummary(BaseModel):
 class AccountDetail(AccountSummary):
     description: str = Field(max_length=20000)
     description_characters: int = Field(ge=0)
-    starting_cash: float
+    starting_cash: float = Field(description="Unchanged recorded native opening amount, not current balance or an amount denominated by current currency. Inspect opening_cash_origin for validated original units; never infer a missing unit from current base.")
+    opening_cash_origin: OpeningCashOriginSummary
 
 
 class AccountReadBase(BaseModel):
@@ -43,7 +47,7 @@ class AccountReadBase(BaseModel):
     account_scope: AccountScope
     evidence_scope: Literal["recorded_account_settings_only"] = "recorded_account_settings_only"
     timestamp_semantics: Literal["recorded_creation_wall_time_timezone_not_verified"] = "recorded_creation_wall_time_timezone_not_verified"
-    monetary_semantics: Literal["recorded_base_and_opening_cash_not_current_balance_no_fx_verification"] = "recorded_base_and_opening_cash_not_current_balance_no_fx_verification"
+    monetary_semantics: Literal["current_base_separate_from_native_opening_cash_not_current_balance_no_fx_verification"] = "current_base_separate_from_native_opening_cash_not_current_balance_no_fx_verification"
     generated_answer: Literal[False] = False
     issues: list[str] = Field(default_factory=list, max_length=3)
 
@@ -72,12 +76,22 @@ def projection(*, detail=False):
         columns.append(func.substr(getattr(Account, name), 1, maximum+1).label(name))
     if detail:
         columns.extend([func.substr(Account.description, 1, 20001).label("description"),
-                        func.length(Account.description).label("description_characters"), Account.starting_cash])
+                        func.length(Account.description).label("description_characters"), Account.starting_cash,
+                        Account.opening_cash_recorded_amount,Account.opening_cash_recorded_at,
+                        func.substr(Account.opening_cash_recorded_currency,1,9).label("opening_cash_recorded_currency"),
+                        func.substr(Account.opening_cash_recovery_id,1,37).label("opening_cash_recovery_id")])
     return columns
 
 
-def project(row, *, detail=False):
+def project(row, *, detail=False, db=None, owner=None):
     values, truncated = dict(row._mapping), []
+    if detail:
+        source=SimpleNamespace(**values)
+        identity=values.get("opening_cash_recovery_id")
+        if isinstance(identity,str) and 0<len(identity)<=36:
+            source.opening_cash_recovery=load_recovered_origin(db,owner,str(source.id),identity)
+        values["opening_cash_origin"]=opening_cash_origin_summary(source)
+        for key in (*ORIGIN_FIELDS,"opening_cash_recovery_id"):values.pop(key,None)
     for name, maximum in (("name", 128), ("currency", 8), ("benchmark_symbol", 32), ("description", 20000)):
         value = values.get(name)
         if isinstance(value, str) and len(value) > maximum:
@@ -119,7 +133,7 @@ class PortfolioReads:
             else:
                 query = query.filter(Account.id == account_id)
             row = query.first()
-            account = project(row, detail=True) if row is not None else None
+            account = project(row, detail=True, db=db, owner=owner) if row is not None else None
             return AccountGetResult(status="not_found" if account is None else "partial" if account.truncated_fields else "available",
                 account_scope=scope_name(ids), account=account, selection_semantics="exact_permitted_account" if account_id is not None else "owner_earliest_created_then_id_never_first_permitted_or_auto_created")
 

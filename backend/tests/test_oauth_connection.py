@@ -269,6 +269,15 @@ def test_runtime_is_default_off_and_requires_explicit_same_origin_urls(monkeypat
     ("portfolio:read", "portfolio:cash:evidence", "portfolio:cash:evidence:write"),
 ])
 async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(data, monkeypatch, permissions):
+    if permissions == ("portfolio:read",):
+        # Hypothetical funded-base state is disposable fixture data only; ordinary
+        # funded edits remain blocked. The read must preserve native opening units.
+        from sqlalchemy import update
+        from backend.models import PortfolioORM
+        with data.sessions.begin() as db:
+            db.execute(update(PortfolioORM).where(PortfolioORM.id==data.portfolio).values(
+                currency="EUR",starting_cash=100,opening_cash_recorded_amount=100,
+                opening_cash_recorded_currency="USD",opening_cash_recorded_at=datetime(2026,1,1)))
     market_access, history_access, technical_access, note_access, journal_access = [
         scope in permissions for scope in ("market:read", "market:history", "market:technical", "research:notes", "journal:read")]
     journal_write = "journal:write" in permissions
@@ -449,6 +458,15 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         assert portfolios.structured_content["account_scope"] == ("all_owned_current_and_future" if len(permissions)<=2 else "selected_owned")
                         assert not account.is_error and account.structured_content["account"]["revision"] == 1
                         assert not primary.is_error and primary.structured_content["account"]["id"] == data.portfolio
+                        assert "opening_cash_origin" in account.structured_content["account"]
+                        assert "opening_cash_origin" not in portfolios.structured_content["accounts"][0]
+                        assert account.structured_content["account"]["opening_cash_origin"]==primary.structured_content["account"]["opening_cash_origin"]
+                        if permissions == ("portfolio:read",):
+                            assert account.structured_content["account"]["currency"]=="EUR"
+                            assert account.structured_content["account"]["starting_cash"]==100
+                            assert account.structured_content["account"]["opening_cash_origin"]["currency"]=="USD"
+                            assert not (await client.call_tool("portfolio_get",{"portfolio_id":data.portfolio})).is_error
+
                         assert (await client.call_tool("portfolio_get", {"portfolio_id": data.foreign})).structured_content["status"] == "not_found"
                         assert (await client.call_tool("portfolio_list", {"limit": 21})).is_error
                         assert (await client.call_tool("portfolio_list", {"owner_id": data.other})).is_error
@@ -500,6 +518,12 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                             assert not later.is_error, later
                             assert later.structured_content["evidence_revision"]==1
                             assert later.structured_content["evidence"]["provenance"]=="Synthetic reviewed statement"
+                            origin_read=await client.call_tool("portfolio_get",{"portfolio_id":data.portfolio})
+                            assert not origin_read.is_error, origin_read
+                            assert origin_read.structured_content["account"]["opening_cash_origin"]["origin_status"]=="recovered"
+                            assert origin_read.structured_content["account"]["opening_cash_origin"]["evidence_revision"]==1
+                            assert "Synthetic reviewed statement" not in str(origin_read)
+
                         assert (await client.call_tool("portfolio_opening_cash_review", {"portfolio_id":data.foreign})).structured_content["status"]=="not_found"
                         assert (await client.call_tool("portfolio_opening_cash_review", {"portfolio_id":data.portfolio,"owner_id":data.other})).is_error
                     else:assert cash_review.is_error

@@ -23,6 +23,10 @@ export function PortfolioSettingsDialog({ portfolio, onClose, onChanged, onDelet
   const [status, setStatus] = useState("");
   const [deleteConfirmed, setDeleteConfirmed] = useState(false);
   const saving = useRef(false);
+  const origin = portfolio.opening_cash_origin;
+  const originalUnit = origin && ["recorded", "recovered"].includes(origin.origin_status) && origin.currency && PORTFOLIO_CURRENCIES.includes(origin.currency) ? origin.currency : null;
+  const openingAmount = typeof portfolio.starting_cash === "number" && Number.isFinite(portfolio.starting_cash)
+    ? portfolio.starting_cash.toLocaleString("en-US", { maximumSignificantDigits: 15 }) : null;
   useEffect(() => {
     let active = true; setHoldings(null); setExportError(false);
     fetchPortfolioHoldings(portfolio.id).then(rows => { if (active) setHoldings(rows); }).catch(() => { if (active) setExportError(true); });
@@ -65,7 +69,7 @@ export function PortfolioSettingsDialog({ portfolio, onClose, onChanged, onDelet
           const response = (error as { response?: { status?: number; data?: { detail?: unknown } } })?.response;
           const openingUnitConflict = response?.status === 409 && typeof response.data?.detail === "string" && response.data.detail.startsWith("Portfolio base currency cannot change while recorded opening cash");
           setError(openingUnitConflict
-            ? "Recorded opening cash keeps its currency. Restore the original base currency to save these settings; use reporting currency for converted views. Your draft is still here."
+            ? "Recorded opening cash keeps its own unit. Restore the saved accounting base to save these settings; use reporting currency for converted views. Your draft is still here."
             : response?.status === 409 ? "Portfolio settings changed. Close this dialog, refresh and review before retrying. Your draft is still here." : "Could not confirm portfolio settings. Your fields are kept.");
         }
         finally { saving.current = false; setBusy(false); }
@@ -74,7 +78,14 @@ export function PortfolioSettingsDialog({ portfolio, onClose, onChanged, onDelet
         <label className="block text-xs text-terminal-muted">Portfolio thesis<TerminalInput as="textarea" rows={3} value={description} onChange={e => setDescription(e.target.value)} disabled={busy} /></label>
         <p className="text-xs text-terminal-muted">Mandate and constraints, indexed by the Second Brain. Operation rationale and position research stay separate.</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2"><label className="block text-xs text-terminal-muted">Benchmark<TerminalInput as="select" value={benchmark} onChange={e => setBenchmark(e.target.value)} disabled={busy}>{benchmarks.map(value => <option key={value}>{value}</option>)}</TerminalInput></label><label className="block text-xs text-terminal-muted">Accounting base currency<TerminalInput as="select" required value={currency} onChange={e => setCurrency(e.target.value)} disabled={busy}><option value="">Choose currency</option>{PORTFOLIO_CURRENCIES.map(value => <option key={value}>{value}</option>)}</TerminalInput></label></div>
-        <p className="text-xs text-terminal-muted">Base currency changes do not convert cash. A nonzero recorded opening balance keeps its currency; use reporting currency for converted views.</p>
+        {portfolio.starting_cash !== undefined && <section aria-label="Recorded opening cash" className="min-w-0 rounded border border-terminal-border p-3 text-sm [overflow-wrap:anywhere]">
+          <p>Recorded opening cash: {openingAmount ?? "Unavailable"}{originalUnit ? ` ${originalUnit}` : ""}</p>
+          <p className="mt-1 text-xs text-terminal-muted">{originalUnit
+            ? origin?.origin_status === "recovered" ? `Recovered evidence · revision ${origin.evidence_revision}.` : "Recorded at creation."
+            : origin?.origin_status === "zero" ? "Zero opening amount; original unit not recorded."
+              : origin?.origin_status === "unavailable" ? "Original unit unavailable; origin needs review." : "Original unit unverified."}</p>
+        </section>}
+        <p className="text-xs text-terminal-muted">This form changes the base only when recorded opening cash is zero. It never converts the original opening amount; use reporting currency for converted views.</p>
         <TerminalButton type="submit" variant="accent" disabled={busy}>Save portfolio settings</TerminalButton>
       </form>
       <section aria-label="Portfolio import and export" className="space-y-2 border-t border-terminal-border pt-3">
