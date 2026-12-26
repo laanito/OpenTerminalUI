@@ -1,13 +1,54 @@
 # Reviewed funded-account base settings
 
-Status: implementation contract only. This document enables no writer, tool,
-scope or migration. The existing [zero-opening base permission](BASE_CURRENCY_SETTINGS.md)
+Status: shared internal operation and retained audit implemented; no public funded
+writer, tool or scope. Apply additive audit-only migration `0041` before trusted
+internal use. The existing [zero-opening base permission](BASE_CURRENCY_SETTINGS.md)
 and shared ordinary settings guard remain restricted to finite zero opening cash.
 
 The origin [capture](OPENING_CASH_ORIGIN.md), [valuation](OPENING_CASH_VALUATION.md)
 and [legacy recovery](OPENING_CASH_WRITES.md) prerequisites are implemented.
 Installed recovery acceptance exercised a zero-opening synthetic account, not a
 funded change or real-account repair. It does not open the funded gate.
+Installed unit-safe account-read acceptance after #414 confirms the separate
+settings/evidence clocks and null validated units for legacy assumptions.
+
+## Shared backend implementation
+
+`backend/services/portfolio_funded_base.py` provides internal `review_funded_base`,
+`set_funded_base` and `funded_base_operation_get`. Callers supply trusted owner and
+actor identity, enforce authority and own the transaction, commit and rollback.
+Domain outcomes are flushed, not committed acknowledgements or common MCP receipts.
+The remote adapter, consent and post-delivery authority checks remain pending.
+
+The review selects bounded account/capture and owner-bound recovery scalars; it
+does not materialize account narratives or recovered provenance/reasons. Shared
+origin validation requires positive finite opening money and recorded/recovered
+evidence. The source fingerprint binds raw capture/pointer/current recovery
+scalars plus settings identity and revision. Native trades alone do not rotate it.
+Writes require both original guards, explicit supported base, nonblank reason
+and required `reporting_base_setting_only` intent. Owner then account locks match
+recovery; SQLite uses its existing immediate-write transaction convention.
+
+Only base and settings revision change. The retained
+`portfolio_funded_base_changes` manifest stores original base/revisions, reviewed
+origin scalars/evidence clock, reason/intent, actor and request/source hashes.
+There is an owner FK but no account FK. Exact retries recover the original outcome
+after later settings/evidence changes or deletion; differing intent conflicts.
+Same-base no-op still checks current eligibility/guards but preserves settings and
+evidence clocks. Caller rollback restores base, revision and audit together.
+
+The research index audit confirms that Portfolio text/metadata uses name/thesis
+and creation time, while holding/transaction text uses unchanged native notes.
+No indexed content changes with this base-only operation, so all chunks are
+preserved. There are no provider, FX, model or embedding calls, no source evidence
+rewrite, and no new deletion cascade. Existing deletion fingerprints already bind
+all account columns and current recovery evidence; a changed base/revision
+invalidates an old review, while retained immutable manifests are not live sources.
+
+`0041_portfolio_funded_base` adds only the retained table, with no defaults,
+backfill or account alteration. Repeat upgrade and binary downgrade retain audit.
+Domain cases join the existing guarded migrated PostgreSQL lane; local checks
+use disposable SQLite, never a production database or bypassed PostgreSQL guard.
 
 ## Intended effect
 
@@ -146,10 +187,10 @@ this workflow; immutable retained audit is not a new account-deletion cascade.
 
 ## Delivery order and acceptance
 
-1. Implemented: unit-safe account/read-label prerequisite with shared resolver,
-   bounded projections and actual SDK schemas. Installed read-only schema smoke
-   remains pending; ordinary funded edits stay blocked.
-2. Implement the guarded shared funded-base operation and retained original audit.
+1. Implemented and installed read-only acceptance complete after #414: unit-safe
+   account/read-label prerequisite with shared resolver, bounded projections and
+   actual SDK schemas. Ordinary funded edits stay blocked.
+2. Implemented internally: guarded shared funded-base operation and original audit.
    Cover valid capture and recovered origins, mismatches, missing/assumed sources,
    no-op clocks, recovery races, settings/deletion serialization, rollback and
    unchanged numeric/native/source fields. Freeze additive migration/rollback.
