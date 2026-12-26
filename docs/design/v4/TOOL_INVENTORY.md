@@ -170,4 +170,9 @@ Account detail/primary now expose bounded original opening-unit provenance under
 existing account reading; MCP list stays summary-only. REST/settings labels retain
 raw opening amount separately from current base. Unknown original units stay null;
 no raw recovery narratives or new authority. Refresh cached output schemas; see
-PORTFOLIO_READS.md. Funded writes remain blocked pending the shared writer contract.
+PORTFOLIO_READS.md. Installed read acceptance after #414 is complete. The shared
+internal funded-base operation and retained original-origin audit now implement
+the next prerequisite (audit-only0041; see FUNDED_BASE_SETTINGS.md). No public
+funded tool/scope or broader grant authority exists yet; ordinary funded edits
+remain blocked. Remote consent/common receipts and separately authorized funded
+fixture acceptance are next.

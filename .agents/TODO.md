@@ -1,5 +1,20 @@
 # Current project state and backlog
 
+Current slice (2026-12-26): #414 installed read-only acceptance complete.
+
+- [x] Recovered original units/evidence clock distinct from current settings;
+      legacy assumed validated unit/date remain null, no source writes.
+- [x] Shared guarded funded-base domain and retained original-origin audit;
+      positive valid origin, revision/fingerprint/intent/reason, owner/account locks,
+      no-op/replay, rollback and preservation of monetary/source/index fields.
+      Additive audit-only0041, no public writer or existing grant expansion.
+- [ ] Separately consented funded MCP review/set/original outcome, common mutation
+      admission/receipts/delivery checks, actual SDK parity and independently
+      authorized new captured positive-opening fixture per FUNDED_BASE_SETTINGS.md.
+      No existing fixture/source/cleanup action authorized. Journal CSV deferred.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-23): unit-safe account reads after #413 merged.
 
 - [x] Shared bounded origin summary, validated original currency/date distinct from

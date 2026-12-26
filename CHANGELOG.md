@@ -7,6 +7,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 ## [Unreleased]
 
 ### Added
+- Internal guarded funded-account base settings with retained original opening-unit
+  audit. Apply additive migration `0041`; no monetary conversion or source rewrite.
+  Ordinary settings and MCP grants retain their limits; public funded tools and
+  independent consent remain pending.
 - Expose validated opening-cash unit provenance separately from current accounting
   base in account detail/primary reads and Portfolio settings. Legacy unknown units
   stay null; no conversion, new write authority or migration. Refresh MCP schemas.

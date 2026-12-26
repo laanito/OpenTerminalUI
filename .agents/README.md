@@ -1,5 +1,27 @@
 # External-agent project context
 
+Current slice (2026-12-26, after #414 merged/installed read acceptance): shared
+internal funded-base operation and retained original audit. Hermes confirmed
+recovered origin/evidence2 separate from settings3 and null validated legacy units,
+no installed writes. New portfolio_funded_base review/set/original lookup validates
+positive finite opening + recorded/recovered origin, explicit intent/reason and
+settings revision/source fingerprint under shared owner/account locks. Changes
+only base/settings revision; raw amount/capture/recovery/evidence/native children
+unchanged. Retained owner-only-FK manifest stores original origin/settings clocks,
+no-op/exact replay and original outcomes after correction/deletion. No providers,
+FX, model/index calls. Portfolio index text/metadata unaffected so chunks preserved;
+existing deletion source guards bind settings changes. Caller owns authority and
+atomic transaction/rollback; domain outcome is NOT a committed MCP receipt.
+Additive0041 creates audit only, no backfill/account alteration; downgrade retains.
+No public funded tool/scope, OAuth/env change or ordinary guard expansion. Remote
+common mutation adapter/independent consent and separately authorized new funded
+captured-origin fixture remain next. Three installed fixtures untouched, no cleanup.
+General corrections/broader v4 and deferred Journal CSV remain separate.
+Validation:178 related backend checks plus final43 focused domain/migration checks
+(overlapping), current generated API/surface/mock guards and Markdown/wiki links.
+Domain cases join guarded migrated PG CI; local PG not run/no bypass. PR CI pending.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-23, after #413 merged): independent opening-unit account
 reads. Shared OpeningCashOriginSummary uses resolver without FX, exposes original
 unit/boundary only for recorded/recovered origins; legacy/zero/unavailable retain
