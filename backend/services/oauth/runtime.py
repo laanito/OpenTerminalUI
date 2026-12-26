@@ -14,7 +14,7 @@ class ConnectionCheck(BaseModel):
     connected: Literal[True] = True
     client_id: str
     grant_id: str
-    capabilities: list[Literal["connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get", "portfolio_list", "portfolio_get", "portfolio_primary_get", "portfolio_holdings", "portfolio_holding_get", "portfolio_transactions", "portfolio_transaction_get", "portfolio_opening_evidence_get", "portfolio_opening_evidence_repair", "portfolio_opening_evidence_operation_get", "portfolio_currency_repair_review", "portfolio_currency_repair", "portfolio_currency_operation_get", "portfolio_opening_cash_review", "portfolio_opening_cash_recover", "portfolio_opening_cash_operation_get", "portfolio_base_currency_review", "portfolio_base_currency_set", "portfolio_base_currency_operation_get", "portfolio_report", "portfolio_create", "portfolio_update", "portfolio_account_operation_get", "portfolio_delete_review", "portfolio_delete", "portfolio_operation_record", "portfolio_operation_get"]]
+    capabilities: list[Literal["portfolio_funded_base_review", "portfolio_funded_base_set", "portfolio_funded_base_operation_get", "connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get", "portfolio_list", "portfolio_get", "portfolio_primary_get", "portfolio_holdings", "portfolio_holding_get", "portfolio_transactions", "portfolio_transaction_get", "portfolio_opening_evidence_get", "portfolio_opening_evidence_repair", "portfolio_opening_evidence_operation_get", "portfolio_currency_repair_review", "portfolio_currency_repair", "portfolio_currency_operation_get", "portfolio_opening_cash_review", "portfolio_opening_cash_recover", "portfolio_opening_cash_operation_get", "portfolio_base_currency_review", "portfolio_base_currency_set", "portfolio_base_currency_operation_get", "portfolio_report", "portfolio_create", "portfolio_update", "portfolio_account_operation_get", "portfolio_delete_review", "portfolio_delete", "portfolio_operation_record", "portfolio_operation_get"]]
     private_research: bool = False
     financial_writes: bool = False
     note_writes: bool = False
@@ -23,6 +23,7 @@ class ConnectionCheck(BaseModel):
     portfolio_reads: bool = False
     portfolio_holdings_reads: bool = False
     portfolio_ledger_reads: bool = False
+    portfolio_funded_base_writes: bool = False
     portfolio_cash_evidence_writes: bool = False
     portfolio_cash_evidence_reads: bool = False
     portfolio_opening_evidence_reads: bool = False
@@ -71,6 +72,8 @@ def build_runtime(sessions, settings):
     from backend.agent_tools.currency_repairs import CurrencyRepairs, CurrencySourceKind, CurrencyChanges, CurrencyReview, CurrencyRepairResult, SourceFingerprint, RepairReason
     from backend.agent_tools.opening_repairs import OpeningRepairs, OpeningRepairChanges, EvidenceRevision, EvidenceRepairResult
     from datetime import date
+    from backend.agent_tools.funded_base import FundedBases, FundedBaseReview, FundedBaseResult
+    from backend.services.portfolio_funded_base import FundedBaseRequest
     from backend.agent_tools.cash_recovery import CashRecoveries, CashRecoveryResult, CashEvidenceRevision
     from backend.services.portfolio_cash_recovery import RecoveryRequest
     from backend.agent_tools.cash_review import CashReviewReads, CashReviewResult
@@ -133,16 +136,18 @@ def build_runtime(sessions, settings):
             portfolio_currency_writes={"portfolio:read", "portfolio:currency:write"} <= principal.scopes,
             portfolio_opening_evidence_writes={"portfolio:read", "portfolio:evidence", "portfolio:evidence:write"} <= principal.scopes,
             portfolio_opening_evidence_reads={"portfolio:read", "portfolio:evidence"} <= principal.scopes,
+            portfolio_funded_base_writes={"portfolio:read", "portfolio:base:funded:write"} <= principal.scopes,
             portfolio_cash_evidence_writes={"portfolio:read","portfolio:cash:evidence","portfolio:cash:evidence:write"} <= principal.scopes,
             portfolio_cash_evidence_reads={"portfolio:read", "portfolio:cash:evidence"} <= principal.scopes,
             portfolio_reports={"portfolio:read", "portfolio:report"} <= principal.scopes,
             portfolio_account_writes={"portfolio:read", "portfolio:accounts:write"} <= principal.scopes,
             portfolio_account_deletes={"portfolio:read", "portfolio:accounts:delete"} <= principal.scopes,
-            financial_writes="portfolio:read" in principal.scopes and (bool({"portfolio:accounts:delete", "portfolio:operations:write", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write"} & principal.scopes) or {"portfolio:cash:evidence","portfolio:cash:evidence:write"} <= principal.scopes),
+            financial_writes="portfolio:read" in principal.scopes and (bool({"portfolio:accounts:delete", "portfolio:operations:write", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:base:funded:write"} & principal.scopes) or {"portfolio:cash:evidence","portfolio:cash:evidence:write"} <= principal.scopes),
             portfolio_operation_writes={"portfolio:read", "portfolio:operations:write"} <= principal.scopes,
             private_research=bool({"research:notes", "journal:read", "portfolio:read"} & principal.scopes),
             capabilities=[name for name, needed in TOOL_SCOPES.items() if tool_allowed(name, principal.scopes)])
 
+    funded_bases = FundedBases(store)
     cash_recoveries = CashRecoveries(store)
     cash_reviews = CashReviewReads(sessions)
     research = MarketResearch(sessions)
@@ -249,6 +254,35 @@ def build_runtime(sessions, settings):
         principal = await principal_for(store, TOOL_SCOPES["portfolio_transaction_get"])
         if principal is None: raise ToolError("Connection is no longer authorized")
         return await ledger_reads.get(principal.owner_id, principal.portfolio_ids, portfolio_id, transaction_id)
+
+    @mcp.tool(annotations=journal_read_only)
+    async def portfolio_funded_base_review(portfolio_id: AccountID) -> FundedBaseReview:
+        """Review ONE permitted positive-opening account for a reporting-base change. Requires separate portfolio:base:funded:write plus account read; zero-base/metadata/cash-recovery permissions do not authorize this. Ready requires independent valid recorded/recovered original opening amount/unit/boundary; legacy assumptions are ineligible. Returns bounded origin scalars, current base/settings revision and a live source fingerprint, not funding proof or persisted approval. No provenance, recovery reasons, actor, raw audit, ledger, quotes, FX/providers/models/indexing or writes. Never substitute another account or infer missing origin."""
+        token=get_access_token()
+        try:return await run_in_threadpool(funded_bases.review,token.token if token else "",portfolio_id)
+        except MutationError as exc:raise ToolError(exc.code) from None
+        except Exception:raise ToolError("Funded-base review unavailable; no write occurred.") from None
+
+    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False,destructiveHint=True,idempotentHint=True,openWorldHint=False))
+    async def portfolio_funded_base_set(operation_id: OperationID, portfolio_id: AccountID,
+            expected_revision: AccountRevision, source_fingerprint: SourceFingerprint, currency: AccountCurrency,
+            reason: RepairReason, intent: Literal["reporting_base_setting_only"]) -> FundedBaseResult:
+        """Change ONLY current accounting base of ONE reviewed positive-opening account. Separate portfolio:base:funded:write + account read; explicit reporting_base_setting_only intent and reason required. Use BOTH original settings revision and source fingerprint from funded review; never evidence revision or auto-refreshed guards. Preserves native opening amount/unit/boundary, capture/recovery, holdings/ledger/fees and research; no FX execution/conversion, funding, providers or models. SAME operation_id and ORIGINAL arguments on exact retry. Reconcile uncertainty via portfolio_funded_base_operation_get with SAME ID; not_found does not prove no request in flight. Receipt target is manifest UUID, change.portfolio_id is account UUID; receipt revision is ORIGINAL resulting settings revision, not evidence/current/manifest clock."""
+        token=get_access_token()
+        try:
+            request=FundedBaseRequest(expected_revision=expected_revision,source_fingerprint=source_fingerprint,
+                currency=currency,reason=reason,intent=intent)
+            return await run_in_threadpool(funded_bases.execute,token.token if token else "",operation_id,portfolio_id,request)
+        except MutationError as exc:raise ToolError(exc.code+". Reconcile portfolio_funded_base_operation_get with SAME operation_id; never auto-advance guards or invent a new ID.") from None
+        except Exception:raise ToolError("Funded-base outcome unavailable. Reconcile SAME operation_id with portfolio_funded_base_operation_get before retrying.") from None
+
+    @mcp.tool(annotations=journal_read_only)
+    async def portfolio_funded_base_operation_get(operation_id: OperationID) -> FundedBaseResult:
+        """Recover original funded-base receipt and original origin/settings scalars under current original-target authority, even after later settings/evidence edits or deletion. Requires the same funded permission, not zero-base permission. No raw actor/hash/provenance or recovery narratives. Replayed=true means receipt delivery, never re-commit. Original settings revision and origin evidence clock remain distinct. Not_found does not rule out an in-flight write; retain SAME ID. No source recreation, FX/providers/models/indexing or new mutation."""
+        token=get_access_token()
+        try:return await run_in_threadpool(funded_bases.lookup,token.token if token else "",operation_id)
+        except MutationError as exc:raise ToolError(exc.code+". Reconcile SAME operation_id after reconnecting.") from None
+        except Exception:raise ToolError("Funded-base receipt unavailable; retain SAME operation_id.") from None
 
     @mcp.tool(annotations=journal_read_only)
     async def portfolio_opening_cash_review(portfolio_id: AccountID) -> CashReviewResult:

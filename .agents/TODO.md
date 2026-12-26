@@ -1,5 +1,22 @@
 # Current project state and backlog
 
+Current slice (2026-12-26): #415 merged; funded MCP workflow.
+
+- [x] Independent portfolio:base:funded:write plus account/connection consent,
+      public23 scope/schema parity and separate UI parent-clearing/financial flags.
+- [x] Flat guarded funded review/set/original lookup through common mutation store;
+      atomic receipts/audit, original origin/settings clocks, stale/no-op/replay,
+      correction/deletion/foreign-context protection and strict delivery checks.
+      No native money/source/provider/index changes; ordinary REST/zero grants stay.
+- [ ] Installed acceptance after deployment, new scope/OAuth and actual worker
+      discovery refresh. Requires separately authorized NEW positive-opening
+      captured-origin fixture through supported UI; existing fixtures/Core cannot
+      be reused. No fixture creation/patch/deletion or cleanup was performed.
+      See FUNDED_BASE_SETTINGS.md; existing0041 only, no env/dependency change.
+      General corrections/broader v4 and deferred Journal CSV remain separate.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-26): #414 installed read-only acceptance complete.
 
 - [x] Recovered original units/evidence clock distinct from current settings;

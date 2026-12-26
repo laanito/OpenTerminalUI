@@ -478,6 +478,34 @@ class OAuthStore:
         return self._verify_portfolio_rows_delivery(token, portfolio_id=portfolio_id, rows=transactions,
             account_scope=account_scope, not_found=not_found, model=PortfolioTransactionORM, read_scope="portfolio:ledger")
 
+    def verify_funded_base_delivery(self, token: str, *, tool: str, result: dict) -> bool:
+        from backend.agent_tools.funded_base import SCOPES, TOOL, FundedBases, FundedBaseReview, FundedBaseResult
+        from backend.models import AgentMutationReceipt
+        review=tool=="portfolio_funded_base_review"
+        try:delivered=(FundedBaseReview if review else FundedBaseResult).model_validate(result)
+        except Exception:return False
+        with self.sessions.begin() as db:
+            principal=self.verify_access_in_session(db,token,resource=self.settings.resource,required_scopes=SCOPES)
+            if principal is None:return False
+            if review:
+                expected="all_owned_current_and_future" if principal.portfolio_ids is None else "selected_owned"
+                if delivered.account_scope!=expected:return False
+                if delivered.status=="not_found":return True
+                current=FundedBases.review_in_session(db,principal.owner_id,principal.portfolio_ids,str(delivered.portfolio_id))
+                return current==delivered
+            if tool not in {TOOL,"portfolio_funded_base_operation_get"}:return False
+            if delivered.status=="not_found":return tool=="portfolio_funded_base_operation_get"
+            receipt=delivered.receipt
+            stored=db.get(AgentMutationReceipt,(principal.owner_id,receipt.operation_id))
+            if stored is None or any(getattr(stored,key)!=getattr(receipt,key) for key in
+                    ("tool","target_id","result_code","record_id","resource_revision","committed_at")):return False
+            try:
+                FundedBases.authorize(db,principal,receipt.target_id)
+                row,original=FundedBases.original_change(db,principal.owner_id,receipt.target_id)
+            except Exception:return False
+            return (row["resulting_settings_revision"]==receipt.resource_revision
+                and row["result_code"]==receipt.result_code and original==delivered.change)
+
     def verify_cash_recovery_delivery(self, token: str, *, tool: str, result: dict) -> bool:
         from backend.agent_tools.cash_recovery import SCOPES, TOOL, CashRecoveries, CashRecoveryResult
         from backend.models import AgentMutationReceipt

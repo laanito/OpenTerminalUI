@@ -326,3 +326,17 @@ test("opening-cash recovery is separate financial consent and clears through bot
   fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
   await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:cash:evidence", "portfolio:cash:evidence:write"], { portfolio_ids: [id], all_portfolios: false }));
 });
+
+
+test("funded base permission is independent and clears with account reading", async () => {
+  api.reviewConnection.mockResolvedValue({ ...view, available_scopes: ["connection:read", "portfolio:read", "portfolio:base:funded:write", "portfolio:base:write", "portfolio:cash:evidence"], portfolio_options: portfolioOptions });
+  page(); const write = await screen.findByRole("checkbox", { name: /^Allow funded Portfolio base settings/ });
+  const account = screen.getByRole("checkbox", { name: /^Allow Portfolio account reading/ });
+  expect(write).toBeDisabled(); fireEvent.click(account); fireEvent.click(write);
+  expect(screen.getByRole("checkbox", { name: /^Allow Portfolio base-currency settings/ })).not.toBeChecked();
+  expect(screen.getByRole("checkbox", { name: /^Allow opening-cash evidence reading/ })).not.toBeChecked();
+  fireEvent.click(account); expect(write).not.toBeChecked(); expect(write).toBeDisabled();
+  fireEvent.click(account); fireEvent.click(screen.getByRole("checkbox", { name: /^Core/ })); fireEvent.click(write);
+  fireEvent.click(screen.getByRole("button", { name: "Approve connection" }));
+  await waitFor(() => expect(api.decideConnection).toHaveBeenCalledWith(id, "review-csrf", "Hermes", "approve", ["connection:read", "portfolio:read", "portfolio:base:funded:write"], { portfolio_ids: [id], all_portfolios: false }));
+});

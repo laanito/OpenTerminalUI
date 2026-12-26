@@ -16,7 +16,7 @@ Retain desired enrolled scopes and add **`portfolio:cash:evidence:write`**. Rene
 owner OAuth with `connection:read`, `portfolio:read` and `portfolio:cash:evidence`,
 retaining exact selected-account or all-owned authority. Refresh actual worker
 discovery/schemas; restart a caching gateway. The public registry and consent
-ceiling support 22 scopes. No migration beyond existing0040, env or dependency.
+ceiling now support 23 scopes. No migration beyond existing0040, env or dependency.
 Existing grants gain nothing; token refresh alone does not add scope.
 
 `portfolio_cash_evidence_writes=true` identifies authority and sets
@@ -96,6 +96,7 @@ were not modified. No capture clearing, providers, AI, trades, funding, FX or in
 generation was performed. No further fixture modification or cleanup is authorized.
 Future legacy fixtures still require explicit authorization; supported creation
 captures origins and cannot manufacture legacy eligibility. The next
-[funded-base contract](FUNDED_BASE_SETTINGS.md) keeps funded writes disabled while
-unit-safe reads, distinct authority and original-outcome semantics are prepared.
+[funded-base contract](FUNDED_BASE_SETTINGS.md) now implements separately consented guarded reporting-base changes; existing
+zero-opening and cash-recovery permissions do not gain that authority. Installed
+funded acceptance needs a newly authorized captured positive-opening fixture.
 Journal CSV acceptance and general financial corrections remain separate work.

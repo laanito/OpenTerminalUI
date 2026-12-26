@@ -7,10 +7,14 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 ## [Unreleased]
 
 ### Added
+- Separately consented MCP funded-account reporting-base changes and original
+  receipt recovery under `portfolio:base:funded:write` plus account reading. Original
+  opening money and native rows are preserved. Apply existing0041, renew OAuth
+  and refresh tool schemas; ordinary zero-opening permissions stay unchanged.
 - Internal guarded funded-account base settings with retained original opening-unit
   audit. Apply additive migration `0041`; no monetary conversion or source rewrite.
-  Ordinary settings and MCP grants retain their limits; public funded tools and
-  independent consent remain pending.
+  Ordinary settings and existing MCP grants retain their limits; funded tools
+  require the separate permission described above.
 - Expose validated opening-cash unit provenance separately from current accounting
   base in account detail/primary reads and Portfolio settings. Legacy unknown units
   stay null; no conversion, new write authority or migration. Refresh MCP schemas.

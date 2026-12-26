@@ -106,8 +106,8 @@ installed synthetic recovery acceptance after #412. The originally empty base-te
 fixture retains synthetic cash evidence at revision2 while settings remain rev3,
 opening cash zero and holdings/ledger empty. It is not a funded fixture.
 
-The next [funded-base contract](FUNDED_BASE_SETTINGS.md) requires unit-safe account
-reads before an explicit separately consented writer. Existing zero-opening grants
-do not expand. Current labels cannot prove original units; no provider-backed
+The [funded-base workflow](FUNDED_BASE_SETTINGS.md) now implements unit-safe
+reads and an explicit separately consented writer, with installed positive-opening
+synthetic acceptance pending. Existing zero-opening grants do not expand. Current labels cannot prove original units; no provider-backed
 conversion occurs through a settings write. General correction, broader Portfolio/
 research management and other v4 work remain separate items.
