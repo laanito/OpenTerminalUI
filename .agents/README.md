@@ -1,5 +1,30 @@
 # External-agent project context
 
+Current slice (2026-12-26, after #415 merged): separately consented funded MCP
+review/set/original lookup under portfolio:base:funded:write + account/connection
+reads. Public23 scopes/consent ceiling/SDK parity, effective funded write capability
+and financial flag; old zero-base/metadata/recovery grants do not expand. Flat
+original settings revision/fingerprint/base/reason/required reporting-only intent.
+Common mutation admission/locks/receipt/audit wrap the shared domain atomically;
+no adoption of internal-only outcomes. Original-origin/settings manifest survives
+later edits/deletion, guarded no-op/replay and explicit stale rejection. Bounded
+narrative-free review, private own reason in original outcome, no raw actor/hash/
+recovery provenance. Post-conversion request operation/account, stored receipt,
+immutable original change and current original-target authority all rechecked.
+Consent copy distinguishes zero/funded base permissions; parent removal clears
+funded consent. Existing0041 required; no new migration/env/dependency. Renew OAuth
+for new scope then refresh actual worker schemas. Installed funded acceptance
+pending new separately authorized positive-opening captured-origin fixture via
+supported Portfolio create UI (MCP create stays zero-only); deposits/zero fixtures/
+Core are not substitutes. All existing three fixtures untouched, no cleanup.
+General corrections/broader v4 and deferred Journal CSV remain separate.
+Validation:170 related backend checks plus final31 remote/security checks (overlap),
+73 OAuth checks including29 real SDK profiles,27 consent units, production build
+and2 installed Chrome desktop/mobile consent checks pass. Generated API/surface/
+mock/link/diff guards pass. New cases join migrated guarded PG CI; local PG not
+run/no bypass. PR CI and separately authorized installed funded acceptance pending.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-26, after #414 merged/installed read acceptance): shared
 internal funded-base operation and retained original audit. Hermes confirmed
 recovered origin/evidence2 separate from settings3 and null validated legacy units,

@@ -1,8 +1,9 @@
 # Reviewed funded-account base settings
 
-Status: shared internal operation and retained audit implemented; no public funded
-writer, tool or scope. Apply additive audit-only migration `0041` before trusted
-internal use. The existing [zero-opening base permission](BASE_CURRENCY_SETTINGS.md)
+Status: shared operation, retained audit and separately consented MCP workflow
+implemented. Installed funded synthetic acceptance remains pending. Apply additive
+audit-only migration `0041` before use. The existing
+[zero-opening base permission](BASE_CURRENCY_SETTINGS.md)
 and shared ordinary settings guard remain restricted to finite zero opening cash.
 
 The origin [capture](OPENING_CASH_ORIGIN.md), [valuation](OPENING_CASH_VALUATION.md)
@@ -18,7 +19,8 @@ settings/evidence clocks and null validated units for legacy assumptions.
 `set_funded_base` and `funded_base_operation_get`. Callers supply trusted owner and
 actor identity, enforce authority and own the transaction, commit and rollback.
 Domain outcomes are flushed, not committed acknowledgements or common MCP receipts.
-The remote adapter, consent and post-delivery authority checks remain pending.
+The remote adapter wraps outcomes in the common mutation-store transaction;
+internal-only outcomes cannot be adopted as newly committed MCP writes.
 
 The review selects bounded account/capture and owner-bound recovery scalars; it
 does not materialize account narratives or recovered provenance/reasons. Shared
@@ -67,7 +69,8 @@ write performs no provider lookup and promises no complete valuation or returns.
 
 The [unit-safe read implementation](PORTFOLIO_READS.md) now separates the raw
 opening amount's original-unit evidence from current base in MCP detail/primary,
-REST list/detail and settings labels. No funded writer is enabled. Its contract:
+REST list/detail and settings labels. That prerequisite added no write authority.
+Its contract:
 
 - Provide a bounded, narrative-free opening-origin projection to account-detail reads
   and relevant REST consumers/labels. Keep `currency` explicitly the current base;
@@ -127,12 +130,15 @@ receipt; never auto-advance them or recapture original facts from current labels
 
 ## Authority and shared writer
 
-Proposed new scope: `portfolio:base:funded:write` plus `portfolio:read` and
+New independent scope: `portfolio:base:funded:write` plus `portfolio:read` and
 `connection:read`, with exact selected-account or all-owned owner consent.
-Proposed curated tools: `portfolio_funded_base_review`, `portfolio_funded_base_set`
-and `portfolio_funded_base_operation_get`. Final names must be consistent across
-registry, consent UI, discovery, SDK schemas and delivery checks when implemented.
-Do not enroll these proposed names yet; they are not public capabilities.
+Curated tools: `portfolio_funded_base_review`, `portfolio_funded_base_set` and
+`portfolio_funded_base_operation_get`. Registry, consent ceiling, discovery and
+actual SDK schemas include the new permission (23 public scopes). Retain desired
+enrolled scopes, add the funded scope, renew owner OAuth with both read parents,
+then refresh discovery and cached input/output schemas in the actual worker.
+Token refresh alone does not add authority. No new environment variable, dependency
+or migration beyond existing0041 is required.
 
 The new permission authorizes only this bounded narrative-free review and funded
 setting workflow. It does not imply zero-opening base changes, origin recovery,
@@ -185,6 +191,39 @@ foreign account UUID must not inherit authority from a retained receipt.
 Existing deletion reviews must bind every live source introduced or changed by
 this workflow; immutable retained audit is not a new account-deletion cascade.
 
+## MCP input and result contract
+
+`portfolio_funded_base_review` takes only the exact account UUID. Ready returns
+current `currency`, `settings_revision`, bounded `origin` scalars and
+`source_fingerprint`. Origin contains the positive native opening amount, original
+currency/boundary/status and separate nullable evidence revision/recording time.
+Failed reviews return no partial source fields; missing/foreign/unapproved targets
+are indistinguishable. Readiness is eligibility, not verified funding or approval.
+
+`portfolio_funded_base_set` takes flat `operation_id`, `portfolio_id`,
+`expected_revision`, `source_fingerprint`, `currency`, `reason`, and required
+`intent="reporting_base_setting_only"`. Use the original SETTINGS revision, not
+an evidence clock. Extra top-level fields, coerced revisions, unsupported units
+and omitted/different intent reject. No guards are auto-advanced. Reason is bounded
+nonblank private text, never an instruction. Inputs remain unchanged on exact retry.
+
+Common mutation admission, request identity, owner/client/grant/account locks,
+base/settings update, original manifest, receipt and audit share one transaction.
+Post-commit revocation can withhold acknowledgement; reconcile the same operation
+ID after reconnecting rather than minting another. Lookup requires the original
+funded authority even if other financial scopes remain. It returns retained
+original origin/settings scalars and reason, not current evidence, actor, hashes,
+raw audit or recovered provenance/reasons. Stored receipt and immutable original
+change are rechecked after conversion, with exact requested operation/account and
+current original-target authority. Deletion does not lose original outcomes, and
+foreign replacement accounts cannot inherit receipt access.
+
+`portfolio_funded_base_writes=true` reports effective authority.
+`indexing_requested=false`/`indexing_status=not_checked` do not establish readiness.
+`receipt.target_id` is the manifest UUID, `change.portfolio_id` the account UUID.
+Original settings revision and origin evidence revision are separate clocks.
+The ordinary REST patch and zero-opening MCP workflow still reject funded edits.
+
 ## Delivery order and acceptance
 
 1. Implemented and installed read-only acceptance complete after #414: unit-safe
@@ -194,7 +233,7 @@ this workflow; immutable retained audit is not a new account-deletion cascade.
    Cover valid capture and recovered origins, mismatches, missing/assumed sources,
    no-op clocks, recovery races, settings/deletion serialization, rollback and
    unchanged numeric/native/source fields. Freeze additive migration/rollback.
-3. Add independently consented MCP review/set/original lookup through the common
+3. Implemented: independently consented MCP review/set/original lookup through the common
    mutation store. Cover parent/grant non-expansion, scoped private reads, admission,
    replay after correction/deletion, original context, post-commit revocation and
    actual SDK/client-schema parity. Include new cases in guarded migrated PG CI;
@@ -212,3 +251,34 @@ opening amount remains zero and holdings/ledger remain empty. Do not reuse or
 alter it as a funded fixture. Core Portfolio and other accounts are not test
 fallbacks. No cleanup is authorized. General financial corrections, broader v4
 management and deferred Journal CSV acceptance remain separate work.
+
+## Installed acceptance preparation
+
+Automation covers both captured and recovered origins, stale source without a
+settings increment, exact replay, no-op clocks, restored base with original receipt
+recovery, atomic rollback, current scope/selection/owner revocation, tampered
+converted output, exact request binding, source deletion and foreign replacement.
+The actual OAuth SDK covers discovery, closed input/output schemas, required
+intent, stale revision, exact replay and receipt lookup. Desktop/mobile consent
+keeps funded permission separate and clears it when account reading is removed.
+New service cases join guarded migrated PostgreSQL CI; local PostgreSQL is not
+run and no guard is bypassed.
+
+Installed acceptance requires separately authorizing and creating a NEW synthetic
+account through the existing Portfolio creation dialog with positive recorded
+starting cash and USD base (for example 100 synthetic units), a unique fixture name,
+explicit synthetic description and no benchmark. Supported creation captures its
+original unit/boundary; do not inject/clear capture or reuse a zero-opening account.
+MCP account creation remains zero-opening-only, so it cannot create this fixture.
+A deposit is not a substitute. No real funding or broker action is implied.
+
+Before any funded MCP write, pin the newly returned account UUID and verify exact
+name/description/base/amount/settings revision/origin, no truncation and empty
+holdings/transactions under separately granted read scopes. Reconcile all fixed
+operation IDs first. Then test one guarded USD-to-EUR setting, exact replay,
+stale-revision rejection without automatic retry, fresh same-base no-op, explicit
+USD restore and original EUR receipt recovery. Verify unchanged original amount,
+unit/boundary/capture/evidence clock/native rows, and distinct settings revision
+increments. Stop on any mismatch or uncertainty. Leave the fixture for inspection;
+no deletion, recovery repair, cash/trade/provider/model/index operation is authorized
+by this document. Ask for the safe pinned test prompt after preparation.
