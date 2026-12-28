@@ -6495,12 +6495,13 @@
                     "portfolio:cash:evidence:write",
                     "portfolio:report",
                     "portfolio:accounts:write",
+                    "portfolio:accounts:funded:create",
                     "portfolio:accounts:delete",
                     "portfolio:operations:write"
                   ],
                   "type": "string"
                 },
-                "maxItems": 23,
+                "maxItems": 24,
                 "type": "array"
               },
               {

@@ -239,6 +239,7 @@ jobs:
           backend/tests/test_portfolio_cash_recovery.py
           backend/tests/test_portfolio_funded_base.py
           backend/tests/test_mcp_funded_base.py
+          backend/tests/test_mcp_funded_account_create.py
           backend/tests/test_mcp_cash_review.py
           backend/tests/test_mcp_cash_recovery.py
           backend/tests/test_account_opening_origin.py

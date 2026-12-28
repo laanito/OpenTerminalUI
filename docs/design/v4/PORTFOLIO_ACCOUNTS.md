@@ -131,3 +131,16 @@ CPU/interfere with reporting in a shared process. Its isolated test passes, whic
 does not establish worker termination. Some inherited route tests also consult
 configured providers when networking is enabled. These test-harness/runtime gaps
 are recorded for follow-up; they are not Portfolio regressions or provider sign-off.
+
+
+## Positive-opening creation is separately consented
+
+The zero-opening portfolio_create contract above is unchanged. The separate
+[portfolio_create_funded workflow](FUNDED_ACCOUNT_CREATION.md) now records explicit
+positive opening money with original-unit capture under
+portfolio:accounts:funded:create plus account reading and all-owned creation
+consent. It shares the atomic account writer and original account receipt recovery;
+ordinary metadata grants gain no new authority. This records a supplied financial
+baseline, not a transfer or verified funding. It enables the
+[entire funded-base acceptance through MCP](FUNDED_BASE_ACCEPTANCE.md), with no
+manual account setup or pasted UUID.

@@ -7,6 +7,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 ## [Unreleased]
 
 ### Added
+- MCP positive-opening account creation under separate
+  `portfolio:accounts:funded:create` consent. Captures explicit native opening
+  money atomically with original receipts, enabling fully remote funded-base
+  testing without manual Portfolio setup. Zero-only creation grants stay unchanged.
 - Separately consented MCP funded-account reporting-base changes and original
   receipt recovery under `portfolio:base:funded:write` plus account reading. Original
   opening money and native rows are preserved. Apply existing0041, renew OAuth

@@ -32,6 +32,19 @@ def pending(data, consent, **changes):
         resource=RESOURCE, scope="research:read", state="opaque-state", challenge=challenge_for(VERIFIER), browser="browser-one") | changes)
 
 
+def test_positive_creation_consent_is_separate_and_requires_account_read(data,consent):
+    scopes=["connection:read","portfolio:read","portfolio:accounts:funded:create"]
+    data.store.set_client_scopes(client_id=data.client,scopes=scopes)
+    request_id=pending(data,consent,scope="connection:read")
+    view=consent.review(request_id=request_id,owner_id=data.owner,browser="browser-one")
+    args=dict(request_id=request_id,owner_id=data.owner,browser="browser-one",csrf_token=view.csrf_token,
+        approve=True,name="Synthetic positive creation",credential_version=browser_credential_version(data.owner,""))
+    with pytest.raises(OAuthError):pending(data,consent,scope="connection:read portfolio:accounts:funded:create")
+    with pytest.raises(OAuthError):consent.decide(**args,scopes=["connection:read","portfolio:accounts:funded:create"])
+    consent.decide(**args,scopes=scopes,all_portfolios=True)
+    with data.sessions() as db:assert "portfolio:accounts:funded:create" not in db.get(OAuthGrant,data.grant).scopes
+
+
 def test_funded_consent_needs_account_read_without_expanding_prior_grant(data,consent):
     scopes=["connection:read","portfolio:read","portfolio:base:funded:write"]
     data.store.set_client_scopes(client_id=data.client,scopes=scopes)
@@ -175,7 +188,7 @@ def test_http_consent_token_rotation_revocation_and_security_headers(data):
     ["connection:read", "portfolio:read", "portfolio:accounts:delete"],
     ["connection:read", "portfolio:read", "portfolio:operations:write"],
     ["connection:read", "market:read", "market:history", "market:technical", "research:notes",
-     "journal:read", "journal:write", "journal:delete", "notes:write", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:base:funded:write", "portfolio:cash:evidence", "portfolio:cash:evidence:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"],
+     "journal:read", "journal:write", "journal:delete", "notes:write", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:base:funded:write", "portfolio:cash:evidence", "portfolio:cash:evidence:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:funded:create", "portfolio:accounts:delete", "portfolio:operations:write"],
 ])
 def test_authorize_accepts_explicit_portfolio_scopes_before_browser_consent(data, scopes):
     data.store.set_client_scopes(client_id=data.client, scopes=scopes)
@@ -267,7 +280,7 @@ def test_runtime_is_default_off_and_requires_explicit_same_origin_urls(monkeypat
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("permissions", [
-    ("market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:base:funded:write", "portfolio:cash:evidence", "portfolio:cash:evidence:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"),
+    ("market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:base:funded:write", "portfolio:cash:evidence", "portfolio:cash:evidence:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:funded:create", "portfolio:accounts:delete", "portfolio:operations:write"),
     ("portfolio:read",), ("portfolio:read", "portfolio:holdings"), ("portfolio:read", "portfolio:ledger"), ("portfolio:read", "portfolio:report"), ("portfolio:read", "portfolio:accounts:write"), ("portfolio:read", "portfolio:accounts:delete"), ("portfolio:read", "portfolio:operations:write"),
     ("journal:read", "journal:write"), ("journal:read", "journal:delete"), ("journal:read", "journal:write", "journal:delete"),
     ("notes:write",), (), ("market:read",), ("market:history",), ("market:read", "market:history"),
@@ -279,6 +292,8 @@ def test_runtime_is_default_off_and_requires_explicit_same_origin_urls(monkeypat
     ("portfolio:read", "portfolio:currency:write"),
     ("portfolio:read", "portfolio:base:write"),
     ("portfolio:read", "portfolio:base:funded:write"),
+    ("portfolio:read", "portfolio:accounts:funded:create"),
+    ("portfolio:read", "portfolio:accounts:funded:create", "portfolio:base:funded:write", "portfolio:holdings", "portfolio:ledger"),
     ("portfolio:read", "portfolio:cash:evidence"),
     ("portfolio:read", "portfolio:cash:evidence", "portfolio:cash:evidence:write"),
 ])
@@ -315,6 +330,9 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     funded_access = "portfolio:base:funded:write" in permissions
     base_access = "portfolio:base:write" in permissions
     report_access = "portfolio:report" in permissions
+    funded_create = "portfolio:accounts:funded:create" in permissions
+    remote_funded_journey = permissions == ("portfolio:read", "portfolio:accounts:funded:create", "portfolio:base:funded:write", "portfolio:holdings", "portfolio:ledger")
+    all_owned_profile = portfolio_access and (len(permissions)<=2 or remote_funded_journey)
     account_write = "portfolio:accounts:write" in permissions
     account_delete = "portfolio:accounts:delete" in permissions
     operation_access = "portfolio:operations:write" in permissions
@@ -332,7 +350,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
             lot = PortfolioHoldingORM(portfolio_id=data.portfolio,symbol="SYNTH",shares=.125,cost_basis_per_share=None,notes="Synthetic SDK lot")
             db.add(lot);db.flush();holding_id=lot.id
     else: holding_id=str(uuid4())
-    if (write_access or journal_access or account_write or account_delete or operation_access or repair_access or currency_access or base_access or cash_write or funded_access) and data.engine.dialect.name == "sqlite":
+    if (write_access or journal_access or account_write or account_delete or operation_access or repair_access or currency_access or base_access or cash_write or funded_access or funded_create) and data.engine.dialect.name == "sqlite":
         from backend.models import NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry, JournalImportBatch, JournalImportRow, PortfolioDeleteReview, PortfolioOperationManifest, PortfolioEvidenceRepairContext, PortfolioCurrencyRepairManifest, PortfolioBaseCurrencyManifest, PortfolioFundedBaseChange, PortfolioCashRecovery
         from backend.shared.db import Base
         Base.metadata.create_all(data.engine, tables=[m.__table__ for m in (NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry, JournalImportBatch, JournalImportRow, PortfolioDeleteReview, PortfolioOperationManifest, PortfolioEvidenceRepairContext, PortfolioCurrencyRepairManifest, PortfolioBaseCurrencyManifest, PortfolioFundedBaseChange, PortfolioCashRecovery, PortfolioHoldingORM, PortfolioTransactionORM)])
@@ -424,7 +442,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
     requested_scope = " ".join(["connection:read", *permissions])
     if permissions:
         # Host eligibility alone must not expand the owner's selected grant.
-        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:base:funded:write", "portfolio:cash:evidence", "portfolio:cash:evidence:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"])
+        data.store.set_client_scopes(client_id=data.client, scopes=["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:base:funded:write", "portfolio:cash:evidence", "portfolio:cash:evidence:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:funded:create", "portfolio:accounts:delete", "portfolio:operations:write"])
     sock = socket.socket(); sock.bind(("127.0.0.1", 0))
     base = f"http://127.0.0.1:{sock.getsockname()[1]}"
     settings = replace(SETTINGS, issuer=base, resource=base + "/mcp", allow_loopback_http=True)
@@ -455,7 +473,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                 view = await person.get(f"{base}/api/oauth/consent/{request_id}", headers=headers)
                 assert view.status_code == 200
                 result = await person.post(f"{base}/api/oauth/consent/{request_id}", headers=headers,
-                    json={"decision": "approve", "name": "SDK client", "csrf_token": view.json()["csrf_token"], "scopes": requested_scope.split(), "portfolio_ids": [data.portfolio] if portfolio_access and len(permissions)>2 else [], "all_portfolios": portfolio_access and len(permissions)<=2})
+                    json={"decision": "approve", "name": "SDK client", "csrf_token": view.json()["csrf_token"], "scopes": requested_scope.split(), "portfolio_ids": [data.portfolio] if portfolio_access and not all_owned_profile else [], "all_portfolios": all_owned_profile})
                 assert result.status_code == 200, result.text
                 values = parse_qs(urlparse(result.json()["redirect_url"]).query)
                 callback = AuthorizationCodeResult(code=values["code"][0], state=values["state"][0], iss=values["iss"][0])
@@ -471,13 +489,13 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         if tool.name.startswith("portfolio_"):
                             assert tool.input_schema["additionalProperties"] is False
                     expected = ["connection_status", "instrument_resolve", "instrument_quote"] if market_access else ["connection_status"]
-                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else []) + (["portfolio_list", "portfolio_get", "portfolio_primary_get"] if portfolio_access else []) + (["portfolio_holdings", "portfolio_holding_get"] if holding_access else []) + (["portfolio_transactions", "portfolio_transaction_get"] if ledger_access else []) + (["portfolio_funded_base_review", "portfolio_funded_base_set", "portfolio_funded_base_operation_get"] if funded_access else []) + (["portfolio_opening_cash_review"] if cash_access else []) + (["portfolio_opening_cash_recover", "portfolio_opening_cash_operation_get"] if cash_write else []) + (["portfolio_opening_evidence_get"] if evidence_access else []) + (["portfolio_opening_evidence_repair", "portfolio_opening_evidence_operation_get"] if repair_access else []) + (["portfolio_currency_repair_review", "portfolio_currency_repair", "portfolio_currency_operation_get"] if currency_access else []) + (["portfolio_base_currency_review", "portfolio_base_currency_set", "portfolio_base_currency_operation_get"] if base_access else []) + (["portfolio_report"] if report_access else []) + (["portfolio_create", "portfolio_update"] if account_write else []) + (["portfolio_account_operation_get"] if account_write or account_delete else []) + (["portfolio_delete_review", "portfolio_delete"] if account_delete else []) + (["portfolio_operation_record", "portfolio_operation_get"] if operation_access else []) + (["journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps"] if journal_access else []) + (["notes_external_status", "notes_upsert_external", "notes_operation_get"] if write_access else []) + (["journal_create", "journal_update", "journal_close", "journal_reopen"] if journal_write else []) + (["journal_delete"] if journal_delete else []) + (["journal_operation_get"] if journal_write or journal_delete else []) + (["journal_import_preview", "journal_import", "journal_import_get"] if journal_write else [])
+                    assert names == expected + (["instrument_history"] if history_access else []) + (["instrument_technical"] if technical_access else []) + (["research_search"] if note_access else []) + (["portfolio_list", "portfolio_get", "portfolio_primary_get"] if portfolio_access else []) + (["portfolio_holdings", "portfolio_holding_get"] if holding_access else []) + (["portfolio_transactions", "portfolio_transaction_get"] if ledger_access else []) + (["portfolio_funded_base_review", "portfolio_funded_base_set", "portfolio_funded_base_operation_get"] if funded_access else []) + (["portfolio_opening_cash_review"] if cash_access else []) + (["portfolio_opening_cash_recover", "portfolio_opening_cash_operation_get"] if cash_write else []) + (["portfolio_opening_evidence_get"] if evidence_access else []) + (["portfolio_opening_evidence_repair", "portfolio_opening_evidence_operation_get"] if repair_access else []) + (["portfolio_currency_repair_review", "portfolio_currency_repair", "portfolio_currency_operation_get"] if currency_access else []) + (["portfolio_base_currency_review", "portfolio_base_currency_set", "portfolio_base_currency_operation_get"] if base_access else []) + (["portfolio_report"] if report_access else []) + (["portfolio_create", "portfolio_update"] if account_write else []) + (["portfolio_create_funded"] if funded_create else []) + (["portfolio_account_operation_get"] if account_write or account_delete or funded_create else []) + (["portfolio_delete_review", "portfolio_delete"] if account_delete else []) + (["portfolio_operation_record", "portfolio_operation_get"] if operation_access else []) + (["journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps"] if journal_access else []) + (["notes_external_status", "notes_upsert_external", "notes_operation_get"] if write_access else []) + (["journal_create", "journal_update", "journal_close", "journal_reopen"] if journal_write else []) + (["journal_delete"] if journal_delete else []) + (["journal_operation_get"] if journal_write or journal_delete else []) + (["journal_import_preview", "journal_import", "journal_import_get"] if journal_write else [])
                     portfolios = await client.call_tool("portfolio_list", {"limit": 1})
                     account = await client.call_tool("portfolio_get", {"portfolio_id": data.portfolio})
                     primary = await client.call_tool("portfolio_primary_get", {})
                     if portfolio_access:
                         assert not portfolios.is_error and portfolios.structured_content["accounts"][0]["id"] == data.portfolio
-                        assert portfolios.structured_content["account_scope"] == ("all_owned_current_and_future" if len(permissions)<=2 else "selected_owned")
+                        assert portfolios.structured_content["account_scope"] == ("all_owned_current_and_future" if all_owned_profile else "selected_owned")
                         assert not account.is_error and account.structured_content["account"]["revision"] == 1
                         assert not primary.is_error and primary.structured_content["account"]["id"] == data.portfolio
                         assert "opening_cash_origin" in account.structured_content["account"]
@@ -583,6 +601,52 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         assert (await client.call_tool("portfolio_report", {"portfolio_id":data.portfolio,"reporting_currency":"GBp"})).is_error
                         assert (await client.call_tool("portfolio_report", {"portfolio_id":data.portfolio,"reporting_currency":"USD","owner_id":data.other})).is_error
                     else: assert report.is_error
+                    funded_args={"operation_id":"sdk-funded-create","name":"Synthetic SDK funded account","currency":"USD",
+                        "starting_cash":100,"description":"Synthetic remote fixture only"}
+                    funded_created=await client.call_tool("portfolio_create_funded",funded_args)
+                    if funded_create:
+                        if all_owned_profile:
+                            assert not funded_created.is_error, funded_created
+                            receipt=funded_created.structured_content["receipt"]
+                            pinned=receipt["target_id"]
+                            assert receipt["resource_revision"]==1 and receipt["tool"]=="portfolio_create_funded"
+                            assert (await client.call_tool("portfolio_create_funded",funded_args)).structured_content["receipt"]["replayed"]
+                            recovered_create=await client.call_tool("portfolio_account_operation_get",{"operation_id":"sdk-funded-create"})
+                            assert not recovered_create.is_error and recovered_create.structured_content["receipt"]["target_id"]==pinned
+                            actual=await client.call_tool("portfolio_get",{"portfolio_id":pinned})
+                            assert actual.structured_content["account"]["starting_cash"]==100
+                            assert actual.structured_content["account"]["opening_cash_origin"]["origin_status"]=="recorded"
+                            assert actual.structured_content["account"]["opening_cash_origin"]["currency"]=="USD"
+                            assert (await client.call_tool("portfolio_create_funded",{**funded_args,"starting_cash":0})).is_error
+                            assert (await client.call_tool("portfolio_create_funded",{**funded_args,"owner_id":data.other})).is_error
+                            if remote_funded_journey:
+                                lots=await client.call_tool("portfolio_holdings",{"portfolio_id":pinned})
+                                ledger=await client.call_tool("portfolio_transactions",{"portfolio_id":pinned})
+                                assert lots.structured_content["holdings"]==[] and not lots.structured_content["has_more"]
+                                assert ledger.structured_content["transactions"]==[] and not ledger.structured_content["has_more"]
+                                view=(await client.call_tool("portfolio_funded_base_review",{"portfolio_id":pinned})).structured_content
+                                args={"operation_id":"sdk-journey-eur","portfolio_id":pinned,"expected_revision":view["settings_revision"],
+                                    "source_fingerprint":view["source_fingerprint"],"currency":"EUR","reason":"Synthetic remote base test","intent":"reporting_base_setting_only"}
+                                eur=await client.call_tool("portfolio_funded_base_set",args)
+                                assert not eur.is_error, eur
+                                assert eur.structured_content["receipt"]["resource_revision"]==2
+                                assert (await client.call_tool("portfolio_funded_base_set",args)).structured_content["receipt"]["replayed"]
+                                stale=await client.call_tool("portfolio_funded_base_set",{**args,"operation_id":"sdk-journey-stale"})
+                                assert stale.is_error and "resource_revision_conflict" in str(stale)
+                                for operation,currency,result_code,revision in [("noop","EUR","unchanged",2),("restore","USD","updated",3)]:
+                                    current=(await client.call_tool("portfolio_funded_base_review",{"portfolio_id":pinned})).structured_content
+                                    change=await client.call_tool("portfolio_funded_base_set",{**args,"operation_id":"sdk-journey-"+operation,
+                                        "expected_revision":current["settings_revision"],"source_fingerprint":current["source_fingerprint"],"currency":currency})
+                                    assert not change.is_error, change
+                                    assert change.structured_content["receipt"]["result_code"]==result_code
+                                    assert change.structured_content["receipt"]["resource_revision"]==revision
+                                original=await client.call_tool("portfolio_funded_base_operation_get",{"operation_id":"sdk-journey-eur"})
+                                assert original.structured_content["change"]==eur.structured_content["change"]
+                                final=(await client.call_tool("portfolio_get",{"portfolio_id":pinned})).structured_content["account"]
+                                assert final["currency"]=="USD" and final["starting_cash"]==100 and final["revision"]==3
+                                assert final["opening_cash_origin"]==actual.structured_content["account"]["opening_cash_origin"]
+                        else:assert funded_created.is_error  # NEW creation cannot expand selected consent.
+                    else:assert funded_created.is_error
                     create_args = {"operation_id":"sdk-account-create","account":{"name":"Synthetic SDK account","currency":"USD"}}
                     created = await client.call_tool("portfolio_create", create_args)
                     change_args = {"operation_id":"sdk-account-edit","portfolio_id":data.portfolio,"expected_revision":1,"changes":{"description":"Synthetic reviewed account mandate"}}
@@ -614,7 +678,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         assert (await client.call_tool("portfolio_create", {**create_args,"account":{**create_args["account"],"starting_cash":1}})).is_error
                     else:
                         assert created.is_error and changed.is_error
-                        assert recovered.is_error if not account_delete else recovered.structured_content["status"]=="not_found"
+                        assert recovered.is_error if not (account_delete or funded_create) else recovered.structured_content["status"]=="not_found"
                     for source_kind in ("holding","transaction"):
                         if currency_access:
                             with data.sessions.begin() as db:
@@ -971,7 +1035,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                         assert (await client.call_tool("portfolio_opening_cash_recover",{"operation_id":"denied"})).is_error
                     result = await client.call_tool("connection_status", {})
                     assert result.structured_content["connected"] is True
-                    assert result.structured_content["financial_writes"] is (account_delete or operation_access or repair_access or currency_access or base_access or cash_write or funded_access)
+                    assert result.structured_content["financial_writes"] is (account_delete or operation_access or repair_access or currency_access or base_access or cash_write or funded_access or funded_create)
                     assert result.structured_content["note_writes"] is write_access
                     assert result.structured_content["journal_writes"] is journal_write
                     assert result.structured_content["journal_deletes"] is journal_delete
@@ -987,6 +1051,7 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
                     assert result.structured_content["portfolio_funded_base_writes"] is funded_access
                     assert result.structured_content["portfolio_base_writes"] is base_access
                     assert result.structured_content["portfolio_reports"] is report_access
+                    assert result.structured_content["portfolio_funded_account_creates"] is funded_create
                     assert result.structured_content["portfolio_account_writes"] is account_write
                     assert result.structured_content["portfolio_account_deletes"] is account_delete
                     assert result.structured_content["portfolio_operation_writes"] is operation_access

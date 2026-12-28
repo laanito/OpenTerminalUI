@@ -338,6 +338,24 @@ class OAuthStore:
             owned = set(db.scalars(select(PortfolioORM.id).where(PortfolioORM.user_id == principal.owner_id, PortfolioORM.id.in_(targets))))
             return owned == targets
 
+    def verify_funded_creation_delivery(self, token: str, *, receipt: dict, operation_id: str) -> bool:
+        from backend.services.agent_mutations import MutationReceipt, POLICIES
+        from backend.models import AgentMutationReceipt
+        try:delivered=MutationReceipt.model_validate(receipt)
+        except Exception:return False
+        tool="portfolio_create_funded"
+        if (delivered.tool!=tool or delivered.operation_id!=operation_id or delivered.result_code!="created"
+                or delivered.resource_revision!=1 or delivered.record_id is not None):return False
+        with self.sessions.begin() as db:
+            principal=self.verify_access_in_session(db,token,resource=self.settings.resource,required_scopes=POLICIES[tool][0])
+            if principal is None:return False
+            stored=db.get(AgentMutationReceipt,(principal.owner_id,operation_id))
+            if stored is None or any(getattr(stored,key)!=getattr(delivered,key) for key in
+                    ("tool","target_id","result_code","record_id","resource_revision","committed_at")):return False
+            if principal.portfolio_ids is not None and delivered.target_id not in principal.portfolio_ids:return False
+            owner=db.scalar(select(PortfolioORM.user_id).where(PortfolioORM.id==delivered.target_id))
+            return owner is None or owner==principal.owner_id
+
     def verify_account_receipt_delivery(self, token: str, *, target_id: str, tool: str) -> bool:
         """Receipt target authority survives deletion, never owner/account transfer."""
         from backend.services.agent_mutations import POLICIES

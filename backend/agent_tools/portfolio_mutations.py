@@ -18,7 +18,7 @@ from backend.services.portfolio_accounts import (
     create_account, update_account, delete_account,
 )
 
-ACCOUNT_OPERATIONS = frozenset({"portfolio_create", "portfolio_update", "portfolio_delete"})
+ACCOUNT_OPERATIONS = frozenset({"portfolio_create", "portfolio_create_funded", "portfolio_update", "portfolio_delete"})
 ACCOUNT_WRITE_SCOPES = frozenset({"connection:read", "portfolio:read", "portfolio:accounts:write"})
 AccountRevision = Annotated[int, Field(ge=1, le=9223372036854775807, strict=True,
     description="Reviewed account SETTINGS revision, not a holdings/ledger content clock. Keep it unchanged on exact retries; never advance it automatically after conflict.")]
@@ -46,6 +46,12 @@ class AccountCreate(BaseModel):
         return self
 
 
+class FundedAccountCreate(AccountCreate):
+    model_config = ConfigDict(extra="forbid", revalidate_instances="always")
+    starting_cash: float = Field(gt=0, strict=True, allow_inf_nan=False,
+        description="Explicit positive recorded opening balance in the supplied currency. Not current cash, a deposit or verified funding. Never infer this value.")
+
+
 class AccountChanges(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: str | None = Field(default=None, max_length=128)
@@ -66,6 +72,18 @@ class AccountWriteResult(BaseModel):
     indexing_status: Literal["not_checked"] = "not_checked"
     financial_effect: Literal["zero_cash_account_creation_or_metadata_only_no_funding_trades_or_fx"] = "zero_cash_account_creation_or_metadata_only_no_funding_trades_or_fx"
     revision_semantics: Literal["account_settings_only_not_ledger_or_holdings_content"] = "account_settings_only_not_ledger_or_holdings_content"
+
+
+class FundedAccountWriteResult(AccountWriteResult):
+    model_config = ConfigDict(extra="forbid")
+    financial_effect: Literal["recorded_positive_opening_balance_creation_not_cash_transfer_or_verified_funding"] = "recorded_positive_opening_balance_creation_not_cash_transfer_or_verified_funding"
+
+    @model_validator(mode="after")
+    def original_creation(self):
+        if (self.receipt.tool != "portfolio_create_funded" or self.receipt.result_code != "created"
+                or self.receipt.resource_revision != 1 or self.receipt.record_id is not None):
+            raise ValueError("Original funded creation receipt required")
+        return self
 
 
 class AccountDeleteResult(BaseModel):
@@ -101,12 +119,12 @@ class PortfolioAccountMutations:
     def apply_for(self, tool):
         def apply(db, principal, target, request):
             try:
-                if tool == "portfolio_create":
+                if tool in {"portfolio_create", "portfolio_create_funded"}:
                     if principal.portfolio_ids is not None: raise AccountCreateNeedsAllOwned()
                     if db.scalar(select(Account.id).where(Account.id == target)) is not None: raise AccountStateConflict()
-                    payload = AccountCreate.model_validate(request["account"])
+                    payload = (FundedAccountCreate if tool == "portfolio_create_funded" else AccountCreate).model_validate(request["account"])
                     row = create_account(db, principal.owner_id,
-                        PortfolioCreateRequest(**payload.model_dump(), starting_cash=0), portfolio_id=target)
+                        PortfolioCreateRequest(**({"starting_cash": 0} | payload.model_dump())), portfolio_id=target)
                     return MutationOutcome(result_code="created", resource_revision=row.revision)
                 if tool == "portfolio_delete":
                     from backend.agent_tools.portfolio_deletion import AccountDeletionReviews
@@ -137,15 +155,22 @@ class PortfolioAccountMutations:
         target=str(uuid5(NAMESPACE_URL,f"openterminalui:portfolio-create:{principal.owner_id}:{operation_id}"))
         return self.execute(token,"portfolio_create",operation_id,target,{"account":account.model_dump(mode="json")})
 
+    def create_funded(self, token, operation_id, account: FundedAccountCreate):
+        operation_id=_operation_id(operation_id)
+        account=FundedAccountCreate.model_validate(account)
+        principal=self.stores["portfolio_create_funded"]._preflight(token)
+        target=str(uuid5(NAMESPACE_URL,f"openterminalui:portfolio-create-funded:{principal.owner_id}:{operation_id}"))
+        return self.execute(token,"portfolio_create_funded",operation_id,target,{"account":account.model_dump(mode="json")})
+
     def execute(self, token, tool, operation_id, portfolio_id, request):
         receipt=self.stores[tool].execute(token,operation_id=operation_id,target_id=str(UUID(str(portfolio_id))),
             payload=request,authorize_target=self.authorize,apply=self.apply_for(tool))
-        return (AccountDeleteResult if tool=="portfolio_delete" else AccountWriteResult)(receipt=receipt)
+        return (AccountDeleteResult if tool=="portfolio_delete" else FundedAccountWriteResult if tool=="portfolio_create_funded" else AccountWriteResult)(receipt=receipt)
 
     def lookup(self, token, operation_id):
         operation_id=_operation_id(operation_id)
         principal=self.oauth.verify_access(token,resource=self.oauth.settings.resource,required_scopes=frozenset({"connection:read","portfolio:read"}))
-        if principal is None or not ({"portfolio:accounts:write","portfolio:accounts:delete"} & principal.scopes): raise MutationDenied()
+        if principal is None or not ({"portfolio:accounts:write","portfolio:accounts:delete","portfolio:accounts:funded:create"} & principal.scopes): raise MutationDenied()
         with self.sessions() as db:
             tool=db.scalar(select(AgentMutationReceipt.tool).where(AgentMutationReceipt.user_id==principal.owner_id,
                 AgentMutationReceipt.operation_id==operation_id,AgentMutationReceipt.tool.in_(ACCOUNT_OPERATIONS)))

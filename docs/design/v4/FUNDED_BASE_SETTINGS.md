@@ -134,7 +134,7 @@ New independent scope: `portfolio:base:funded:write` plus `portfolio:read` and
 `connection:read`, with exact selected-account or all-owned owner consent.
 Curated tools: `portfolio_funded_base_review`, `portfolio_funded_base_set` and
 `portfolio_funded_base_operation_get`. Registry, consent ceiling, discovery and
-actual SDK schemas include the new permission (23 public scopes). Retain desired
+actual SDK schemas include the new permission (24 public scopes). Retain desired
 enrolled scopes, add the funded scope, renew owner OAuth with both read parents,
 then refresh discovery and cached input/output schemas in the actual worker.
 Token refresh alone does not add authority. No new environment variable, dependency
@@ -238,9 +238,9 @@ The ordinary REST patch and zero-opening MCP workflow still reject funded edits.
    replay after correction/deletion, original context, post-commit revocation and
    actual SDK/client-schema parity. Include new cases in guarded migrated PG CI;
    never bypass the local PostgreSQL test guard.
-4. Request installed synthetic acceptance only with a newly and explicitly
-   authorized positive-opening fixture created through a supported flow retaining
-   valid creation capture. A deposit into a zero-opening account does not make
+4. Request installed synthetic acceptance with the independently authorized MCP
+   positive-opening creation flow, pinning its creation receipt/account identity
+   and original-unit capture. A deposit into a zero-opening account does not make
    recorded opening cash nonzero; do not rewrite opening cash/capture to fake it.
    Pin receipt/account identity and all numeric/source fields before testing.
 
@@ -264,21 +264,17 @@ keeps funded permission separate and clears it when account reading is removed.
 New service cases join guarded migrated PostgreSQL CI; local PostgreSQL is not
 run and no guard is bypassed.
 
-Installed acceptance requires separately authorizing and creating a NEW synthetic
-account through the existing Portfolio creation dialog with positive recorded
-starting cash and USD base (for example 100 synthetic units), a unique fixture name,
-explicit synthetic description and no benchmark. Supported creation captures its
-original unit/boundary; do not inject/clear capture or reuse a zero-opening account.
-MCP account creation remains zero-opening-only, so it cannot create this fixture.
-A deposit is not a substitute. No real funding or broker action is implied.
+Installed acceptance is now fully remote via the separately consented
+[positive-opening creation tool](FUNDED_ACCOUNT_CREATION.md). Use the
+[copyable acceptance prompt](FUNDED_BASE_ACCEPTANCE.md), which authorizes exactly
+one synthetic positive opening, pins the account UUID from its committed creation
+receipt and exercises review/change/replay/stale/no-op/restore/original recovery.
+No manual Portfolio creation, UUID placeholder, deposit or source patch is needed.
+All-owned consent is required for new creation; existing grants do not expand.
 
-Before any funded MCP write, pin the newly returned account UUID and verify exact
-name/description/base/amount/settings revision/origin, no truncation and empty
-holdings/transactions under separately granted read scopes. Reconcile all fixed
-operation IDs first. Then test one guarded USD-to-EUR setting, exact replay,
-stale-revision rejection without automatic retry, fresh same-base no-op, explicit
-USD restore and original EUR receipt recovery. Verify unchanged original amount,
-unit/boundary/capture/evidence clock/native rows, and distinct settings revision
-increments. Stop on any mismatch or uncertainty. Leave the fixture for inspection;
-no deletion, recovery repair, cash/trade/provider/model/index operation is authorized
-by this document. Ask for the safe pinned test prompt after preparation.
+This supersedes the earlier UI-fixture prerequisite after maintainer feedback.
+MCP ordinary portfolio_create remains zero-only; portfolio_create_funded has its
+own portfolio:accounts:funded:create permission and explicit positive inputs.
+Existing zero-opening fixtures and Core Portfolio remain forbidden substitutes.
+No installed account or fixture has been created/changed by implementing this
+path, and no cleanup is authorized. Installed end-to-end acceptance remains pending.
