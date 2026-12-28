@@ -1,5 +1,43 @@
 # External-agent project context
 
+PR #417 CI follow-up (2026-12-28): mobile Journal tooltip exceeded the viewport
+because chart-width content was positioned at the plot's Y-axis inset. Shared
+JournalChartTooltip uses Recharts usePlotArea width, wrapped content and no movement
+animation for equity/day charts. Stronger existing E2E inspects settled left/middle/
+right tooltip bounds/content on both charts; baseline failed before production fix.
+All5 focused Chrome checks pass (1440/1024/390, failure states, native200% zoom),
+TypeScript and Journal gap unit pass. No threshold relaxation/clipping/financial
+change. Push same open PR; original creation scope/installed acceptance unchanged.
+Earlier snapshots below are historical.
+
+Current slice (2026-12-28, after #416 merged): maintainer rejected manual UI/UUID
+fixture setup. Add portfolio_create_funded with separate
+portfolio:accounts:funded:create + account/connection reads and all-owned NEW-create
+consent; existing zero-create/account-edit and funded-base grants do not expand.
+Flat explicit positive finite starting_cash/currency/name/optional metadata. Shared
+create captures original amount/unit/timestamp with no ledger/holding/cash event;
+common store atomically commits account/capture/receipt/audit. Stable account UUID
+from original creation receipt, exact/concurrent replay, conflict/rollback and
+original lookup after edits/deletion. Current original-action scope, account owner/
+selection, exact operation and stored receipt rechecked after conversion; closed
+funded-effect model cannot claim verified real funding. Public24 scopes/ceiling,
+consent parent-clearing/financial capability and real SDK parity. No new migration,
+env/dependency, provider/FX/model/indexing or installed source changes.
+Full automation contract: docs/design/v4/FUNDED_BASE_ACCEPTANCE.md, no placeholder
+UUID. Reconcile/create exactly one named100USD synthetic fixture, pin ACCOUNT UUID
+from creation receipt, verify empty children/captured origin, replay creation,
+funded USD→EUR/replay/stale/no-op/USD restore and original outcome lookup. No
+substitution/adoption of old fixtures/Core; no cleanup. Scope/OAuth/discovery refresh
+needed before installed test; positive creation is not a deposit or real transfer.
+All existing three fixtures remain untouched; no installed fixture created here.
+General corrections/broader v4 and deferred Journal CSV remain separate.
+Validation:146 related backend checks plus final23 positive-create/security checks
+(overlap),76 OAuth checks including31 real SDK profiles and2 final creation/journey
+profile rechecks,28 consent units, build/two Chrome viewport checks pass. API/
+surface/mock/link/diff guards pass. New cases join migrated guarded PG CI; local
+PG not run/no bypass. PR CI and separately authorized installed acceptance pending.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-26, after #415 merged): separately consented funded MCP
 review/set/original lookup under portfolio:base:funded:write + account/connection
 reads. Public23 scopes/consent ceiling/SDK parity, effective funded write capability

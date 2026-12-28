@@ -1,5 +1,29 @@
 # Current project state and backlog
 
+- [x] #417 CI: fix mobile Journal equity/day tooltip overflow using plot width,
+      wrapped content and stable placement. Existing layout test now checks settled
+      hover positions and full tooltip/page bounds; baseline failed,5 Chrome cases,
+      TypeScript and gap unit pass. Existing MCP installed acceptance stays pending.
+
+Current slice (2026-12-28): remove manual Portfolio fixture setup from MCP testing.
+
+- [x] New portfolio_create_funded, explicit positive opening/currency/capture,
+      separate portfolio:accounts:funded:create consent + account/connection reads
+      and all-owned new creation. Old grants/zero-only create unchanged. Flat args,
+      common receipt/audit/rollback, exact replay and guarded original recovery.
+- [x] Registry24/consent/SDK parity, financial capability, original scope/owner/
+      selection/stored receipt/request delivery guards. Shared create only; no
+      native rows, cash event, providers/models/FX/indexing or new migration/env.
+- [x] Fully remote copyable funded-base acceptance pins creation receipt UUID;
+      no manual UI, pasted UUID, deposits or source patch. Actual SDK exercises
+      create/read empty children/base change/replay/stale/no-op/restore/recovery.
+- [ ] Installed acceptance after new scope enrollment, owner OAuth (all-owned) and
+      actual worker discovery refresh. No installed fixture/source/cleanup action
+      was performed. Existing three fixtures/Core are never fallback targets.
+      See FUNDED_BASE_ACCEPTANCE.md. Journal CSV remains deferred.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-26): #415 merged; funded MCP workflow.
 
 - [x] Independent portfolio:base:funded:write plus account/connection consent,

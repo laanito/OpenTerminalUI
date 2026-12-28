@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowDownRight, ArrowUpRight, ClipboardCheck, Pencil, Plus, Trash2 } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, usePlotArea } from "recharts";
 
 import {
   createJournalEntry,
@@ -82,6 +82,19 @@ function summarizeGroups(entries: JournalEntry[], key: "strategy" | "setup") {
       winRate: bucket.closed ? (bucket.wins / bucket.closed) * 100 : 0,
     }))
     .sort((left, right) => right.count - left.count || left.name.localeCompare(right.name));
+}
+
+function JournalChartTooltip({ formatMoney }: { formatMoney?: (value: number | null) => string }) {
+  const plot = usePlotArea();
+  // Recharts clamps placement to the plot's left edge, after the Y axis. A
+  // chart-width tooltip can still overflow there; bound it to the plot itself.
+  return <Tooltip
+    isAnimationActive={false}
+    wrapperStyle={{ maxWidth: plot?.width ?? "100%" }}
+    contentStyle={{ background: "#0b1220", border: "1px solid rgba(148,163,184,0.2)", whiteSpace: "normal", overflowWrap: "anywhere", maxWidth: "100%" }}
+    itemStyle={{ whiteSpace: "normal" }}
+    formatter={formatMoney ? (value: number | string | undefined) => [formatMoney(value == null ? null : Number(value)), "Cumulative PnL"] : undefined}
+  />;
 }
 
 export function TradeJournalPage() {
@@ -497,12 +510,7 @@ export function TradeJournalPage() {
                       <CartesianGrid stroke="rgba(148,163,184,0.15)" vertical={false} />
                       <XAxis dataKey="date" stroke="#7f8ea3" tick={{ fontSize: 12 }} />
                       <YAxis stroke="#7f8ea3" tick={{ fontSize: 12 }} />
-                      <Tooltip
-                        wrapperStyle={{ maxWidth: "100%" }}
-                        contentStyle={{ background: "#0b1220", border: "1px solid rgba(148,163,184,0.2)", whiteSpace: "normal", overflowWrap: "anywhere" }}
-                        itemStyle={{ whiteSpace: "normal" }}
-                        formatter={(value: number | string | undefined) => [formatAggregateMoney(value == null ? null : Number(value)), "Cumulative PnL"]}
-                      />
+                      <JournalChartTooltip formatMoney={formatAggregateMoney} />
                       <Line isAnimationActive={false} type="monotone" dataKey="cumulative_pnl" stroke={(stats?.total_pnl ?? 0) >= 0 ? "#22c55e" : "#ef4444"} strokeWidth={2.5} dot={false} />
                     </LineChart>
                   </ResponsiveContainer>}
@@ -545,7 +553,7 @@ export function TradeJournalPage() {
                     <CartesianGrid stroke="rgba(148,163,184,0.15)" vertical={false} />
                     <XAxis dataKey="day" stroke="#7f8ea3" tick={{ fontSize: 12 }} />
                     <YAxis stroke="#7f8ea3" tick={{ fontSize: 12 }} />
-                    <Tooltip wrapperStyle={{ maxWidth: "100%" }} itemStyle={{ whiteSpace: "normal" }} contentStyle={{ background: "#0b1220", border: "1px solid rgba(148,163,184,0.2)", whiteSpace: "normal", overflowWrap: "anywhere" }} />
+                    <JournalChartTooltip />
                     <Bar isAnimationActive={false} dataKey="avg_pnl" fill="#38bdf8" radius={[4, 4, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>}

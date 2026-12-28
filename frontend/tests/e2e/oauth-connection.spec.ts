@@ -7,7 +7,7 @@ for (const width of [1440, 390]) {
   test(`@smoke OAuth consent, bounded connection cards and revocation at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 1000 });
     const marketEnabled = width === 1440;
-    const scopes = marketEnabled ? ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:base:funded:write", "portfolio:cash:evidence", "portfolio:cash:evidence:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"] : ["connection:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:base:funded:write", "portfolio:cash:evidence", "portfolio:cash:evidence:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:operations:write"];
+    const scopes = marketEnabled ? ["connection:read", "market:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:base:funded:write", "portfolio:cash:evidence", "portfolio:cash:evidence:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:funded:create", "portfolio:accounts:delete", "portfolio:operations:write"] : ["connection:read", "market:history", "market:technical", "research:notes", "journal:read", "notes:write", "journal:write", "journal:delete", "portfolio:read", "portfolio:holdings", "portfolio:ledger", "portfolio:evidence", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:base:funded:write", "portfolio:cash:evidence", "portfolio:cash:evidence:write", "portfolio:report", "portfolio:accounts:write", "portfolio:accounts:funded:create", "portfolio:accounts:delete", "portfolio:operations:write"];
     const writes: any[] = []; let revoked = false, failed = false;
     await page.routeWebSocket("**/*", socket => socket.close());
     await page.route("**/api/**", async route => {
@@ -38,6 +38,7 @@ for (const width of [1440, 390]) {
     await expect(approval.getByRole("checkbox", { name: /Allow Portfolio opening-evidence reading/ })).toBeDisabled();
     await expect(approval.getByRole("checkbox", { name: /Allow Portfolio opening-evidence repair/ })).toBeDisabled();
     await expect(approval.getByRole("checkbox", { name: /Allow Portfolio reporting/ })).toBeDisabled();
+    await expect(approval.getByRole("checkbox", { name: /^Allow positive-opening Portfolio creation/ })).toBeDisabled();
     await expect(approval.getByRole("checkbox", { name: /Allow Portfolio account editing/ })).toBeDisabled();
     await expect(approval.getByRole("checkbox", { name: /Allow Portfolio account deletion/ })).toBeDisabled();
     await expect(approval.getByRole("checkbox", { name: /Allow Portfolio operation recording/ })).toBeDisabled();
@@ -88,6 +89,8 @@ for (const width of [1440, 390]) {
     await approval.getByRole("checkbox", { name: /Allow Portfolio reporting/ }).check();
     await expect(approval).toContainText("Current reporting may fetch market snapshots and dated FX");
     await approval.getByRole("checkbox", { name: /Allow Portfolio account editing/ }).check();
+    await approval.getByRole("checkbox", { name: /^Allow positive-opening Portfolio creation/ }).check();
+    await expect(approval).toContainText("Positive-opening account creation is enabled; new creation requires all-owned consent and does not transfer cash.");
     await expect(approval).toContainText("creation requires all-owned consent");
     await expect(approval.getByRole("checkbox", { name: /Allow Portfolio account deletion/ })).not.toBeChecked();
     await approval.getByRole("checkbox", { name: /Allow Portfolio account deletion/ }).check();
