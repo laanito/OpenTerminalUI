@@ -1,15 +1,16 @@
 # Reviewed funded-account base settings
 
 Status: shared operation, retained audit and separately consented MCP workflow
-implemented. Installed funded synthetic acceptance remains pending. Apply additive
-audit-only migration `0041` before use. The existing
+implemented. Captured-origin synthetic installed acceptance is complete after #417.
+Apply additive audit-only migration `0041` before use. The existing
 [zero-opening base permission](BASE_CURRENCY_SETTINGS.md)
 and shared ordinary settings guard remain restricted to finite zero opening cash.
 
 The origin [capture](OPENING_CASH_ORIGIN.md), [valuation](OPENING_CASH_VALUATION.md)
 and [legacy recovery](OPENING_CASH_WRITES.md) prerequisites are implemented.
 Installed recovery acceptance exercised a zero-opening synthetic account, not a
-funded change or real-account repair. It does not open the funded gate.
+funded change or real-account repair. Captured-origin funded acceptance is
+recorded below; that earlier zero-opening test did not cover it.
 Installed unit-safe account-read acceptance after #414 confirms the separate
 settings/evidence clocks and null validated units for legacy assumptions.
 
@@ -276,5 +277,32 @@ This supersedes the earlier UI-fixture prerequisite after maintainer feedback.
 MCP ordinary portfolio_create remains zero-only; portfolio_create_funded has its
 own portfolio:accounts:funded:create permission and explicit positive inputs.
 Existing zero-opening fixtures and Core Portfolio remain forbidden substitutes.
-No installed account or fixture has been created/changed by implementing this
-path, and no cleanup is authorized. Installed end-to-end acceptance remains pending.
+The maintainer/Hermes completed the separately authorized installed flow after
+#417; see the observed result below. No further source change or cleanup is
+authorized by acceptance.
+
+## Observed installed acceptance after #417
+
+Client preflight first stopped on selected-only account consent before writes.
+After explicit all-current-and-future-owned OAuth consent, the full MCP flow
+completed: exactly one synthetic positive-opening account was created and pinned
+from its original creation receipt; creation replay retained account UUID,
+settings revision1 and commit time. Initial metadata/captured original units and
+empty holdings/ledger matched the authorized fixture.
+
+The reporting base changed USD→EUR at settings revision2; exact replay preserved
+its original manifest/revision/commit time. A deliberate old-revision probe was
+rejected, with no committed receipt and no automatic guard advance. Fresh same-base
+no-op stayed revision2; explicit USD restoration produced settings revision3.
+Original EUR and creation recovery still returned their original revision2 and
+revision1 outcomes, respectively. Final readback retained original opening money,
+recorded original unit/boundary, null recovery evidence clock, unchanged metadata
+and empty holdings/ledger. Indexing was not requested/not checked, independently
+of committed persistence.
+
+Only that new synthetic account was changed. Four synthetic accounts now remain
+for inspection; no pre-existing account was a write target. This accepts the
+observed captured-origin scenario, not independent verification of funding or
+every automated failure/recovered-origin variant. No reuse, further edit or cleanup
+is authorized. Next v4 prerequisite: the
+[recorded-operation correction contract](PORTFOLIO_CORRECTIONS.md).

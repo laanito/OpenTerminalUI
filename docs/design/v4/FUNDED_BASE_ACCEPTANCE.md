@@ -1,5 +1,10 @@
 # Fully remote funded-base acceptance
 
+The maintainer/Hermes completed this synthetic flow after #417; see the
+[observed acceptance](FUNDED_BASE_SETTINGS.md#observed-installed-acceptance-after-417).
+This remains the original protocol, not authorization to repeat a completed test
+or create a second fixture. Existing receipts cause a safe stop as specified.
+
 After deploying the new tool, enroll and approve `portfolio:accounts:funded:create`
 in addition to `portfolio:base:funded:write`, `portfolio:read`,
 `portfolio:holdings`, `portfolio:ledger` and `connection:read`. NEW creation requires

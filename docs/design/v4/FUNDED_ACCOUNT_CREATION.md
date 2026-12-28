@@ -74,7 +74,15 @@ guards, performs a fresh no-op, restores USD and recovers original EUR/creation
 receipts. No manual source patch creates that fixture. New cases join the guarded
 migrated PostgreSQL lane; local PostgreSQL is not run and no guard is bypassed.
 
-Installed acceptance remains pending. No existing source or fixture was changed
-by this implementation. The three older synthetic accounts are not fallback
-fixtures, and no cleanup is authorized. Use the narrowly authorized
-[copyable acceptance prompt](FUNDED_BASE_ACCEPTANCE.md) after deployment/consent.
+Installed acceptance is complete for the separately authorized synthetic flow
+after #417. The client first stopped on selected-only consent; after explicit
+all-owned OAuth approval, one new synthetic account was pinned from the creation
+receipt, exact creation replay returned the same outcome, and the complete funded
+base sequence/readback passed. No pre-existing account was a write target. See the
+[observed funded-base result](FUNDED_BASE_SETTINGS.md#observed-installed-acceptance-after-417).
+
+Four synthetic accounts remain for inspection, with no further reuse/edit/cleanup
+authorized. The [copyable acceptance prompt](FUNDED_BASE_ACCEPTANCE.md) retains
+its original IDs and is not an instruction to create another fixture or restart a
+completed sequence. Other permission/rollback/deletion variants remain automated
+coverage rather than observed installed results.

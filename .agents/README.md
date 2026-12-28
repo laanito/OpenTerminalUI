@@ -1,5 +1,29 @@
 # External-agent project context
 
+Current slice (2026-12-28, after #417 merged/installed acceptance): maintainer/
+Hermes accepted the complete captured-origin positive-creation and funded-base
+flow. Selected-only preflight stopped before writes; explicit all-owned OAuth then
+allowed one new synthetic account, pinned creation receipt/replay, empty children,
+recorded original unit/boundary, USD→EUR settings2/exact replay, stale revision1
+rejection/no receipt/no retry, fresh no-op settings2, USD restore settings3 and
+original EUR/settings2 + creation/settings1 recovery. Final original money/metadata/
+origin unchanged, empty children; persistence committed, indexing not requested/
+checked. No pre-existing write targets. Four synthetic fixtures now remain for
+inspection, no reuse/further mutation/cleanup authorized. New funded fixture has
+recorded creation capture (not recovered), USD base, unchanged positive opening,
+settings3 and empty holdings/ledger. Pin any future explicitly authorized work
+from its original creation receipt; never a name/primary/list substitute.
+Next audited contract: docs/design/v4/PORTFOLIO_CORRECTIONS.md. Current shared
+operation mutates weighted buys/multi-lot sells but retains no exact beforeimages/
+complete allocations; original manifests are context, not undo snapshots. Design
+only: bounded immutable shared effect capture first, then guarded void/amend at a
+reversible frontier with retained original outcomes/references. No raw ledger patch,
+compensating fake trade, guessed legacy replay or new tool/scope/migration now.
+Dependent-history reconciliation remains an explicit v4 gap; ordinary grants and
+existing writers unchanged. General correction implementation, broader Portfolio/
+research/import/funds and deferred Journal CSV remain. No installed work by Codex.
+Earlier snapshots below are historical.
+
 PR #417 CI follow-up (2026-12-28): mobile Journal tooltip exceeded the viewport
 because chart-width content was positioned at the plot's Y-axis inset. Shared
 JournalChartTooltip uses Recharts usePlotArea width, wrapped content and no movement
