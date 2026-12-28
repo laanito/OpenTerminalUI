@@ -1,5 +1,15 @@
 # External-agent project context
 
+PR #417 CI follow-up (2026-12-28): mobile Journal tooltip exceeded the viewport
+because chart-width content was positioned at the plot's Y-axis inset. Shared
+JournalChartTooltip uses Recharts usePlotArea width, wrapped content and no movement
+animation for equity/day charts. Stronger existing E2E inspects settled left/middle/
+right tooltip bounds/content on both charts; baseline failed before production fix.
+All5 focused Chrome checks pass (1440/1024/390, failure states, native200% zoom),
+TypeScript and Journal gap unit pass. No threshold relaxation/clipping/financial
+change. Push same open PR; original creation scope/installed acceptance unchanged.
+Earlier snapshots below are historical.
+
 Current slice (2026-12-28, after #416 merged): maintainer rejected manual UI/UUID
 fixture setup. Add portfolio_create_funded with separate
 portfolio:accounts:funded:create + account/connection reads and all-owned NEW-create

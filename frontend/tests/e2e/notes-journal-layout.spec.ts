@@ -1,5 +1,5 @@
 import { seedClockRelativeSession } from "./fixtures/session";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Locator } from "@playwright/test";
 import { mkdtemp, mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -50,6 +50,26 @@ async function bounded(page: Page) {
       .slice(0, 8).map(child => ({ tag: child.tagName, class: child.getAttribute("class"), width: child.clientWidth, right: child.getBoundingClientRect().right })) };
   });
   expect(bounds, JSON.stringify(bounds)).toMatchObject({ fits: true });
+}
+async function inspectTooltip(page: Page, chart: Locator, text: string) {
+  await chart.scrollIntoViewIfNeeded();
+  const box = await chart.boundingBox(); expect(box).not.toBeNull();
+  for (const fraction of [.25, .55, .9]) {
+    await chart.hover({ position: { x: box!.width * fraction, y: 120 } });
+    const tooltip = chart.locator(".recharts-tooltip-wrapper");
+    await expect(tooltip).toBeVisible(); await expect(tooltip).toContainText(text);
+    // Inspect the final placement too: an initially contained tooltip can animate
+    // beyond the viewport after the first visible frame. No fixed timeout.
+    await tooltip.evaluate(async el => {
+      await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+      await Promise.all(el.getAnimations().map(animation => animation.finished));
+    });
+    const tip = (await tooltip.boundingBox())!;
+    expect(tip.x).toBeGreaterThanOrEqual(box!.x - 1);
+    expect(tip.x + tip.width).toBeLessThanOrEqual(box!.x + box!.width + 1);
+    expect(await tooltip.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await bounded(page);
+  }
 }
 for (const width of [1440, 1024, 390]) {
   test(`@smoke Dated notes and journal review stay readable and editable at ${width}px`, async ({ page }, testInfo) => {
@@ -102,11 +122,9 @@ for (const width of [1440, 1024, 390]) {
     await expect(main).toContainText("No documentation gaps found."); expect(state.reviewCalls).toBe(1);
     await main.getByRole("tab", { name: "Analytics", exact: true }).click();
     const curve = main.getByTestId("journal-equity-curve"); await curve.scrollIntoViewIfNeeded();
-    const curveBox = await curve.boundingBox(); expect(curveBox).not.toBeNull();
-    await curve.hover({ position: { x: curveBox!.width / 2, y: 120 } });
-    const tooltip = curve.locator(".recharts-tooltip-wrapper");
-    await expect(tooltip).toBeVisible(); await expect(tooltip).toContainText("Mixed or unrecorded units");
-    await bounded(page);
+    await inspectTooltip(page, curve, "Mixed or unrecorded units");
+    const dailyChart = main.getByText("Performance by Day", { exact: true }).locator("xpath=ancestor::section[1]").locator(".recharts-wrapper");
+    await inspectTooltip(page, dailyChart, "Fri");
     await expect(main.getByRole("region", { name: "Daily journal results" })).toBeVisible(); await expect(main.getByText(strategy, { exact: true })).toBeVisible();
     await main.getByRole("region", { name: "Daily journal results" }).evaluate(el => el.scrollIntoView({ block: "center" }));
     await expect(main.getByRole("region", { name: "Daily journal results" }).getByLabel("2026-11-20: 1 trades, 40 PnL", { exact: true })).toBeInViewport();

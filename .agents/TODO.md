@@ -1,5 +1,10 @@
 # Current project state and backlog
 
+- [x] #417 CI: fix mobile Journal equity/day tooltip overflow using plot width,
+      wrapped content and stable placement. Existing layout test now checks settled
+      hover positions and full tooltip/page bounds; baseline failed,5 Chrome cases,
+      TypeScript and gap unit pass. Existing MCP installed acceptance stays pending.
+
 Current slice (2026-12-28): remove manual Portfolio fixture setup from MCP testing.
 
 - [x] New portfolio_create_funded, explicit positive opening/currency/capture,
