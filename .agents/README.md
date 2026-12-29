@@ -1,5 +1,32 @@
 # External-agent project context
 
+Current slice (2026-12-29, after #419 merged): internal guarded correction domain.
+Shared review/correct/original-lookup, additive0043 retained owner-bound outcomes,
+explicit intent/reason/effect1/live guard and complete closed replacement. Guard
+binds complete native post-state, exact capture and bounded current settings/origin
+including recovery. Plan verifies captured pre-state before writing; savepoint
+removes original active row/restores exact touched preimages by ID, then optional
+shared record under new server UUID with complete own capture. No inverse trade,
+source replay, logical-void projection, settings/origin reset or defaulted preimage.
+Original capture/receipts survive, exact replay and recovery never restore again;
+changed identity/stale source/foreign reuse conflicts. Owned changed-source chunks
+invalidated, independent Notes/Journal/saved memos/references untouched, no retarget.
+Outcome1 common-compatible result_code updated + action void/amend, manifest UUID
+separate from account/source/replacement; no committed/index-readiness claim.
+No public route/tool/scope/env/OAuth/discovery change or installed test/write here.
+Four existing synthetic fixtures untouched; no cleanup/reuse authorized. Next:
+independent MCP correction authority/tools/receipt+delivery guards and fully remote
+authorized synthetic acceptance. Dependent-history remains an explicit v4 gap;
+Journal CSV installed acceptance stays deferred.
+Validation:273 related Portfolio checks pass, followed by107 final correction/
+capture/migration checks (overlap). Includes original actual-MCP receipt replay,
+all six operations, exact merged/multi-lot restore, origin/settings guards,
+failed amendment/outer receipt rollback, references, bounds and concurrency with
+record/deletion. Compile/API/surface/mock/diff guards pass. New cases join migrated
+guarded PostgreSQL CI; local PG not run and guard not bypassed. No UI change.
+
+Earlier snapshots below are historical.
+
 Current slice (2026-12-29, after #418 merged): implement the shared private
 operation-effect capture prerequisite in PORTFOLIO_CORRECTIONS.md. Additive0042
 retains owner-bound exact new transaction and touched holding before/after images,

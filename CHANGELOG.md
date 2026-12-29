@@ -12,6 +12,11 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   no new financial writer or permission enabled.
 
 ### Added
+- Internal guarded void/amend of captured Portfolio operations at the current
+  reversible frontier, with exact lot restoration, atomic explicit replacement,
+  retained original outcomes and unchanged independent research references. Apply
+  additive migration `0043_portfolio_corrections`. No public correction route,
+  MCP tool or new grant is enabled; dependent-history coverage remains pending.
 - Retain bounded private before/after effects for new shared REST/MCP Portfolio
   operations, including exact touched lots and sale allocations. Apply additive
   migration `0042_portfolio_op_effects` before new recording. Oversized/invalid
