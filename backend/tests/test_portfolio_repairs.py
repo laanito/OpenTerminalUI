@@ -4,7 +4,7 @@ from uuid import uuid4
 
 import pytest
 
-from backend.models import PortfolioORM, PortfolioHoldingORM as Holding, PortfolioTransactionORM as Transaction, BrainChunkORM
+from backend.models import PortfolioORM, PortfolioHoldingORM as Holding, PortfolioTransactionORM as Transaction, BrainChunkORM, PortfolioOperationEffect
 from backend.services import portfolio_repairs as repairs
 from backend.services.portfolio_accounts import PortfolioAccountError
 from backend.services.portfolio_operations import PortfolioTransactionCreateRequest, record_operation
@@ -16,7 +16,7 @@ from backend.tests.test_portfolio_accounts import chunk
 def repair_data(data):
     d=data
     if d.engine.dialect.name=="sqlite":
-        for model in (Holding,Transaction,BrainChunkORM):
+        for model in (Holding,Transaction,BrainChunkORM,PortfolioOperationEffect):
             model.__table__.create(d.engine,checkfirst=True)
     d.second=str(uuid4())
     with d.sessions.begin() as db:

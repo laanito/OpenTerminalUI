@@ -15,6 +15,7 @@ from sqlalchemy.orm import Query, Session
 from sqlalchemy.orm.exc import StaleDataError
 
 from backend.models import (
+    User,
     BrainChunkORM,
     PortfolioHoldingORM,
     PortfolioORM,
@@ -69,6 +70,15 @@ class PortfolioAccountError(ValueError):
     def __init__(self, status: int, detail: str) -> None:
         self.status, self.detail = status, detail
         super().__init__(detail)
+
+
+def lock_account_owner(db: Session, owner_id: str) -> None:
+    """Owner before account: retained audit FKs must share mutation lock ordering."""
+    connection = db.connection()
+    if connection.dialect.name == "sqlite" and not connection.connection.driver_connection.in_transaction:
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+    if db.scalar(select(User.id).where(User.id == owner_id).with_for_update()) is None:
+        raise PortfolioAccountError(404, "Portfolio not found")
 
 
 def owned_account(

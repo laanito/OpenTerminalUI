@@ -78,7 +78,7 @@ def fixtures_dir() -> Path:
 
 
 @pytest.fixture
-def isolated_portfolio_http_db(request, monkeypatch):
+def isolated_portfolio_http_db(request, monkeypatch, tmp_path):
     """HTTP contracts need a schema even when run without an app-lifespan test.
 
     Keep SQLite checks independent of persisted temp-file schema/test order.
@@ -86,7 +86,6 @@ def isolated_portfolio_http_db(request, monkeypatch):
     """
     from sqlalchemy import create_engine, event
     from sqlalchemy.orm import sessionmaker
-    from sqlalchemy.pool import StaticPool
     from backend.api.deps import get_db
     from backend.main import app
     from backend.shared.db import Base, engine as configured_engine
@@ -95,7 +94,9 @@ def isolated_portfolio_http_db(request, monkeypatch):
     if configured_engine.dialect.name != "sqlite":
         yield
         return
-    engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
+    # Concurrent requests need independent connections/transactions. StaticPool
+    # shares one in-memory connection and cannot exercise SQLite write locking.
+    engine = create_engine(f"sqlite:///{tmp_path / 'portfolio-http.db'}", connect_args={"check_same_thread": False})
     @event.listens_for(engine, "connect")
     def configure(connection, _):
         configure_sqlite_connection(connection)

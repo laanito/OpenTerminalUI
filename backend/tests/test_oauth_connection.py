@@ -351,9 +351,9 @@ async def test_real_sdk_oauth_client_uses_persisted_consent_and_protected_tool(d
             db.add(lot);db.flush();holding_id=lot.id
     else: holding_id=str(uuid4())
     if (write_access or journal_access or account_write or account_delete or operation_access or repair_access or currency_access or base_access or cash_write or funded_access or funded_create) and data.engine.dialect.name == "sqlite":
-        from backend.models import NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry, JournalImportBatch, JournalImportRow, PortfolioDeleteReview, PortfolioOperationManifest, PortfolioEvidenceRepairContext, PortfolioCurrencyRepairManifest, PortfolioBaseCurrencyManifest, PortfolioFundedBaseChange, PortfolioCashRecovery
+        from backend.models import NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry, JournalImportBatch, JournalImportRow, PortfolioDeleteReview, PortfolioOperationManifest, PortfolioEvidenceRepairContext, PortfolioCurrencyRepairManifest, PortfolioBaseCurrencyManifest, PortfolioFundedBaseChange, PortfolioOperationEffect, PortfolioCashRecovery
         from backend.shared.db import Base
-        Base.metadata.create_all(data.engine, tables=[m.__table__ for m in (NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry, JournalImportBatch, JournalImportRow, PortfolioDeleteReview, PortfolioOperationManifest, PortfolioEvidenceRepairContext, PortfolioCurrencyRepairManifest, PortfolioBaseCurrencyManifest, PortfolioFundedBaseChange, PortfolioCashRecovery, PortfolioHoldingORM, PortfolioTransactionORM)])
+        Base.metadata.create_all(data.engine, tables=[m.__table__ for m in (NoteORM, NoteRevisionORM, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, JournalEntry, JournalImportBatch, JournalImportRow, PortfolioDeleteReview, PortfolioOperationManifest, PortfolioEvidenceRepairContext, PortfolioCurrencyRepairManifest, PortfolioBaseCurrencyManifest, PortfolioFundedBaseChange, PortfolioOperationEffect, PortfolioCashRecovery, PortfolioHoldingORM, PortfolioTransactionORM)])
     import asyncio
     import socket
     import time

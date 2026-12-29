@@ -5,8 +5,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.main import app
+from backend.shared.db import SessionLocal
 from backend.api.routes import portfolios as routes
 from backend.tests.test_portfolio_accounting_routes import _auth_headers
+
+# Keep this HTTP module independent of an earlier test starting app lifespan.
+# Guarded PostgreSQL uses its migrated schema and receives no fixture DDL.
+pytestmark = pytest.mark.usefixtures("isolated_portfolio_http_db")
 
 
 @pytest.fixture
@@ -32,6 +37,14 @@ def test_opening_preserves_cash_original_basis_and_partial_full_sales(account):
     first = client.post(f'/api/portfolios/{pid}/transactions', headers=headers, json=payload)
     assert first.status_code == 200, first.text
     assert client.post(f'/api/portfolios/{pid}/transactions', headers=headers, json=payload).json() == first.json()
+    from backend.models import PortfolioOperationEffect
+    from backend.services.portfolio_operation_effects import load_effect
+    with SessionLocal() as db:
+        effect = db.get(PortfolioOperationEffect, payload['operation_id'])
+        assert effect is not None and effect.status == 'captured'
+        captured = load_effect(db, effect.user_id, pid, effect.transaction_id)
+        assert captured['payload']['transaction']['id'] == payload['operation_id']
+    assert set(first.json()) == {'id', 'status'}
     detail = client.get(f'/api/portfolios/{pid}', headers=headers).json()
     assert detail['cash_balance'] == 1000
     assert detail['total_cost'] == 1000
@@ -39,6 +52,7 @@ def test_opening_preserves_cash_original_basis_and_partial_full_sales(account):
     assert detail['unrealized_pnl'] == 500
     transactions = client.get(f'/api/portfolios/{pid}/transactions', headers=headers).json()['items']
     assert len(transactions) == 1 and transactions[0]['type'] == 'opening'
+    assert set(transactions[0]['operation_data']) == {'request_hash', 'opening'}
     assert transactions[0]['operation_data']['opening']['acquisition_date'] == '2026-01-02'
     assert detail['accounting']['transactions'][0]['cash_delta_base'] == 0
     holdings = client.get(f'/api/portfolios/{pid}/holdings', headers=headers).json()['items']
@@ -149,7 +163,6 @@ def repair_payload(**changes):
 
 
 def test_unknown_basis_stored_null_market_cash_available_and_repair_is_audited(account):
-    from backend.shared.db import SessionLocal
     from backend.models.core import PortfolioHoldingORM, PortfolioTransactionORM
     client, headers, pid = account
     payload = unknown_opening()
@@ -199,7 +212,6 @@ def test_unknown_basis_rejects_zero_or_currency_substitution(account, change):
 def test_known_zero_basis_is_distinct_from_unknown_and_old_retry_hash_survives(account):
     import hashlib
     import json
-    from backend.shared.db import SessionLocal
     from backend.models.core import PortfolioTransactionORM
     client, headers, pid = account
     payload = opening(price=0)
@@ -286,7 +298,6 @@ def test_unknown_basis_exports_and_compatibility_cost_consumers_do_not_invent_ze
     from backend.models.core import PortfolioHoldingORM
     from backend.reports.generator import rows_for_data_type
     from backend.services.legacy_holdings import manager_holdings_as_legacy, require_documented_cost
-    from backend.shared.db import SessionLocal
     from fastapi import HTTPException
     client, headers, pid = account
     client.post(f'/api/portfolios/{pid}/transactions', headers=headers, json=unknown_opening())

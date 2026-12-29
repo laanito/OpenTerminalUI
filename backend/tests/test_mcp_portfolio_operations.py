@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from sqlalchemy import select, func
 
 from backend.tests.test_oauth_store import data, SETTINGS, REDIRECT, VERIFIER
-from backend.models import PortfolioORM as Account, PortfolioHoldingORM as Holding, PortfolioTransactionORM as Transaction, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, PortfolioOperationManifest as Manifest
+from backend.models import PortfolioORM as Account, PortfolioHoldingORM as Holding, PortfolioTransactionORM as Transaction, BrainChunkORM, AgentMutationReceipt, AgentMutationEvent, PortfolioOperationManifest as Manifest, PortfolioOperationEffect
 from backend.models.oauth import OAuthGrant
 from backend.shared.db import Base
 from backend.services.oauth.store import challenge_for
@@ -24,7 +24,7 @@ SCOPES=["connection:read","portfolio:read","portfolio:operations:write"]
 @pytest.fixture
 def operations(data):
     if data.engine.dialect.name=="sqlite":
-        Base.metadata.create_all(data.engine,tables=[m.__table__ for m in (Holding,Transaction,BrainChunkORM,AgentMutationReceipt,AgentMutationEvent,Manifest)])
+        Base.metadata.create_all(data.engine,tables=[m.__table__ for m in (Holding,Transaction,BrainChunkORM,AgentMutationReceipt,AgentMutationEvent,Manifest,PortfolioOperationEffect)])
     data.store.set_client_scopes(client_id=data.client,scopes=SCOPES)
     def mint(owner=None,ids=None,scopes=None):
         owner=owner or data.owner
