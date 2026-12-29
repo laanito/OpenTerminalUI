@@ -214,3 +214,14 @@ Leave the populated synthetic account for my review. Report only observed result
 omit IDs and private existing-account data, and confirm EVERY write used TARGET
 except the single authorized account creation.
 ```
+
+
+## Next: correction effects, not raw row edits
+
+The [audited correction contract](PORTFOLIO_CORRECTIONS.md) records why the current
+original-operation receipt is insufficient for undo: merged buys overwrite stored
+cost/quantity, sales consume/delete lots without a retained allocation, and direct
+holding/repair writers can change current state. Capture exact immutable effects
+at the shared writer before any reviewed void/amend tool. This enables no new
+scope or correction now, and the six-event creation/replay semantics above remain
+unchanged. Downstream-dependent correction coverage remains an explicit v4 gap.

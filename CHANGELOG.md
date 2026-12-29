@@ -6,6 +6,11 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 
 ## [Unreleased]
 
+### Documentation
+- Record installed funded-account MCP acceptance and audit the next Portfolio
+  operation-correction contract: effect capture before guarded void/amend, with
+  no new financial writer or permission enabled.
+
 ### Added
 - MCP positive-opening account creation under separate
   `portfolio:accounts:funded:create` consent. Captures explicit native opening

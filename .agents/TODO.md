@@ -1,5 +1,26 @@
 # Current project state and backlog
 
+Current slice (2026-12-28): #417 fully remote installed acceptance complete.
+
+- [x] Observed all-owned creation/capture/pinned receipt/replay, empty children,
+      funded-base EUR settings2/replay, stale rejection/no receipt, fresh no-op,
+      USD restore settings3 and original outcomes recovered. Initial selected-only
+      preflight stopped before writes. Other accounts unchanged; four current
+      synthetic fixtures remain, no further mutation/reuse/cleanup authorized.
+- [x] Audit next financial correction prerequisite in PORTFOLIO_CORRECTIONS.md:
+      current receipts lack complete lot beforeimages/allocations. Design bounded
+      immutable shared effects before guarded void/amend, with original audit,
+      live guards, exact restoration, source/reference/index and recovery rules.
+      No new route/tool/scope/migration or installed financial write.
+- [ ] Implement shared effect-capture prerequisite with frozen additive storage,
+      all six event shapes/merges/multi-lot/null/fees/rollback/retry/source bounds;
+      then shared correction domain, independent MCP authority and fully remote
+      synthetic acceptance. Dependent-history coverage stays an explicit v4 gap,
+      not silently deferred as v5 provider audit. Broader research/import/funds
+      and Journal CSV installed acceptance remain separate.
+
+Earlier checkboxes below are historical.
+
 - [x] #417 CI: fix mobile Journal equity/day tooltip overflow using plot width,
       wrapped content and stable placement. Existing layout test now checks settled
       hover positions and full tooltip/page bounds; baseline failed,5 Chrome cases,
