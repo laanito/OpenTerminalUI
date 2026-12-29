@@ -12,6 +12,11 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   no new financial writer or permission enabled.
 
 ### Added
+- Separately consented MCP captured-frontier operation correction: review, guarded
+  void/amend and retained original-outcome recovery under
+  `portfolio:operations:correct` plus account/ledger reads. Amendment also needs
+  recording permission. Renew OAuth and refresh worker discovery; existing0042/
+  0043 only. Full synthetic acceptance requires no manual Portfolio setup.
 - Internal guarded void/amend of captured Portfolio operations at the current
   reversible frontier, with exact lot restoration, atomic explicit replacement,
   retained original outcomes and unchanged independent research references. Apply

@@ -21,7 +21,7 @@ from backend.models.oauth import OAuthClient
 from backend.models.user import User
 from backend.services.oauth.store import OAuthError
 
-MutationTool = Literal["portfolio_create_funded", "portfolio_funded_base_set", "portfolio_opening_cash_recover", "portfolio_base_currency_set", "portfolio_currency_repair", "portfolio_opening_evidence_repair", "notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import", "portfolio_create", "portfolio_update", "portfolio_delete", "portfolio_operation_record"]
+MutationTool = Literal["portfolio_operation_void", "portfolio_operation_amend", "portfolio_create_funded", "portfolio_funded_base_set", "portfolio_opening_cash_recover", "portfolio_base_currency_set", "portfolio_currency_repair", "portfolio_opening_evidence_repair", "notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import", "portfolio_create", "portfolio_update", "portfolio_delete", "portfolio_operation_record"]
 TOOL = "notes_upsert_external"
 REQUIRED_SCOPES = frozenset({"connection:read", "notes:write"})
 _OPERATION_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}\Z")
@@ -30,6 +30,8 @@ MAX_OWNER_RECEIPTS = 10000
 MAX_OWNER_WRITES_PER_MINUTE = 30
 # Server-selected, fixed policies. No client-supplied action/callback surface.
 POLICIES = {
+    "portfolio_operation_void": (frozenset({"connection:read", "portfolio:read", "portfolio:ledger", "portfolio:operations:correct"}), frozenset({"updated"})),
+    "portfolio_operation_amend": (frozenset({"connection:read", "portfolio:read", "portfolio:ledger", "portfolio:operations:correct", "portfolio:operations:write"}), frozenset({"updated"})),
     "portfolio_create_funded": (frozenset({"connection:read", "portfolio:read", "portfolio:accounts:funded:create"}), frozenset({"created"})),
     "portfolio_funded_base_set": (frozenset({"connection:read", "portfolio:read", "portfolio:base:funded:write"}), frozenset({"updated", "unchanged"})),
     "portfolio_opening_cash_recover": (frozenset({"connection:read", "portfolio:read", "portfolio:cash:evidence", "portfolio:cash:evidence:write"}), frozenset({"updated", "unchanged"})),
@@ -67,7 +69,7 @@ class MutationOutcome(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
     result_code: Literal["created", "updated", "unchanged", "deleted", "imported"]
     record_id: int | None = Field(default=None, ge=1, le=2147483647, strict=True, description="Original legacy integer locator, when applicable. It can be reused after deletion; target_id is the durable resource UUID.")
-    resource_revision: int = Field(ge=1, le=9223372036854775807, strict=True, description="Original resulting account-settings, stored-entry, non-cash opening-evidence or opening-cash evidence revision, last removed settings/entry version for account/Journal deletion, or immutable original-outcome manifest version 1 for Journal import/Portfolio operation recording/currency repair. Recovery returns the original value, not the current source revision.")
+    resource_revision: int = Field(ge=1, le=9223372036854775807, strict=True, description="Original resulting account-settings, stored-entry, non-cash opening-evidence or opening-cash evidence revision, last removed settings/entry version for account/Journal deletion, or immutable original-outcome manifest version 1 for Journal import/Portfolio operation recording/correction/currency repair. Recovery returns the original value, not the current source revision.")
 
 
 class MutationReceipt(MutationOutcome):
@@ -118,8 +120,17 @@ def _request_hash(target_id, payload, *, tool=TOOL):
 
 def _domain_call(db, callback, *args):
     if not callable(callback) or inspect.iscoroutinefunction(callback): raise MutationContractError()
-    def no_commit(_): raise MutationContractError()
+    def no_commit(session):
+        if not session.in_nested_transaction(): raise MutationContractError()
+    def no_root_commit(connection):
+        # A failed Connection.commit event can still deactivate SQLAlchemy's
+        # root transaction. Explicitly roll back the DBAPI transaction before
+        # rejecting it so dirty writes cannot survive in the pooled connection.
+        connection.connection.rollback()
+        raise MutationContractError()
+    connection = db.connection()
     event.listen(db, "before_commit", no_commit)
+    event.listen(connection, "commit", no_root_commit)
     try:
         result = callback(db, *args)
         if inspect.isawaitable(result):
@@ -129,6 +140,7 @@ def _domain_call(db, callback, *args):
         return result
     finally:
         event.remove(db, "before_commit", no_commit)
+        event.remove(connection, "commit", no_root_commit)
 
 
 class AgentMutationStore:

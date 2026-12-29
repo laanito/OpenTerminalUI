@@ -14,7 +14,7 @@ class ConnectionCheck(BaseModel):
     connected: Literal[True] = True
     client_id: str
     grant_id: str
-    capabilities: list[Literal["portfolio_create_funded", "portfolio_funded_base_review", "portfolio_funded_base_set", "portfolio_funded_base_operation_get", "connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get", "portfolio_list", "portfolio_get", "portfolio_primary_get", "portfolio_holdings", "portfolio_holding_get", "portfolio_transactions", "portfolio_transaction_get", "portfolio_opening_evidence_get", "portfolio_opening_evidence_repair", "portfolio_opening_evidence_operation_get", "portfolio_currency_repair_review", "portfolio_currency_repair", "portfolio_currency_operation_get", "portfolio_opening_cash_review", "portfolio_opening_cash_recover", "portfolio_opening_cash_operation_get", "portfolio_base_currency_review", "portfolio_base_currency_set", "portfolio_base_currency_operation_get", "portfolio_report", "portfolio_create", "portfolio_update", "portfolio_account_operation_get", "portfolio_delete_review", "portfolio_delete", "portfolio_operation_record", "portfolio_operation_get"]]
+    capabilities: list[Literal["portfolio_operation_correction_review", "portfolio_operation_void", "portfolio_operation_amend", "portfolio_correction_operation_get", "portfolio_create_funded", "portfolio_funded_base_review", "portfolio_funded_base_set", "portfolio_funded_base_operation_get", "connection_status", "instrument_resolve", "instrument_quote", "instrument_history", "instrument_technical", "research_search", "journal_list", "journal_get", "journal_stats", "journal_calendar", "journal_pnl_curve", "journal_gaps", "notes_external_status", "notes_upsert_external", "notes_operation_get", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_operation_get", "journal_import_preview", "journal_import", "journal_import_get", "portfolio_list", "portfolio_get", "portfolio_primary_get", "portfolio_holdings", "portfolio_holding_get", "portfolio_transactions", "portfolio_transaction_get", "portfolio_opening_evidence_get", "portfolio_opening_evidence_repair", "portfolio_opening_evidence_operation_get", "portfolio_currency_repair_review", "portfolio_currency_repair", "portfolio_currency_operation_get", "portfolio_opening_cash_review", "portfolio_opening_cash_recover", "portfolio_opening_cash_operation_get", "portfolio_base_currency_review", "portfolio_base_currency_set", "portfolio_base_currency_operation_get", "portfolio_report", "portfolio_create", "portfolio_update", "portfolio_account_operation_get", "portfolio_delete_review", "portfolio_delete", "portfolio_operation_record", "portfolio_operation_get"]]
     private_research: bool = False
     financial_writes: bool = False
     note_writes: bool = False
@@ -34,6 +34,8 @@ class ConnectionCheck(BaseModel):
     portfolio_funded_account_creates: bool = False
     portfolio_account_writes: bool = False
     portfolio_account_deletes: bool = False
+    portfolio_correction_writes: bool = False
+    portfolio_operation_amends: bool = False
     portfolio_operation_writes: bool = False
 
 
@@ -73,6 +75,8 @@ def build_runtime(sessions, settings):
     from backend.agent_tools.currency_repairs import CurrencyRepairs, CurrencySourceKind, CurrencyChanges, CurrencyReview, CurrencyRepairResult, SourceFingerprint, RepairReason
     from backend.agent_tools.opening_repairs import OpeningRepairs, OpeningRepairChanges, EvidenceRevision, EvidenceRepairResult
     from datetime import date
+    from backend.agent_tools.corrections import PortfolioCorrections, CorrectionReview, CorrectionResult, CorrectionReplacement, EffectVersion
+    from backend.services.portfolio_corrections import CorrectionRequest
     from backend.agent_tools.funded_base import FundedBases, FundedBaseReview, FundedBaseResult
     from backend.services.portfolio_funded_base import FundedBaseRequest
     from backend.agent_tools.cash_recovery import CashRecoveries, CashRecoveryResult, CashEvidenceRevision
@@ -137,6 +141,8 @@ def build_runtime(sessions, settings):
             portfolio_currency_writes={"portfolio:read", "portfolio:currency:write"} <= principal.scopes,
             portfolio_opening_evidence_writes={"portfolio:read", "portfolio:evidence", "portfolio:evidence:write"} <= principal.scopes,
             portfolio_opening_evidence_reads={"portfolio:read", "portfolio:evidence"} <= principal.scopes,
+            portfolio_correction_writes={"portfolio:read", "portfolio:ledger", "portfolio:operations:correct"} <= principal.scopes,
+            portfolio_operation_amends={"portfolio:read", "portfolio:ledger", "portfolio:operations:correct", "portfolio:operations:write"} <= principal.scopes,
             portfolio_funded_base_writes={"portfolio:read", "portfolio:base:funded:write"} <= principal.scopes,
             portfolio_cash_evidence_writes={"portfolio:read","portfolio:cash:evidence","portfolio:cash:evidence:write"} <= principal.scopes,
             portfolio_cash_evidence_reads={"portfolio:read", "portfolio:cash:evidence"} <= principal.scopes,
@@ -144,11 +150,12 @@ def build_runtime(sessions, settings):
             portfolio_funded_account_creates={"portfolio:read", "portfolio:accounts:funded:create"} <= principal.scopes,
             portfolio_account_writes={"portfolio:read", "portfolio:accounts:write"} <= principal.scopes,
             portfolio_account_deletes={"portfolio:read", "portfolio:accounts:delete"} <= principal.scopes,
-            financial_writes="portfolio:read" in principal.scopes and (bool({"portfolio:accounts:delete", "portfolio:operations:write", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:base:funded:write", "portfolio:accounts:funded:create"} & principal.scopes) or {"portfolio:cash:evidence","portfolio:cash:evidence:write"} <= principal.scopes),
+            financial_writes={"portfolio:read", "portfolio:ledger", "portfolio:operations:correct"} <= principal.scopes or "portfolio:read" in principal.scopes and (bool({"portfolio:accounts:delete", "portfolio:operations:write", "portfolio:evidence:write", "portfolio:currency:write", "portfolio:base:write", "portfolio:base:funded:write", "portfolio:accounts:funded:create"} & principal.scopes) or {"portfolio:cash:evidence","portfolio:cash:evidence:write"} <= principal.scopes),
             portfolio_operation_writes={"portfolio:read", "portfolio:operations:write"} <= principal.scopes,
             private_research=bool({"research:notes", "journal:read", "portfolio:read"} & principal.scopes),
             capabilities=[name for name, needed in TOOL_SCOPES.items() if tool_allowed(name, principal.scopes)])
 
+    corrections = PortfolioCorrections(store)
     funded_bases = FundedBases(store)
     cash_recoveries = CashRecoveries(store)
     cash_reviews = CashReviewReads(sessions)
@@ -171,6 +178,48 @@ def build_runtime(sessions, settings):
     journal_writes = JournalMutations(store)
     journal_imports = JournalImports(store)
     read_only = ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=True)
+
+    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
+    async def portfolio_operation_correction_review(portfolio_id: AccountID, transaction_id: AccountID) -> CorrectionReview:
+        """Review ONE exact permitted active transaction for captured-frontier correction. Requires portfolio:operations:correct plus account/ledger read. Ready is live eligibility, not persisted approval or execution verification. Returns effect version, affected counts and source fingerprint, never preimages, stored narratives, balances or raw audit. Later native source/dependent changes block correction; no legacy reconstruction. Account/settings/origin changes invalidate the review. No writes, providers, AI or indexing. Never substitute another account or infer a transaction ID."""
+        token = get_access_token()
+        try: return await run_in_threadpool(corrections.review, token.token if token else "", portfolio_id, transaction_id)
+        except MutationError as exc: raise ToolError(exc.code) from None
+        except Exception: raise ToolError("Correction review unavailable. No correction was requested.") from None
+
+    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False))
+    async def portfolio_operation_void(operation_id: OperationID, portfolio_id: AccountID, transaction_id: AccountID,
+            effect_version: EffectVersion, source_fingerprint: SourceFingerprint, reason: RepairReason,
+            intent: Literal["void_recorded_mistake"]) -> CorrectionResult:
+        """VOID one explicitly reviewed recorded mistake, not a real-world execution. Requires separate correction + account/ledger permission. Use exact account/transaction IDs, ORIGINAL effect version/fingerprint and nonblank reason; do not auto-refresh guards. Removes active original row and restores exact captured holding preimages atomically. No opposite trade, providers, inferred history, Journal synchronization or independent Note/evidence deletion. Retains original receipts/effects/references. SAME operation_id and ORIGINAL arguments on exact retry; reconcile uncertainty via portfolio_correction_operation_get with SAME ID. not_found does not prove no request in flight. Receipt target is correction-manifest UUID, revision immutable1, not account/transaction/current ledger clock."""
+        token = get_access_token()
+        try:
+            request = CorrectionRequest(effect_version=effect_version, source_fingerprint=source_fingerprint,
+                reason=reason, intent=intent, replacement=None)
+            return await run_in_threadpool(corrections.execute, token.token if token else "", operation_id, portfolio_id, transaction_id, request)
+        except MutationError as exc: raise ToolError(exc.code+". Reconcile portfolio_correction_operation_get with SAME operation_id; never auto-advance guards or invent a new ID.") from None
+        except Exception: raise ToolError("Correction outcome unavailable. Reconcile SAME operation_id with portfolio_correction_operation_get before retrying.") from None
+
+    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False))
+    async def portfolio_operation_amend(operation_id: OperationID, portfolio_id: AccountID, transaction_id: AccountID,
+            effect_version: EffectVersion, source_fingerprint: SourceFingerprint, reason: RepairReason,
+            intent: Literal["amend_recorded_mistake"], replacement: CorrectionReplacement) -> CorrectionResult:
+        """AMEND one reviewed recorded mistake with ONE complete explicit replacement. Requires correction + account/ledger read AND portfolio:operations:write. Use original effect version/fingerprint and exact target, no automatic guard refresh. Supply ALL replacement fields, null where inapplicable/unknown; security quantity/unit_price differ from cash amount. Opening must explicitly state nullable basis/evidence; no guessed currency or zero substitution. Atomically restores captured preimages then records replacement under NEW SERVER UUID. Caller cannot choose its ID. Original source references remain original; no Journal sync, broker cancellation, providers or AI. Exact retry uses SAME operation_id and ORIGINAL arguments. Reconcile uncertainty via portfolio_correction_operation_get with SAME ID; not_found is not proof of no in-flight request. Receipt target is manifest UUID, immutable revision1, separate from replacement/account IDs."""
+        token = get_access_token()
+        try:
+            request = CorrectionRequest(effect_version=effect_version, source_fingerprint=source_fingerprint,
+                reason=reason, intent=intent, replacement=replacement.replacement())
+            return await run_in_threadpool(corrections.execute, token.token if token else "", operation_id, portfolio_id, transaction_id, request)
+        except MutationError as exc: raise ToolError(exc.code+". Reconcile portfolio_correction_operation_get with SAME operation_id; never auto-advance guards or invent a new ID.") from None
+        except Exception: raise ToolError("Correction outcome unavailable. Reconcile SAME operation_id with portfolio_correction_operation_get before retrying.") from None
+
+    @mcp.tool(annotations=ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False))
+    async def portfolio_correction_operation_get(operation_id: OperationID) -> CorrectionResult:
+        """Recover ORIGINAL committed correction receipt/outcome with SAME operation_id. Requires current correction/account/ledger permission for original account; an amendment additionally requires current operation-recording permission. Reads retained original action/version/reason/references after later changes/deletion; does not restore again, recreate sources, retarget references, fetch prices or index. Receipt target is correction manifest, not transaction/account. not_found does not establish no request in flight. Persistence and indexing are separate."""
+        token = get_access_token()
+        try: return await run_in_threadpool(corrections.lookup, token.token if token else "", operation_id)
+        except MutationError as exc: raise ToolError(exc.code) from None
+        except Exception: raise ToolError("Correction recovery unavailable. Keep SAME operation_id.") from None
 
     @mcp.tool(annotations=read_only)
     async def instrument_resolve(query: QueryText, market: MarketContext = "", limit: Annotated[int, Field(ge=1, le=20, strict=True)] = 10) -> ResolutionResult:

@@ -246,3 +246,32 @@ def test_admission_limits_new_operations_but_preserves_original_recovery(mutatio
     for _ in range(3): m.execute()
     with m.data.sessions() as db:
         assert db.scalar(sa.select(sa.func.count()).select_from(AgentMutationEvent).where(AgentMutationEvent.user_id==m.data.owner)) == count
+
+
+def test_domain_savepoint_release_remains_inside_common_receipt_transaction(mutation):
+    m = mutation
+    def nested(db, principal, target, request):
+        with db.begin_nested():
+            return m.apply(db, principal, target, request)
+    first = m.execute(apply_fn=nested)
+    assert first.persistence == "committed"
+    assert m.execute(apply_fn=nested).replayed
+    with m.data.sessions() as db:
+        assert db.scalar(sa.select(DOMAIN.c.revision).where(DOMAIN.c.id == m.target)) == 1
+
+
+@pytest.mark.parametrize("method", ["session", "root", "connection"])
+@pytest.mark.parametrize("nested", [False, True])
+def test_callback_root_commit_is_blocked_even_with_active_savepoint(mutation, method, nested):
+    m = mutation
+    def bad(db, principal, target, request):
+        if nested: db.begin_nested()
+        result = m.apply(db, principal, target, request)
+        if method == "session": db.commit()
+        elif method == "root": db.get_transaction().commit()
+        else: db.connection().commit()
+        return result
+    with pytest.raises(MutationContractError): m.execute(apply_fn=bad)
+    with m.data.sessions() as db:
+        assert db.scalar(sa.select(DOMAIN.c.id).where(DOMAIN.c.id == m.target)) is None
+        assert db.get(AgentMutationReceipt, (m.data.owner, "capture-1")) is None
