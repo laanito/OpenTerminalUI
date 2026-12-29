@@ -1,9 +1,10 @@
 # Recorded-operation correction contract
 
-Status: shared private effect capture is implemented for new operations, with
-additive migration `0042_portfolio_op_effects`. Correction writers, routes, tools
-and scopes remain design only; no new grant authority is enabled. Existing public
-recording responses and independent evidence/unit/base repairs remain unchanged.
+Status: shared private effect capture and the internal guarded frontier correction
+domain are implemented, with additive migrations `0042_portfolio_op_effects` and
+`0043_portfolio_corrections`. Public correction routes, tools and scopes remain
+design only; no new grant authority is enabled. Existing public recording responses
+and independent evidence/unit/base repairs remain unchanged.
 This is v4 management work, not permission to repair an installed source.
 
 ## Problem and current evidence
@@ -145,6 +146,85 @@ checks demonstrate that exact pre-state reconstruction for all six events withou
 implementing restoration. Hash agreement is an internal consistency guard, not
 independent financial verification.
 
+## Implemented shared correction domain
+
+`backend/services/portfolio_corrections.py` supplies `review_correction`,
+`correct_operation` and `correction_operation_get` to trusted transaction-owning
+callers. These are internal functions, not MCP tools or ordinary REST actions.
+The caller must enforce current original-action/account authority and atomically
+wrap any future common mutation receipt/audit. This slice performs no installed
+source writes and enrolls no scope. Apply additive `0043_portfolio_corrections`
+before using the domain; no environment, OAuth or discovery refresh is needed.
+The migration creates only retained audit, preserves it on downgrade and cascades
+only on owner deletion. Original account/transaction removal retains outcomes.
+
+Review locks owner then account and selects the exact owned active transaction.
+It returns `ready` or `unavailable`, fixed issue codes, event/effect version,
+affected holding counts and a live `source_fingerprint`. Missing or foreign
+targets return the same not-found error. No raw image, narrative, actor or balance
+is projected. Captured-state mismatch is `source_changed_or_dependent_history`;
+missing, invalid or bounded-out evidence remains explicitly unavailable. A holding
+UUID needed for restoration but now occupied elsewhere blocks correction without
+revealing that source.
+
+The review guard binds the current complete native source, exact capture body and
+bounded current account settings/origin, including the later-recovery record.
+Account strings are limited to their declared lengths; description is capped at
+20,000 characters, settings encoding at 128 KiB and guard encoding at 256 KiB.
+A settings/base/origin change after review invalidates it even if no native row
+changes. A fresh review uses current settings without reverting their history.
+
+`CorrectionRequest` requires effect version 1, the reviewed fingerprint, a
+nonblank reason (at most 2,000 characters), and explicit
+`void_recorded_mistake` or `amend_recorded_mistake` intent. The writer additionally
+requires a stable caller operation ID and bounded actor. Void requires a null
+replacement. Amendment requires a complete closed `ReplacementOperation`: type,
+symbol, shares, price, currency, date, fees, fees_currency, lot_id, notes and opening
+are all explicit, including null unknown units/basis where allowed. Opening
+metadata requires explicit basis status, acquisition date, provenance and nullable
+contribution value/unit. The caller cannot supply a replacement operation UUID.
+Validation reuses existing recorded-operation date/basis/unit/fee rules, rejects
+nonfinite values, and does not infer a replacement from quotes or the account base.
+
+Before mutation, the domain reconstructs the intended native pre-state in memory
+and verifies its captured fingerprint. Inside a savepoint it removes the original
+active transaction, removes only touched postimages and restores every exact
+captured preimage by stored ID. A Core insert supplies all fields, preserving nulls
+without ORM defaults. The flushed restored source must match the captured
+pre-fingerprint. Amendment then records its supplied replacement through the
+shared writer under a new server UUID and requires complete replacement effect
+capture. Any failure rolls the entire correction back, even if a trusted caller
+catches it and commits other work; an outer receipt/audit failure also rolls back
+all correction effects. No compensating economic row or logical-void projection
+is introduced, so existing current-source reducers see only active recorded rows.
+
+Retained outcome version 1 has a separate server-selected manifest UUID, explicit
+`action` (`void`/`amend`), generic common-compatible `result_code=updated`, original
+transaction/effect identity, exact restored/removed holding IDs, optional new
+replacement transaction/effect identity, reason and original recorded time. Its
+`resource_revision=1` is an immutable outcome version, not an account or ledger
+clock. Private outcome JSON is capped at 32 KiB. Persistence is not acknowledged
+until the caller commits, and index readiness is never implied.
+
+Exact retries bind original actor, account, target, request and operation ID and
+return the original outcome without source restoration or research invalidation.
+Changed intent under an old identity conflicts. Recovery survives later changes
+and source deletion, but a reused account UUID owned by someone else never gains
+access. Original creation receipts and captures are not rewritten; their exact MCP
+replays still return the original creation without recreating corrected source.
+
+Void invalidates owned portfolio/changed-holding/removed-transaction chunks,
+including metadata-linked and legacy direct references. Amendment also uses the
+shared writer's existing invalidation. Independent Notes, Journal, saved memos,
+original receipts and effects are untouched. Original contextual references stay
+on their original IDs; the outcome explicitly reports
+`original_references_preserved_not_retargeted_no_journal_sync`.
+
+This completes only the captured reversible frontier domain. Dependent-history
+reconciliation, separate MCP consent/tools/delivery guards and fully remote
+synthetic acceptance remain outstanding v4 work. Existing four installed fixtures
+are not test targets without separate authorization.
+
 ## Review, authority and transaction boundary
 
 Proposed scope: `portfolio:operations:correct` with account/connection and ledger
@@ -225,7 +305,7 @@ remain separate; no implicit embedding generation or readiness claim.
 2. Implemented: shared immutable bounded effect capture and additive storage; no public
    correction tool/scope yet. Cover all six events, merges, multi-lot/exhausting sells,
    null/zero basis, independent fees, caller rollback, retries and source bounds.
-3. Implement guarded shared void/amendment plus retained outcomes/reference rules;
+3. Implemented: guarded shared void/amendment plus retained outcomes/reference rules;
    cover later changes/dependencies, no accidental settings/origin edits and exact
    restoration instead of arithmetic approximation. Resolve consumer projections
    before any alternative logical-void representation.
@@ -239,5 +319,6 @@ remain separate; no implicit embedding generation or readiness claim.
    fallback or automatic cleanup. Prior four fixtures remain untouched until
    separately authorized; Journal CSV installed testing stays deferred.
 
-The implemented capture prerequisite does not make void/amend available. No
-installed source change or new financial authority follows merely from this document.
+The implemented internal domain does not make void/amend available through MCP
+or ordinary REST. No installed source change or new financial authority follows
+merely from this document.

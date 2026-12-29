@@ -113,9 +113,14 @@ def snapshot_source(db, owner, pid):
                 except (ValueError, TypeError, RecursionError):raise CaptureUnavailable("source_invalid") from None
             rows[row["id"]] = _image(row, fields, pid)
         groups.append(rows)
+    return FinancialSource(groups[0], groups[1], fingerprint_source(owner, pid, *groups))
+
+
+def fingerprint_source(owner, pid, holdings, transactions):
+    """The frozen v1 native-source encoding, also used to verify restoration plans."""
     body = _encoded({"version": VERSION, "owner": owner, "portfolio_id": pid,
-        "holdings": groups[0], "transactions": groups[1]}, MAX_SOURCE_BYTES)
-    return FinancialSource(groups[0], groups[1], hashlib.sha256(body.encode("utf-8")).hexdigest())
+        "holdings": holdings, "transactions": transactions}, MAX_SOURCE_BYTES)
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
 def begin_capture(db, owner, pid):
