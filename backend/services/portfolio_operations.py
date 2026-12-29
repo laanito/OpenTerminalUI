@@ -10,10 +10,11 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, Field, model_validator, field_validator
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.models import PortfolioHoldingORM, PortfolioTransactionORM
-from backend.services.portfolio_accounts import owned_account, invalidate_account_research, normalize_currency_code as _normalize_currency_code
+from backend.services.portfolio_accounts import lock_account_owner, owned_account, invalidate_account_research, normalize_currency_code as _normalize_currency_code
 
 
 class PortfolioOperationError(RuntimeError):
@@ -103,6 +104,7 @@ class PortfolioTransactionCreateRequest(BaseModel):
 
 
 def record_operation(db: Session, owner_id: str, portfolio_id: str, payload: PortfolioTransactionCreateRequest, *, max_lots: int | None = None):
+    lock_account_owner(db, owner_id)
     owned_account(db, portfolio_id, owner_id, lock=True)
     fingerprint = hashlib.sha256(json.dumps(payload.model_dump(mode="json"), sort_keys=True).encode()).hexdigest()
     compatible_fingerprints = {fingerprint}
@@ -116,6 +118,14 @@ def record_operation(db: Session, owner_id: str, portfolio_id: str, payload: Por
             if existing.portfolio_id != portfolio_id or (existing.operation_data or {}).get("request_hash") not in compatible_fingerprints:
                 raise PortfolioOperationError(status_code=409, detail="Operation identity already used for different data; check the original result")
             return existing
+        # Retained effect evidence is not permission to recreate a removed source
+        # under its old identity (for example after a future reviewed correction).
+        from backend.models import PortfolioOperationEffect
+        if db.scalar(select(PortfolioOperationEffect.transaction_id).where(PortfolioOperationEffect.transaction_id == str(payload.operation_id))) is not None:
+            raise PortfolioOperationError(status_code=409, detail="Operation identity has retained effect evidence; inspect the original outcome")
+    from backend.services.portfolio_operation_effects import begin_capture, finish_capture
+    before_effect = begin_capture(db, owner_id, portfolio_id)
+    allocations = []
     invalidate_account_research(db, owner_id, portfolio_id, children=True)
     symbol = payload.symbol.strip().upper()
     if payload.type in {"deposit", "withdrawal"}:
@@ -173,6 +183,8 @@ def record_operation(db: Session, owner_id: str, portfolio_id: str, payload: Por
         remaining = float(payload.shares)
         for lot in lots:
             take = min(float(lot.shares), remaining)
+            if take > 0:
+                allocations.append({"holding_id": lot.id, "quantity": take})
             lot.shares -= take
             remaining -= take
             if lot.shares <= 1e-9:
@@ -188,4 +200,5 @@ def record_operation(db: Session, owner_id: str, portfolio_id: str, payload: Por
     )
     db.add(tx)
     db.flush()
+    finish_capture(db, owner_id, portfolio_id, tx.id, before_effect, allocations)
     return tx

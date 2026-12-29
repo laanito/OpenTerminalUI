@@ -77,11 +77,13 @@ from backend.models.notes import NoteORM
 from backend.models.note_revision import NoteRevisionORM
 from backend.models.portfolio_cash_recovery import PortfolioCashRecovery
 from backend.models.portfolio_funded_base import PortfolioFundedBaseChange
+from backend.models.portfolio_operation_effect import PortfolioOperationEffect
 from backend.models.notification import Notification
 
 __all__ = [
     "PortfolioCashRecovery",
     "PortfolioFundedBaseChange",
+    "PortfolioOperationEffect",
     "AgentMutationReceipt", "AgentMutationEvent", "PortfolioDeleteReview", "PortfolioOperationManifest", "PortfolioEvidenceRepairContext", "PortfolioCurrencyRepairManifest", "PortfolioBaseCurrencyManifest",
     "OAuthConsentRequest", "OAuthClient", "OAuthGrant", "OAuthCode", "OAuthTokenFamily",
     "OAuthAccessToken", "OAuthRefreshToken", "OAuthAuditEvent",

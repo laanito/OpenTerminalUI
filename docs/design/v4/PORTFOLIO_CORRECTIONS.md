@@ -1,9 +1,10 @@
 # Recorded-operation correction contract
 
-Status: audited design and delivery contract only. No correction writer, capture,
-route, tool, scope, schema migration or new grant authority is implemented here.
-Current operation recording and independent evidence/unit/base repairs remain
-unchanged. This is v4 management work, not permission to repair an installed source.
+Status: shared private effect capture is implemented for new operations, with
+additive migration `0042_portfolio_op_effects`. Correction writers, routes, tools
+and scopes remain design only; no new grant authority is enabled. Existing public
+recording responses and independent evidence/unit/base repairs remain unchanged.
+This is v4 management work, not permission to repair an installed source.
 
 ## Problem and current evidence
 
@@ -14,13 +15,13 @@ broker fill, execute an opposite trade or verify historical balances.
 The current shared `backend/services/portfolio_operations.py:record_operation`
 locks the account and mutates holdings plus the ledger in one caller transaction:
 
-| Current action | Recorded effect | Missing correction evidence |
+| Current action | Recorded effect | Evidence now captured for new shared-writer operations |
 | --- | --- | --- |
-| Buy into a new lot | Creates a holding and buy row | No retained exact before/after holding image |
-| Buy into an existing compatible lot | Changes quantity and weighted unit cost | Previous stored quantity/cost cannot safely be recovered by subtracting rounded values |
-| Sell | Consumes creation-time/UUID-ordered lots, optionally selected by label; deletes exhausted holdings | The sale row does not retain complete allocations, deleted holding identities or their original row fields |
-| Non-cash opening | Creates a new lot and recorded opening evidence; null unknown basis is supported | Original opening metadata is not an immutable holding-state before/after record; later repairs can change current evidence |
-| Deposit, withdrawal, dividend | Adds a native cash row; does not mutate an account cash-balance column | Removing/replacing a row must preserve its native amount and independent fee meaning, rather than inventing a compensating event |
+| Buy into a new lot | Creates a holding and buy row | Exact holding creation image and absent preimage |
+| Buy into an existing compatible lot | Changes quantity and weighted unit cost | Exact original and resulting persisted holding fields, without inverse arithmetic |
+| Sell | Consumes creation-time/UUID-ordered lots, optionally selected by label; deletes exhausted holdings | Separate retained actual consumption allocations and complete touched/deleted holding images |
+| Non-cash opening | Creates a new lot and recorded opening evidence; null unknown basis is supported | Original transaction/opening metadata plus exact creation image; later repairs rotate source guards |
+| Deposit, withdrawal, dividend | Adds a native cash row; does not mutate an account cash-balance column | Original native row and independent fees, without a compensating event |
 
 `PortfolioOperationManifest` in `backend/models/agent_mutation.py` retains owner,
 account, transaction UUID, version, event type and lot label. The original MCP
@@ -74,8 +75,9 @@ to the wider v5 provider/functionality audit.
 ## Prerequisite: capture effects at the shared writer
 
 Before exposing a correction tool, add versioned immutable effect evidence for NEW
-operations through the shared REST/MCP writer. The next implementation slice is
-capture only, with no correction authority or installed mutation test.
+operations through the shared REST/MCP writer. This prerequisite is implemented
+in `backend/services/portfolio_operation_effects.py`; it grants no correction
+authority and needs no installed mutation test.
 
 Capture must retain:
 
@@ -91,15 +93,19 @@ Capture must retain:
 - Explicit completeness/status: no capture is not an empty valid preimage. Capture
   is an observed database effect, not independent funding, tax-lot or execution proof.
 
-Choose and freeze storage bounds before implementation; an initial ceiling of
-100 holdings/500 transactions and explicit aggregate text/byte caps is consistent
-with existing bounded Portfolio inspection but is not yet a new enrollment limit.
+Frozen v1 bounds are 100 holdings and 500 transactions per source snapshot,
+250,000 aggregate source characters checked before body materialization, 1 MiB
+canonical UTF-8 bytes per source snapshot and per retained effect, 50,000 JSON
+value nodes and depth 32. The native source guard excludes account settings and
+opening-cash origin; future correction reviews must bind those independently.
 The current record tool only limits matching lots, so a larger unrelated account
 must not silently gain a new financial-write restriction. If bounded capture is
 ineligible, keep existing recording semantics and explicitly mark correction
 evidence unavailable. Never advertise complete evidence for a partial scan.
-An unexpected persistence failure after eligible capture begins rolls back the
-operation/capture together, rather than acknowledging an uncaptured promised effect.
+Known oversized/invalid source states store `source_exceeds_bounds` or
+`source_invalid` with no partial body or fingerprints. Missing evidence remains
+distinct from either marker. Unexpected persistence failures roll back the source,
+effect and any common MCP receipt/audit or research invalidation together.
 
 No backfill, account-wide ledger replay, inferred beforeimage, historic lot-ID
 regeneration or rewrite of existing manifests/receipts. Retained capture has no
@@ -115,6 +121,29 @@ Direct legacy holding writers do not become correction-capable automatically.
 Their changes must invalidate eligibility via source guards even if they have no
 capture or ledger-content revision. Later supported captures can describe their
 actual current before-state without pretending to repair missing earlier history.
+
+### Deployment and evidence limits
+
+Apply migration `0042_portfolio_op_effects` before recording new operations. It
+creates only the retained private table, without defaults, source rewrites or
+backfill. Repeating upgrade is safe; downgrade intentionally preserves audit.
+Only owner deletion cascades; account/transaction removal retains original effects.
+No environment, scope, OAuth, discovery or public schema change is required.
+
+Owner-before-account locking matches common mutation ordering. Successful exact
+retries return before capture, preserving the original evidence; uncaptured old
+retries remain uncaptured. A retained effect blocks recreating a removed transaction
+under its old operation identity. Ordinary REST submissions without an operation
+identity retain their existing non-idempotent behavior.
+
+The private reader bounds and validates version, identities, images, allocations,
+source headers and completeness. It is not a public authority/review check and must
+not be exposed as raw JSON. Future restoration must first match the current native
+state to the captured post-fingerprint, then reconstruct the planned pre-state in
+memory and verify its captured pre-fingerprint before any source writes. Automated
+checks demonstrate that exact pre-state reconstruction for all six events without
+implementing restoration. Hash agreement is an internal consistency guard, not
+independent financial verification.
 
 ## Review, authority and transaction boundary
 
@@ -193,7 +222,7 @@ remain separate; no implicit embedding generation or readiness claim.
 ## Delivery and acceptance
 
 1. Retain the accepted funded-base/creation result and this audited contract.
-2. Implement shared immutable bounded effect capture and additive storage; no public
+2. Implemented: shared immutable bounded effect capture and additive storage; no public
    correction tool/scope yet. Cover all six events, merges, multi-lot/exhausting sells,
    null/zero basis, independent fees, caller rollback, retries and source bounds.
 3. Implement guarded shared void/amendment plus retained outcomes/reference rules;
@@ -210,4 +239,5 @@ remain separate; no implicit embedding generation or readiness claim.
    fallback or automatic cleanup. Prior four fixtures remain untouched until
    separately authorized; Journal CSV installed testing stays deferred.
 
-No implementation or installed source change follows merely from this document.
+The implemented capture prerequisite does not make void/amend available. No
+installed source change or new financial authority follows merely from this document.

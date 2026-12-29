@@ -1,5 +1,35 @@
 # Current project state and backlog
 
+Current slice (2026-12-29, after #418 merged): implement the shared private
+operation-effect capture prerequisite in PORTFOLIO_CORRECTIONS.md. Additive0042
+retains owner-bound exact new transaction and touched holding before/after images,
+actual sale allocations and complete native-source guards. Frozen caps100 holdings,
+500 ledger rows,250000 source characters before bodies,1MiB canonical source/effect,
+50000 JSON values/depth32. Known invalid/oversized source becomes explicit unavailable
+without blocking existing recording; unexpected storage failures roll back together.
+Owner-before-account lock ordering, exact retries preserve original evidence;
+retained identities cannot recreate removed source rows. No backfill, public JSON,
+settings/origin edits, tool/scope/env/OAuth/discovery change or live fixture mutation.
+Four existing synthetic fixtures remain untouched; no cleanup/reuse authorized.
+Next: guarded shared void/amend plus retained outcomes, then separate MCP authority
+and fully remote authorized synthetic acceptance. Dependent-history correction
+remains an explicit v4 gap; Journal CSV installed testing stays deferred.
+
+- [x] Shared bounded immutable effect capture, additive0042, all six event shapes,
+      exact native pre-state reconstruction, merges/allocations, source guards,
+      null/zero/fees, rollback/retry/owner isolation and retained deletion audit.
+Validation:140 focused capture/migration/REST/MCP/repair cases,101 broader HTTP/
+account/report/deletion checks (overlap),76 OAuth checks including31 actual SDK
+profiles, compile/API/surface/mock/diff checks pass. SQLite HTTP fixture now uses
+a disposable file with independent connections; raw assertions use that same
+session factory. Migrated PostgreSQL cases added to CI; local PG not run/no bypass.
+
+- [ ] PR CI on migrated guarded PostgreSQL (local PG not run; guard not bypassed).
+- [ ] Guarded shared correction writer/outcomes, independent MCP authority and
+      fully remote authorized synthetic acceptance. No installed test for capture.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-28): #417 fully remote installed acceptance complete.
 
 - [x] Observed all-owned creation/capture/pinned receipt/replay, empty children,

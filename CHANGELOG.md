@@ -12,6 +12,11 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   no new financial writer or permission enabled.
 
 ### Added
+- Retain bounded private before/after effects for new shared REST/MCP Portfolio
+  operations, including exact touched lots and sale allocations. Apply additive
+  migration `0042_portfolio_op_effects` before new recording. Oversized/invalid
+  capture is explicitly unavailable; old rows are not backfilled. No correction
+  tool, new scope, OAuth refresh or public response change.
 - MCP positive-opening account creation under separate
   `portfolio:accounts:funded:create` consent. Captures explicit native opening
   money atomically with original receipts, enabling fully remote funded-base
