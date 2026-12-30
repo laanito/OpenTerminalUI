@@ -6497,11 +6497,12 @@
                     "portfolio:accounts:write",
                     "portfolio:accounts:funded:create",
                     "portfolio:accounts:delete",
-                    "portfolio:operations:write"
+                    "portfolio:operations:write",
+                    "portfolio:operations:correct"
                   ],
                   "type": "string"
                 },
-                "maxItems": 24,
+                "maxItems": 25,
                 "type": "array"
               },
               {

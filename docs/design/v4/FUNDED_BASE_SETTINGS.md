@@ -135,7 +135,7 @@ New independent scope: `portfolio:base:funded:write` plus `portfolio:read` and
 `connection:read`, with exact selected-account or all-owned owner consent.
 Curated tools: `portfolio_funded_base_review`, `portfolio_funded_base_set` and
 `portfolio_funded_base_operation_get`. Registry, consent ceiling, discovery and
-actual SDK schemas include the new permission (24 public scopes). Retain desired
+actual SDK schemas include the new permission (25 public scopes). Retain desired
 enrolled scopes, add the funded scope, renew owner OAuth with both read parents,
 then refresh discovery and cached input/output schemas in the actual worker.
 Token refresh alone does not add authority. No new environment variable, dependency

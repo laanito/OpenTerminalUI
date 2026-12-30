@@ -496,6 +496,41 @@ class OAuthStore:
         return self._verify_portfolio_rows_delivery(token, portfolio_id=portfolio_id, rows=transactions,
             account_scope=account_scope, not_found=not_found, model=PortfolioTransactionORM, read_scope="portfolio:ledger")
 
+    def verify_correction_delivery(self, token: str, *, tool: str, result: dict, operation_id: str | None = None) -> bool:
+        from backend.agent_tools.corrections import (PortfolioCorrections, CorrectionReview, CorrectionResult,
+            VOID, AMEND, TOOLS)
+        from backend.models import AgentMutationReceipt
+        review = tool == "portfolio_operation_correction_review"
+        lookup = tool == "portfolio_correction_operation_get"
+        try:
+            if not review and not lookup and tool not in {VOID, AMEND}: return False
+            delivered = (CorrectionReview if review else CorrectionResult).model_validate(result)
+            original_tool = VOID if review or delivered.status == "not_found" else delivered.receipt.tool
+            service = PortfolioCorrections(self)
+            store = service.stores[original_tool]
+            initial = store._preflight(token)
+            with self.sessions.begin() as db:
+                principal = store._locked(db, token, initial)
+                if review:
+                    current = service.review_in_session(db, principal.owner_id, principal.portfolio_ids,
+                        str(delivered.portfolio_id), str(delivered.transaction_id))
+                    return current == delivered
+                if delivered.status == "not_found":
+                    if not lookup or operation_id is None: return False
+                    existing = db.get(AgentMutationReceipt, (principal.owner_id, operation_id))
+                    return existing is None or existing.tool not in {VOID, AMEND}
+                receipt = delivered.receipt
+                if receipt.operation_id != operation_id or (not lookup and receipt.tool != tool): return False
+                stored = db.get(AgentMutationReceipt, (principal.owner_id, receipt.operation_id))
+                if stored is None or any(getattr(stored, key) != getattr(receipt, key) for key in
+                        ("tool", "target_id", "result_code", "record_id", "resource_revision", "committed_at")): return False
+                service.authorize(db, principal, receipt.target_id)
+                row, change = service.original_change(db, principal.owner_id, receipt.target_id)
+                store._verify(db, token)
+                return (row["operation_id"] == receipt.operation_id and TOOLS[row["action"]] == receipt.tool
+                    and row["actor"] == stored.actor_client_id and change == delivered.correction)
+        except Exception: return False
+
     def verify_funded_base_delivery(self, token: str, *, tool: str, result: dict) -> bool:
         from backend.agent_tools.funded_base import SCOPES, TOOL, FundedBases, FundedBaseReview, FundedBaseResult
         from backend.models import AgentMutationReceipt

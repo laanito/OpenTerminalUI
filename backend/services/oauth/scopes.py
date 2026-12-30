@@ -29,4 +29,5 @@ PUBLIC_SCOPES = (
     "portfolio:accounts:funded:create",
     "portfolio:accounts:delete",
     "portfolio:operations:write",
+    "portfolio:operations:correct",
 )

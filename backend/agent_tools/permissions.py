@@ -8,6 +8,10 @@ from starlette.concurrency import run_in_threadpool
 
 TOOL_SCOPES = {
     "connection_status": frozenset({"connection:read"}),
+    "portfolio_operation_correction_review": frozenset({"portfolio:read", "portfolio:ledger", "portfolio:operations:correct", "connection:read"}),
+    "portfolio_operation_void": frozenset({"portfolio:read", "portfolio:ledger", "portfolio:operations:correct", "connection:read"}),
+    "portfolio_operation_amend": frozenset({"portfolio:read", "portfolio:ledger", "portfolio:operations:correct", "connection:read", "portfolio:operations:write"}),
+    "portfolio_correction_operation_get": frozenset({"portfolio:read", "portfolio:ledger", "portfolio:operations:correct", "connection:read"}),
     "instrument_resolve": frozenset({"connection:read", "market:read"}),
     "instrument_quote": frozenset({"connection:read", "market:read"}),
     "instrument_history": frozenset({"connection:read", "market:history"}),
@@ -68,6 +72,11 @@ TOOL_SCOPES = {
 TOOL_ANY_SCOPES = {"journal_operation_get": frozenset({"journal:write", "journal:delete"}),
     "portfolio_account_operation_get": frozenset({"portfolio:accounts:write", "portfolio:accounts:delete", "portfolio:accounts:funded:create"})}
 PORTFOLIO_ARGUMENTS = {
+    "portfolio_operation_correction_review": frozenset({"transaction_id", "portfolio_id"}),
+    "portfolio_operation_void": frozenset({"transaction_id", "source_fingerprint", "effect_version", "intent", "operation_id", "reason", "portfolio_id"}),
+    "portfolio_operation_amend": frozenset({"transaction_id", "source_fingerprint", "effect_version", "intent", "operation_id", "reason", "replacement", "portfolio_id"}),
+    "portfolio_correction_operation_get": frozenset({"operation_id"}),
+
     "portfolio_create_funded": frozenset({"operation_id", "name", "currency", "starting_cash", "description", "benchmark_symbol"}),
     "portfolio_funded_base_review": frozenset({"portfolio_id"}),
     "portfolio_funded_base_set": frozenset({"operation_id", "portfolio_id", "expected_revision", "source_fingerprint", "currency", "reason", "intent"}),
@@ -174,11 +183,30 @@ class ScopedMCPServer(MCPServer):
         # Authorization may have changed while work or output conversion ran.
         principal = await principal_for(self.grant_store, delivery_required)
         if principal is None or not tool_allowed(name, principal.scopes):
-            if name in {"notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import", "portfolio_create", "portfolio_create_funded", "portfolio_update", "portfolio_delete", "portfolio_operation_record", "portfolio_opening_evidence_repair", "portfolio_currency_repair", "portfolio_base_currency_set", "portfolio_opening_cash_recover", "portfolio_funded_base_set"}:
-                recovery = "portfolio_funded_base_operation_get" if name=="portfolio_funded_base_set" else "portfolio_opening_cash_operation_get" if name=="portfolio_opening_cash_recover" else "portfolio_base_currency_operation_get" if name=="portfolio_base_currency_set" else "portfolio_currency_operation_get" if name=="portfolio_currency_repair" else "portfolio_opening_evidence_operation_get" if name=="portfolio_opening_evidence_repair" else "portfolio_operation_get" if name=="portfolio_operation_record" else "portfolio_account_operation_get" if name in {"portfolio_create", "portfolio_create_funded", "portfolio_update", "portfolio_delete"} else "journal_import_get" if name == "journal_import" else "notes_operation_get" if name == "notes_upsert_external" else "journal_operation_get"
+            if name in {"portfolio_operation_void", "portfolio_operation_amend", "notes_upsert_external", "journal_create", "journal_update", "journal_close", "journal_reopen", "journal_delete", "journal_import", "portfolio_create", "portfolio_create_funded", "portfolio_update", "portfolio_delete", "portfolio_operation_record", "portfolio_opening_evidence_repair", "portfolio_currency_repair", "portfolio_base_currency_set", "portfolio_opening_cash_recover", "portfolio_funded_base_set"}:
+                recovery = "portfolio_correction_operation_get" if name in {"portfolio_operation_void", "portfolio_operation_amend"} else "portfolio_funded_base_operation_get" if name=="portfolio_funded_base_set" else "portfolio_opening_cash_operation_get" if name=="portfolio_opening_cash_recover" else "portfolio_base_currency_operation_get" if name=="portfolio_base_currency_set" else "portfolio_currency_operation_get" if name=="portfolio_currency_repair" else "portfolio_opening_evidence_operation_get" if name=="portfolio_opening_evidence_repair" else "portfolio_operation_get" if name=="portfolio_operation_record" else "portfolio_account_operation_get" if name in {"portfolio_create", "portfolio_create_funded", "portfolio_update", "portfolio_delete"} else "journal_import_get" if name == "journal_import" else "notes_operation_get" if name == "notes_upsert_external" else "journal_operation_get"
                 raise ToolError(f"Connection permission changed; the action may already have committed. After reconnecting, use {recovery} with the SAME operation_id before retrying. Do not create a replacement ID.")
             raise ToolError("Connection permission changed before the result completed. Reconnect before retrying.")
-        if name in {"portfolio_funded_base_review", "portfolio_funded_base_set", "portfolio_funded_base_operation_get"}:
+        if name in {"portfolio_operation_correction_review", "portfolio_operation_void", "portfolio_operation_amend", "portfolio_correction_operation_get"}:
+            structured = getattr(result, "structured_content", None)
+            if isinstance(structured, BaseModel): structured = structured.model_dump(mode="json")
+            args = arguments or {}
+            if not isinstance(structured, dict): raise ToolError("Correction result unavailable; reconcile SAME operation_id.")
+            if name == "portfolio_operation_correction_review":
+                if any(structured.get(key) != str(UUID(str(args.get(key)))) for key in ("portfolio_id", "transaction_id")):
+                    raise ToolError("Correction review target mismatch.")
+            elif name != "portfolio_correction_operation_get":
+                correction = structured.get("correction") or {}
+                if any(correction.get(key) != str(UUID(str(args.get(source)))) for key, source in
+                        (("portfolio_id", "portfolio_id"), ("original_transaction_id", "transaction_id"))):
+                    raise ToolError("Correction target mismatch; reconcile SAME operation_id.")
+            token = get_access_token()
+            try:
+                allowed = await run_in_threadpool(self.grant_store.verify_correction_delivery,
+                    token.token if token else "", tool=name, result=structured, operation_id=args.get("operation_id"))
+            except Exception: allowed = False
+            if not allowed: raise ToolError("Correction authority or original outcome changed before delivery; a write may already have committed. Reconnect and use portfolio_correction_operation_get with SAME operation_id.")
+        elif name in {"portfolio_funded_base_review", "portfolio_funded_base_set", "portfolio_funded_base_operation_get"}:
             structured=getattr(result,"structured_content",None)
             if isinstance(structured,BaseModel):structured=structured.model_dump(mode="json")
             if not isinstance(structured,dict):raise ToolError("Funded-base result unavailable; reconcile SAME operation_id.")

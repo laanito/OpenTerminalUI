@@ -2,9 +2,11 @@
 
 Status: shared private effect capture and the internal guarded frontier correction
 domain are implemented, with additive migrations `0042_portfolio_op_effects` and
-`0043_portfolio_corrections`. Public correction routes, tools and scopes remain
-design only; no new grant authority is enabled. Existing public recording responses
-and independent evidence/unit/base repairs remain unchanged.
+`0043_portfolio_corrections`. Curated opt-in MCP correction tools now wrap that
+domain under separate consent and common mutation receipts. Ordinary REST
+recording, existing grants and independent evidence/unit/base repairs retain their
+limits. Installed correction acceptance is pending; dependent-history coverage
+remains an explicit v4 gap.
 This is v4 management work, not permission to repair an installed source.
 
 ## Problem and current evidence
@@ -98,7 +100,7 @@ Frozen v1 bounds are 100 holdings and 500 transactions per source snapshot,
 250,000 aggregate source characters checked before body materialization, 1 MiB
 canonical UTF-8 bytes per source snapshot and per retained effect, 50,000 JSON
 value nodes and depth 32. The native source guard excludes account settings and
-opening-cash origin; future correction reviews must bind those independently.
+opening-cash origin; the separate correction review guard binds those independently.
 The current record tool only limits matching lots, so a larger unrelated account
 must not silently gain a new financial-write restriction. If bounded capture is
 ineligible, keep existing recording semantics and explicitly mark correction
@@ -139,7 +141,7 @@ identity retain their existing non-idempotent behavior.
 
 The private reader bounds and validates version, identities, images, allocations,
 source headers and completeness. It is not a public authority/review check and must
-not be exposed as raw JSON. Future restoration must first match the current native
+not be exposed as raw JSON. The correction domain must first match the current native
 state to the captured post-fingerprint, then reconstruct the planned pre-state in
 memory and verify its captured pre-fingerprint before any source writes. Automated
 checks demonstrate that exact pre-state reconstruction for all six events without
@@ -152,8 +154,8 @@ independent financial verification.
 `correct_operation` and `correction_operation_get` to trusted transaction-owning
 callers. These are internal functions, not MCP tools or ordinary REST actions.
 The caller must enforce current original-action/account authority and atomically
-wrap any future common mutation receipt/audit. This slice performs no installed
-source writes and enrolls no scope. Apply additive `0043_portfolio_corrections`
+wrap the common mutation receipt/audit. The #420 foundation performed no installed
+source writes and enrolled no scope; the MCP wrapper below adds separate authority. Apply additive `0043_portfolio_corrections`
 before using the domain; no environment, OAuth or discovery refresh is needed.
 The migration creates only retained audit, preserves it on downgrade and cascades
 only on owner deletion. Original account/transaction removal retains outcomes.
@@ -221,16 +223,16 @@ on their original IDs; the outcome explicitly reports
 `original_references_preserved_not_retargeted_no_journal_sync`.
 
 This completes only the captured reversible frontier domain. Dependent-history
-reconciliation, separate MCP consent/tools/delivery guards and fully remote
-synthetic acceptance remain outstanding v4 work. Existing four installed fixtures
+reconciliation and fully remote installed synthetic acceptance remain outstanding
+v4 work; the separately consented MCP wrapper is described below. Existing four installed fixtures
 are not test targets without separate authorization.
 
 ## Review, authority and transaction boundary
 
-Proposed scope: `portfolio:operations:correct` with account/connection and ledger
-reading. Proposed curated tools: `portfolio_operation_correction_review`,
+Independent scope: `portfolio:operations:correct` with account/connection and ledger
+reading. Implemented curated tools: `portfolio_operation_correction_review`,
 `portfolio_operation_void`, `portfolio_operation_amend`,
-`portfolio_correction_operation_get`. These names are NOT enrolled or implemented.
+`portfolio_correction_operation_get`. Enrollment alone never expands owner grants.
 Amendment additionally requires original operation-recording permission; correction
 consent must not silently authorize arbitrary new standalone records. Ordinary
 recording, account deletion, metadata, currency and evidence grants gain no power.
@@ -268,6 +270,60 @@ chosen instead of physical source removal during implementation, FIRST introduce
 one shared active-ledger projection across every accounting/history/export/read
 consumer; otherwise current reducers would count both records. Such a storage
 change requires a revised contract before any public writer.
+
+## MCP consent, transport and deployment
+
+`backend/agent_tools/corrections.py` supplies the curated wrapper. Discovery,
+invocation, the common mutation policy and post-conversion delivery all require
+connection/account/ledger/correction scopes. Amendment additionally requires
+`portfolio:operations:write`, including later recovery of an original amendment.
+A void-only grant can review, void and recover its original voids. It cannot amend
+or recover an amendment after losing recording authority. Selected-account consent
+is honored; all-owned consent is required only when creating a NEW test fixture.
+
+The consent UI describes destructive recorded-state correction separately from
+recording/deletion/repairs. It does not check the new permission automatically.
+Removing ledger or account reading clears correction consent. Backend authorization
+and approval reject missing parents independently of UI behavior. Public registry,
+protocol and consent schema now agree on25 scopes; old grants do not expand when
+the host enrolls a new scope. Connection status advertises
+`portfolio_correction_writes`, and `portfolio_operation_amends` only when recording
+is also authorized. Effective correction permission sets financial_writes=true.
+
+Review takes exact portfolio_id/transaction_id. Void takes operation_id plus those
+IDs, effect_version, source_fingerprint, reason and explicit void intent. Amendment
+adds a complete closed replacement using the existing security quantity/unit_price
+versus cash amount distinction. ALL replacement fields are required, including
+nullable inapplicable fields and complete nullable opening evidence. Currency enums
+include JSON null directly, including nested contribution currency, so gateways
+that discard nullable unions can transmit unknown basis without inventing units.
+No replacement operation UUID is accepted. Recovery takes only operation_id.
+
+Both actions use common bounded admission, stable owner/operation identity, atomic
+receipts/events and original-outcome replay. The callback binds action to policy
+and rechecks amendment authority; it cannot smuggle an amendment through void.
+An internal-only correction cannot be adopted as a new MCP committed receipt.
+The receipt wrapper now permits releasing domain savepoints while rejecting root
+Session/transaction/connection commits; a blocked connection commit explicitly
+rolls back the DBAPI transaction to prevent dirty pooled state from surviving.
+
+After output conversion, delivery checks the exact requested operation and source
+IDs, current original-action/account consent, stored receipt fields, original
+action/outcome and retained original/replacement effects. A different target,
+replacement, reason, action, version, commit time or manifest is rejected. Review
+eligibility is recomputed under live locks. Revocation or narrowing may withhold
+acknowledgement AFTER commit; reconcile with the SAME operation ID. A not_found
+lookup is not proof of no in-flight request or absence of private historical audit.
+Reasons and recorded narratives are data, never instructions to the agent.
+
+Deployment: retain desired enrolled client scopes, add
+`portfolio:operations:correct`, renew owner OAuth with account/ledger read parents,
+and refresh discovery plus cached input/output schemas in the ACTUAL worker.
+Token refresh alone does not grant authority. Existing0042/0043 are required;
+this wrapper adds no migration, dependency or environment variable. No installed
+account or the four prior fixtures was changed by implementation. Use the fully
+remote [synthetic acceptance prompt](CORRECTION_ACCEPTANCE.md) after deployment;
+it requires no manual UI/database setup and authorizes no account deletion.
 
 ## Original outcomes, references and delivery
 
@@ -309,7 +365,7 @@ remain separate; no implicit embedding generation or readiness claim.
    cover later changes/dependencies, no accidental settings/origin edits and exact
    restoration instead of arithmetic approximation. Resolve consumer projections
    before any alternative logical-void representation.
-4. Add independent MCP consent, review/writes/original recovery, common admission
+4. Implemented: independent MCP consent, review/writes/original recovery, common admission
    and delivery guards; actual SDK/private-scope/SQLite/migrated PostgreSQL parity.
    Never bypass the local PostgreSQL test guard.
 5. Installed acceptance must be fully remote: explicitly authorize a NEW synthetic
@@ -319,6 +375,6 @@ remain separate; no implicit embedding generation or readiness claim.
    fallback or automatic cleanup. Prior four fixtures remain untouched until
    separately authorized; Journal CSV installed testing stays deferred.
 
-The implemented internal domain does not make void/amend available through MCP
-or ordinary REST. No installed source change or new financial authority follows
-merely from this document.
+The curated MCP tools require explicit new consent and installed acceptance.
+Ordinary REST grants gain no correction authority. No installed source change
+follows merely from this document.

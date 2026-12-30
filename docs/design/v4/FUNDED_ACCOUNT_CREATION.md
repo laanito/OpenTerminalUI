@@ -61,7 +61,7 @@ never claims a verified transfer. `indexing_requested=false` and
 
 Retain desired enrolled scopes and add `portfolio:accounts:funded:create`; renew
 owner OAuth and refresh actual worker discovery/schemas. The public registry and
-consent ceiling now support 24 scopes. Token refresh alone does not add authority.
+consent ceiling now support 25 scopes. Token refresh alone does not add authority.
 No new migration, environment variable or dependency; creation uses existing0039,
 and the complete funded-base workflow additionally needs existing0041.
 

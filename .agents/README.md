@@ -1,5 +1,34 @@
 # External-agent project context
 
+Current slice (2026-12-29, after #420 merged): separately consented MCP correction.
+New portfolio:operations:correct + connection/account/ledger reads; amend and
+original amendment recovery also require operations:write. Four curated tools,
+closed complete replacement/null currency schemas, immutable outcome1 + common
+updated receipt. Action-bound callbacks prevent void-policy amendment/adoption of
+private outcomes. Rechecks after conversion bind exact requested source/operation,
+current original authority/account selection, stored receipt and immutable audit/
+original-replacement effect headers. No raw capture/private source narratives.
+Common callback guard permits savepoint release but blocks root Session/root-
+transaction/connection commits; blocked connection attempts roll back DBAPI state.
+Registry/decision25, UI destructive financial consent with both parent-clearing,
+new capability flags and actual SDK discovery parity. No new env/dependency/
+migration; existing0042/0043 required. Add host scope, renew owner OAuth, refresh
+actual worker schemas before installed acceptance. Fully remote safe protocol in
+CORRECTION_ACCEPTANCE.md creates/pins exactly one NEW zero-opening fixture; never
+manual UUID/UI patch or an old fixture substitute. Codex performed no installed
+writes. Existing four fixtures unchanged, no cleanup/reuse authorized. Pending:
+installed correction acceptance, dependent-history v4 gap and broader research/
+import/funds; Journal CSV installed test remains deferred.
+Validation:80 OAuth checks including33 actual SDK profiles pass; final two correction
+profiles rechecked after callback/result binding.273 related Portfolio checks,47
+Journal lifecycle/import checks and60 final correction/common-receipt checks pass
+(overlap).29 consent units, production build and two isolated Chrome desktop/mobile
+consent flows pass; mobile screenshot inspected. API/surface/mock/compile/diff/link
+guards pass. New cases join migrated guarded PostgreSQL CI; local PG not run and
+its guard not bypassed. All tests use disposable fixtures, not installed accounts.
+
+Earlier snapshots below are historical.
+
 Current slice (2026-12-29, after #419 merged): internal guarded correction domain.
 Shared review/correct/original-lookup, additive0043 retained owner-bound outcomes,
 explicit intent/reason/effect1/live guard and complete closed replacement. Guard
