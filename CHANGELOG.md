@@ -7,6 +7,9 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 ## [Unreleased]
 
 ### Documentation
+- Record installed MCP captured-frontier correction acceptance, correct the
+  zero-opening creation example and audit ordering/identity prerequisites for
+  dependent-history correction. No new replay writer or grant is enabled.
 - Record installed funded-account MCP acceptance and audit the next Portfolio
   operation-correction contract: effect capture before guarded void/amend, with
   no new financial writer or permission enabled.

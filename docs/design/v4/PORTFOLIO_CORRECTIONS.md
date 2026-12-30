@@ -5,8 +5,9 @@ domain are implemented, with additive migrations `0042_portfolio_op_effects` and
 `0043_portfolio_corrections`. Curated opt-in MCP correction tools now wrap that
 domain under separate consent and common mutation receipts. Ordinary REST
 recording, existing grants and independent evidence/unit/base repairs retain their
-limits. Installed correction acceptance is pending; dependent-history coverage
-remains an explicit v4 gap.
+limits. Maintainer/Hermes installed captured-frontier acceptance is complete after
+#421 on 2026-12-30. Dependent-history coverage remains an explicit v4 gap; see the
+[next ordering/identity audit](DEPENDENT_HISTORY_AUDIT.md).
 This is v4 management work, not permission to repair an installed source.
 
 ## Problem and current evidence
@@ -223,9 +224,10 @@ on their original IDs; the outcome explicitly reports
 `original_references_preserved_not_retargeted_no_journal_sync`.
 
 This completes only the captured reversible frontier domain. Dependent-history
-reconciliation and fully remote installed synthetic acceptance remain outstanding
-v4 work; the separately consented MCP wrapper is described below. Existing four installed fixtures
-are not test targets without separate authorization.
+reconciliation remains outstanding v4 work; the separately consented MCP wrapper
+is described below and its installed frontier scenario is accepted. Five installed
+synthetic fixtures now remain; none is a further test target without separate
+authorization.
 
 ## Review, authority and transaction boundary
 
@@ -368,13 +370,14 @@ remain separate; no implicit embedding generation or readiness claim.
 4. Implemented: independent MCP consent, review/writes/original recovery, common admission
    and delivery guards; actual SDK/private-scope/SQLite/migrated PostgreSQL parity.
    Never bypass the local PostgreSQL test guard.
-5. Installed acceptance must be fully remote: explicitly authorize a NEW synthetic
-   account through supported MCP creation, pin receipt/account/transaction identities,
-   record supplied test events and exercise correction/replay/conflict/readback.
-   No manual database/UI fixture patch, quote/provider dependency, real account
-   fallback or automatic cleanup. Prior four fixtures remain untouched until
-   separately authorized; Journal CSV installed testing stays deferred.
+5. Installed frontier acceptance complete after #421: fully remote new-fixture
+   creation/pinning, sale void, buy amendment, original replay/recovery, stale
+   rejection, replacement void and final readback. The retained protocol is in
+   CORRECTION_ACCEPTANCE.md. No manual UI/database patch, provider dependency,
+   real-account fallback or automatic cleanup. All five remaining fixtures need
+   separate authority for further mutation; Journal CSV installed testing stays
+   deferred. This does not close dependent-history or full v4 release acceptance.
 
-The curated MCP tools require explicit new consent and installed acceptance.
-Ordinary REST grants gain no correction authority. No installed source change
-follows merely from this document.
+The curated MCP tools require explicit consent. The installed frontier scenario
+is accepted; this does not establish dependent-history coverage or authorize
+another installed mutation. Ordinary REST grants gain no correction authority.
