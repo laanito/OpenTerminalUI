@@ -186,5 +186,6 @@ correction are implemented (0042/0043), with separately consented MCP review/voi
 amend/original recovery. Installed frontier correction acceptance is complete after
 #421 under CORRECTION_ACCEPTANCE.md; a fifth synthetic fixture remains with only
 original Buy A and its holding. No further reuse/cleanup is authorized. The next
-ordering/identity prerequisite is DEPENDENT_HISTORY_AUDIT.md; dependent-history
-coverage remains an explicit v4 gap.
+ordering/identity direction and internal structural inspection are recorded in
+DEPENDENCY_PLANNING.md after DEPENDENT_HISTORY_AUDIT.md. No counterfactual replay
+or broader writer is enabled; dependent-history remains an explicit v4 gap.

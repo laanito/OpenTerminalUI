@@ -1,5 +1,35 @@
 # External-agent project context
 
+Current slice (2026-12-30, after #422 merged): internal captured-suffix inspection.
+DEPENDENCY_PLANNING.md selects future new source IDs + immutable original-order
+provenance, distinct from fresh storage/audit time. No backdated creation, v1
+capture overwrite or implicit old-grant expansion. Ordering/profile/storage/v2
+capture transition + consumer parity remain before counterfactual replay/writes.
+New portfolio_dependency_plan.inspect_captured_suffix privately locks owner/account,
+requires a clean flushed Session, traces only active captured post→pre transitions
+backwards to exact target, verifies full reconstructed state in memory and returns
+target-first original causal IDs/counts/order diagnostics + separate inspection
+fingerprint. Never date/UUID causal inference, raw notes/values or hypothetical
+P&L. Frozen20 steps incltarget/100 touched IDs/250000 stored capture chars/1MiB
+canonical capture bytes, plus existing live limits. Header budgets before bodies;
+unknown/gap/ambiguity/invalid/foreign/bounds returns no partial result. Status is
+inspected/unavailable, application_supported ALWAYS false. No correction approval,
+metadata/source/index/audit writes, public tool/scope/env/migration or host test.
+Existing frontier writers remain unchanged and reject inspection guards/later rows.
+Ordering reports accounting input ties/invalid labels and holding creation ties;
+never fabricates execution/timezone proof. Five installed fixtures untouched;
+no reuse/mutation/cleanup authorized. Next: ordering/effect-version prerequisites,
+consumer parity, then counterfactual planner and separately reviewed broader writer.
+Dependent-history remains v4; broader research/import/funds and Journal CSV pending.
+Validation:271 related inspector/correction/record/account/deletion checks pass,
+followed by39 final inspector checks (overlap). Includes statement/commit hooks
+proving no DML/DDL/commit, dirty-session rejection before SQL, concurrency, bounds
+before capture bodies, retained branches and unchanged writer eligibility.
+Compile/API/surface/mock/link/diff guards pass. New cases join migrated guarded
+PostgreSQL CI; local PG not run and guard not bypassed. No installed calls/UI.
+
+Earlier snapshots below are historical.
+
 Current slice (2026-12-30, after #421 merged): installed frontier acceptance complete.
 Maintainer/Hermes reports zero-opening MCP fixture creation/pinning, buys A/B and
 partial multi-lot sale, sale-void exact original restoration/replay/original lookup;

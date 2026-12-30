@@ -15,6 +15,10 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   no new financial writer or permission enabled.
 
 ### Added
+- Internal bounded inspection of original captured Portfolio suffixes, with exact
+  in-memory transition proof, active-membership filtering and ordering diagnostics.
+  No replay, write approval, new public tool/scope/migration or installed test.
+  The next ordering contract selects new identities with original-order provenance.
 - Separately consented MCP captured-frontier operation correction: review, guarded
   void/amend and retained original-outcome recovery under
   `portfolio:operations:correct` plus account/ledger reads. Amendment also needs
