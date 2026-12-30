@@ -1,5 +1,9 @@
 # Captured-frontier MCP correction acceptance
 
+Installed acceptance: maintainer/Hermes completed the bounded scenario after #421
+on 2026-12-30, across an initial run and an explicit continuation. See the observed
+result below. This is a retained test protocol, not permission to run it again.
+
 Run only after deployment of the correction tools and existing migrations0042/0043.
 No new migration, environment variable or model/provider is required by this MCP
 slice. Retain the client's desired enrolled scopes and add
@@ -15,9 +19,11 @@ account consent for creation. Ordinary selected-account correction remains
 supported; all-owned consent is required here only to create the new fixture.
 No account-delete permission is needed or exercised.
 
-Copy the prompt below after merging/deploying. This file is not authorization for
-Codex to run it against an installed account. Existing four synthetic fixtures
-and Core Portfolio remain untouched. No installed correction result is claimed.
+The prompt below records the accepted fresh-fixture scenario. Its fixture now
+exists; do not rerun creation or adopt it for new work. This file is not
+authorization for Codex to mutate installed accounts. The four older synthetic
+fixtures and Core Portfolio were not write targets. Five synthetic fixtures now
+remain for inspection, with no further reuse, mutation or cleanup authorized.
 
 ---
 
@@ -69,8 +75,10 @@ General stop rules:
    operation_id="synth-correct-v1-create", account={
      "name":"SYNTH-MCP operation correction test",
      "description":"Synthetic captured-frontier correction test only",
-     "currency":"USD", "starting_cash":0, "benchmark_symbol":null
+     "currency":"USD", "benchmark_symbol":null
    }.
+   Zero-opening portfolio_create accepts no starting_cash input; it sets zero
+   automatically. Never substitute funded creation or a deposit.
    Pin ACCOUNT_ID from the committed portfolio_create receipt.target_id.
    Verify exact metadata, USD, explicit starting_cash0, settings revision1,
    null benchmark, no truncation, and empty holdings/transactions with pagination
@@ -181,3 +189,55 @@ content. State that only the newly pinned synthetic account was a write target,
 that it is left populated with Buy A for inspection, and that no deletion, provider,
 AI, index, CSV or unrelated source work was done. If any step blocks, report the
 last committed step and stop; do not invent results or repair the protocol.
+
+
+## Observed installed result — 2026-12-30
+
+The maintainer supplied Hermes's reports; Codex performed no installed calls.
+The new fixture was created entirely through MCP and pinned from the original
+creation receipt. Its name is **SYNTH-MCP operation correction test** and its
+creation operation ID is `synth-correct-v1-create`. Future separately authorized
+work must recover that exact original receipt, not select by name or primary.
+Account/holding/transaction UUIDs and fingerprints are deliberately omitted here.
+
+Observed, across the initial report and continuation:
+
+- Connected current authority, all required tools and all-owned creation consent;
+  the pinned account's metadata/USD/zero opening/settings1/null benchmark matched.
+- Buys A/B and the partial multi-lot sale were recorded. Sale void committed,
+  restored both exact original holding identities/quantities and left two buys.
+  Exact replay returned the same manifest/commit/version without another effect;
+  active sale lookup was missing while its original creation receipt remained.
+- A fresh review of Buy B was ready. Amendment committed with a new transaction
+  and holding identity, quantity3/unit cost110USD and explicit fee0.75GBP. Original
+  B sources were absent, original A remained, and the original Buy B receipt still
+  reported its original creation. Exactly two active transactions remained.
+- Exact amendment replay and separate recovery retained the original manifest,
+  commit time, version and replacement identity with no extra source rows.
+- The old Buy B guard used against its replacement was rejected with
+  `correction_source_changed`; no auto-refresh/retry occurred, same-ID lookup was
+  not_found and current holdings/replacement remained unchanged.
+- A fresh replacement review was ready. Its void committed. Original amendment
+  and sale-void outcomes remained intact after that later correction.
+
+Final fixture: exactly original Buy A and its original holding, quantity1/unit
+cost100USD/lot `synthetic-lot-a`. Account name/description/USD/starting_cash0/
+settings revision1/null benchmark remained unchanged. The fixture is left populated
+for inspection; it is not an authorized target for subsequent work or cleanup.
+Original immutable outcome versions are1; replay reports receipt delivery, not a
+new commit. All receipts reported indexing_requested=false/indexing_status=
+not_checked, which does not establish index readiness. Starting cash is original
+opening cash, not current cash or buying power.
+
+No existing account was a write target. No account deletion, funding, unrelated
+trade/settings/repair, Notes/Journal writes, quotes/providers, FX, AI, reindexing
+or CSV work was performed. Selected-only consent, revocation and broader event/
+boundary combinations retain their automated coverage; this installed result does
+not claim those variants or dependent-history correction were exercised.
+
+The initial creation example incorrectly included starting_cash, which the actual
+zero-opening input schema does not expose. Hermes omitted that unsupported field
+and verified the returned zero; the saved fresh-fixture example above is corrected.
+The initial delivered instructions ended after the sale void; a continuation gave
+the exact remaining operation IDs, replacement payload and stale/fresh guards.
+The completed continuation did not recreate or repeat the earlier trades.

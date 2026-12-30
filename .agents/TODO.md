@@ -1,5 +1,44 @@
 # Current project state and backlog
 
+Current slice (2026-12-30, after #421 merged): installed frontier acceptance complete.
+Maintainer/Hermes reports zero-opening MCP fixture creation/pinning, buys A/B and
+partial multi-lot sale, sale-void exact original restoration/replay/original lookup;
+continuation accepted Buy B amendment/new source IDs/replay/recovery, rejected old
+guard without commit or retry, then fresh replacement void. Final fixture has ONLY
+original Buy A + original holding,qty1/unit cost100USD/lot synthetic-lot-a, unchanged
+USD/zero opening/settings1/null benchmark/metadata. Original outcomes stay intact;
+indexing not requested/not_checked, not readiness. No existing write targets.
+FIVE fixtures now remain: earlier opening-repair,currency-repair,base-currency,
+funded-base plus SYNTH-MCP operation correction test. No reuse/further mutation/
+cleanup authorized. Its original creation op is synth-correct-v1-create; recover
+that exact receipt for future separately authorized work, never name/primary.
+Codex made no installed calls. Fix saved AccountCreate example: starting_cash is
+not an input, zero is automatic; Hermes omitted it and verified returned zero.
+Next source audit in DEPENDENT_HISTORY_AUDIT.md: naive suffix replay can reorder
+FIFO (holding creation/id) and historical reduction (recorded date/creation/id);
+accounting has date/creation with input-order ties. Immutable effects key original
+transaction IDs. Ordering provenance + active/effect identity contract must precede
+bounded read-only planning and any separately consented dependent writer. No replay
+implementation/scope/schema/authority added. Dependent-history remains v4, not a
+silent v5 deferral or full-management/release completion. Broader research/import/
+export/funds and deferred Journal CSV installed acceptance remain separate.
+
+- [x] Record maintainer/Hermes installed captured-frontier acceptance and final
+      fifth-fixture state; repair creation input example, no installed calls.
+- [x] Audit current FIFO/accounting/history ordering and immutable effect identity;
+      keep unsafe dependent replay disabled, no ordinary grant expansion.
+Validation: documentation-only; corrected creation example validates against the
+actual AccountCreate model, linked v4 paths and diff checks pass. FIFO/accounting/
+history ordering claims checked against current services. No application behavior,
+provider, installed account, scope or schema was changed by this PR.
+
+- [ ] Settle ordering/effect identity representation and bounded read-only planner
+      acceptance before any dependent-history correction writer/authority.
+- [ ] Complete remaining broader v4 management/research/import/export/fund scope;
+      Journal CSV installed testing remains separately deferred.
+
+Earlier checkboxes below are historical.
+
 Current slice (2026-12-29, after #420 merged): separately consented MCP correction.
 New portfolio:operations:correct + connection/account/ledger reads; amend and
 original amendment recovery also require operations:write. Four curated tools,
