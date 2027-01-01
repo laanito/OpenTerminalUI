@@ -7,7 +7,7 @@ An inspected suffix proves original transitions only, not a safe changed outcome
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date
 import hashlib
 import re
 from typing import Literal
@@ -17,6 +17,7 @@ from sqlalchemy import func, select
 from backend.models import (PortfolioORM as Account, PortfolioTransactionORM as Transaction,
     PortfolioHoldingORM as Holding, PortfolioOperationEffect as Effect)
 from backend.services import portfolio_operation_effects as effects
+from backend.services.portfolio_ordering import wall_label
 from backend.services.portfolio_accounts import PortfolioAccountError, lock_account_owner
 from backend.services.portfolio_corrections import _settings, CorrectionError
 
@@ -102,15 +103,6 @@ def _reverse(owner, pid, current, capture):
     return effects.FinancialSource(holdings, transactions, fingerprint)
 
 
-def _wall_label(value):
-    if not isinstance(value, str) or "T" not in value:
-        raise ValueError("Missing recorded wall label")
-    parsed = datetime.fromisoformat(value)
-    # Match current reducers' recorded wall-time comparison. Do not infer UTC,
-    # market time or execution order from a stored offset or naive timestamp.
-    return parsed.replace(tzinfo=None)
-
-
 def _ordering(transactions, holding_labels):
     tx_keys, holding_keys = {}, {}
     invalid_tx = invalid_holding = conflicting = 0
@@ -119,7 +111,7 @@ def _ordering(transactions, holding_labels):
             calendar = date.fromisoformat(row["date"])
             if calendar.isoformat() != row["date"]:
                 raise ValueError("Noncanonical date")
-            key = calendar, _wall_label(row["created_at"])
+            key = calendar, wall_label(row["created_at"])
             tx_keys[key] = tx_keys.get(key, 0) + 1
         except (ValueError, TypeError, OverflowError):
             invalid_tx += 1
@@ -129,7 +121,7 @@ def _ordering(transactions, holding_labels):
             continue
         symbol, created = next(iter(labels))
         try:
-            key = symbol, _wall_label(created)
+            key = symbol, wall_label(created)
             holding_keys[key] = holding_keys.get(key, 0) + 1
         except (ValueError, TypeError, OverflowError):
             invalid_holding += 1

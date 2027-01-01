@@ -15,6 +15,9 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   no new financial writer or permission enabled.
 
 ### Added
+- Portfolio migration 0044 reserves original ordering references for future
+  history corrections. Internal v2 capture, FIFO, accounting and history use
+  the recorded profile. Existing accounts keep v1 and no account is enrolled.
 - Internal bounded inspection of original captured Portfolio suffixes, with exact
   in-memory transition proof, active-membership filtering and ordering diagnostics.
   No replay, write approval, new public tool/scope/migration or installed test.

@@ -1,5 +1,23 @@
 # External-agent project context
 
+## Recorded order and versioned captures — 2027-01-01
+
+After #423 merged, the original-transition inspector remained private and
+v1-only. Migration 0044 now reserves a nullable profile and original identity
+and creation labels. Only profile 2 uses the new FIFO, accounting and history
+keys and version 2 captures. Original v1 fingerprints, receipts and the
+frontier permission boundary remain intact. No profile enrollment, backfill,
+reconciliation writer or installed test. All five installed fixtures remain
+protected. See docs/design/v4/DEPENDENCY_PLANNING.md for the transition rules.
+
+700 related checks passed locally, including migration and API contracts.
+Compile, inventory, mock and generated reference checks passed. PostgreSQL
+execution remains in guarded CI. Next is bounded read-only counterfactual
+planning. A future transition needs separate review, consent, identity
+dispositions, audit time, recovery and fresh synthetic acceptance.
+
+Earlier checkpoints below are historical.
+
 Current slice (2026-12-30, after #422 merged): internal captured-suffix inspection.
 DEPENDENCY_PLANNING.md selects future new source IDs + immutable original-order
 provenance, distinct from fresh storage/audit time. No backdated creation, v1

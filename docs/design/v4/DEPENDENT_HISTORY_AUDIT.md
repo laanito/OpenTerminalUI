@@ -3,7 +3,9 @@
 Status: source audit, 2026-12-30. Its follow-up now selects new source identities
 plus original-order provenance and implements internal bounded structural
 inspection; see [the planning contract](DEPENDENCY_PLANNING.md). No counterfactual
-replay, reconciliation writer, schema, permission or installed mutation is enabled.
+replay, reconciliation writer, new permission or installed mutation is enabled.
+Migration 0044 adds dormant recorded-order support. The observations below
+describe legacy accounts.
 The [frontier contract](PORTFOLIO_CORRECTIONS.md) and its installed acceptance
 remain valid; this audit does not broaden what existing correction consent allows.
 Dependent-history coverage stays an explicit v4 management gap.
@@ -78,8 +80,8 @@ tax-lot allocation or an instruction to redesign the accounting engine in v4.
 ## Next deliverable and acceptance gate
 
 The ordering/effect-identity direction and original-transition inspector are now
-recorded in DEPENDENCY_PLANNING.md. Implementing ordering provenance/version
-transitions and counterfactual planning remains ahead of any broader writer.
+recorded in DEPENDENCY_PLANNING.md. The recorded profile and v2 capture now reject unverified version transitions.
+Counterfactual planning and a reviewed enrollment contract remain ahead of any broader writer.
 Before enabling that writer, demonstrate unchanged-prefix preservation and cases
 covering:
 

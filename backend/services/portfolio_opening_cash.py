@@ -178,6 +178,7 @@ async def calculate_accounting_for_account(*, portfolio, base_currency: str, hol
     resolve_rate=cached_rate_resolver(resolve_rate)
     # Keep native opening money out of the low-level already-in-base input.
     accounting=await calculate_portfolio_accounting(base_currency=base_currency,starting_cash=0,
+        order_profile=getattr(portfolio, "order_profile", None),
         holdings=holdings,transactions=transactions,quotes=quotes,resolve_rate=resolve_rate,as_of=as_of)
     day=_day(as_of) if as_of else None
     evidence,issues,reasons=await value_opening_cash(portfolio,base_currency,resolve_rate,as_of=day)
