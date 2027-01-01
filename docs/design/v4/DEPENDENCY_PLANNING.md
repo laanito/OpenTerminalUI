@@ -1,4 +1,4 @@
-# Captured history inspection and the next ordering contract
+# Captured history inspection and read-only simulation
 
 Status as of 2027-01-01. Migration 0044 adds nullable ordering fields.
 Internal capture and reduction support the recorded profile. No enrollment,
@@ -152,6 +152,51 @@ reducers' wall-label comparison; the result never establishes a timezone or mark
 execution order. Holding UUID ties have an existing identity tie-break; accounting
 input-order ties remain ambiguous. Neither is silently repaired by inspection.
 
+## Read-only counterfactual simulation
+
+`backend/services/portfolio_counterfactual.py:plan_counterfactual` is internal.
+It requires existing read authority and a clean, flushed session. It shares the
+inspector's owner/account locks, active v1 trace, prefix proof, settings and
+bounds. Private images stay inside the service. It never calls the writer,
+allocates a replacement ID, enrolls an account or requests external data.
+
+A caller supplies an exact account and active target plus a nonblank reason
+and either a void with null replacement or an amendment with a complete
+replacement. Amendments must keep event kind, symbol and stored lot label.
+A changed date, quantity, native price, unit, fee or opening input must still
+pass the shared operation rules. A no-op amendment is unavailable.
+
+1. Reconstruct the verified prefix and check recorded ordering on all active
+   transactions, including unchanged legacy rows. Reject ambiguous accounting
+   ties and missing or conflicting labels. Existing holding ties use identity.
+2. Replay the original suffix forward in causal order in memory. Require exact
+   agreement with each native post-state fingerprint and every original sale
+   allocation. An original structural inspection can pass while this fails.
+3. Restart from the same prefix. Omit or replace only the target. Reuse each
+   later recorded input and its original placement. Merged buys recompute unit
+   basis. FIFO sales can consume different quantities from different original
+   lots. A nonempty label still restricts the sale to that exact lot. Reject
+   insufficient quantity, an unknown or later purchase date on a consumed lot,
+   incompatible basis, missing required units or a merge that would now require
+   a fresh lot. Unknown opening cost stays distinct from a recorded zero.
+4. Check the combined set of original and projected touched IDs against the
+   100-holding limit, including additional prefix lots a sale would consume.
+   The 20-step limit includes the target. No truncation or partial plan.
+
+A simulated result reports each original transaction's disposition, affected
+original holding IDs, both sets of sale allocations and final lot changes
+(quantity, unit basis, currency and purchase date). Missing shares denote an
+absent lot. It omits notes, reasons, private images and replacement IDs.
+The fingerprint binds the inspection, proposal including reason, dispositions,
+allocations, projected native state and changes. It is separate from the
+existing frontier guard. Every result has `application_supported=false`.
+Unavailable results contain no partial steps, changes or fingerprint.
+
+This is a native-lot simulation. Cash events remain in the causal sequence,
+but it makes no claim about buying power, exchange rates, valuation, tax,
+complete history, feasibility of a storage migration or permission to write.
+The public correction contract and original receipts are unchanged.
+
 ## Verification and next gate
 
 Disposable SQLite and guarded migrated PostgreSQL cases cover original causal
@@ -167,8 +212,8 @@ No host scope, owner OAuth, discovery refresh or installed Hermes test is requir
 for this internal slice. Local PostgreSQL was not run and its safety guard was
 not bypassed; these cases join the migrated CI lane.
 
-Next, build a bounded read-only counterfactual planner that can validate explicit target
-changes and unchanged later economic inputs. Only after that, define a separate
-reviewed permission/plan commit/recovery contract and new synthetic acceptance.
+Next, define and review a separate permission, enrollment, atomic commit and
+original-outcome recovery contract. Specify identity dispositions and require
+fresh synthetic acceptance before any broader writer can be accepted.
 Dependent-history correction and the broader v4 management/research/import/fund
 scope remain open. Journal CSV installed acceptance remains separately deferred.

@@ -1,11 +1,11 @@
 # Current project state and backlog
 
-## Recorded order — 2027-01-01
+## Read-only counterfactual planning — 2027-01-01
 
 - [x] #423 merged with internal captured-suffix inspection.
-- [x] Add migration 0044, recorded-order keys and explicit v1/v2 capture
+- [x] #424 merged. Add migration 0044, recorded-order keys and explicit v1/v2 capture
       dispatch. Keep legacy enrollment unchanged and reject unproved transitions.
-- [ ] Plan bounded counterfactual changes read-only, including impossible lot
+- [x] Plan bounded counterfactual changes read-only, including impossible lot
       sales and unresolved ordering. No automatic enrollment or expanded grant.
 - [ ] Separately review broader commit authority, recovery and new acceptance.
       Keep all five installed fixtures protected. Broader research, evidence,

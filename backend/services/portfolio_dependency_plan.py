@@ -136,6 +136,19 @@ def inspect_captured_suffix(db, owner_id, portfolio_id, transaction_id):
     from date/UUID order. An unavailable result contains no partial plan/guard.
     No approval or existing frontier-writer fingerprint is returned.
     """
+    return _trace_suffix(db, owner_id, portfolio_id, transaction_id).inspection
+
+
+@dataclass(frozen=True)
+class _Trace:
+    inspection: DependencyInspection
+    prefix: effects.FinancialSource | None = field(default=None, repr=False)
+    source: effects.FinancialSource | None = field(default=None, repr=False)
+    captures: tuple[dict, ...] = field(default=(), repr=False)
+
+
+def _trace_suffix(db, owner_id, portfolio_id, transaction_id):
+    """Keep private images inside the locked domain, out of inspection results."""
     if db.new or db.dirty or db.deleted:
         raise ValueError("Captured-suffix inspection requires a clean flushed Session")
     lock_account_owner(db, owner_id)
@@ -163,6 +176,7 @@ def inspect_captured_suffix(db, owner_id, portfolio_id, transaction_id):
             raise InspectionUnavailable("effect_missing")
         _header(headers[transaction_id])
         current = source
+        captures = []
         reverse_steps, hashes, touched, resurrected = [], [], set(), set()
         labels = {}
         def observe(image):
@@ -201,6 +215,7 @@ def inspect_captured_suffix(db, owner_id, portfolio_id, transaction_id):
                 for image in (change["before"], change["after"]):
                     if image is not None: observe(image)
             prior = _reverse(owner_id, portfolio_id, current, capture)
+            captures.append(capture)
             reverse_steps.append((selected["transaction_id"], capture["payload"]["transaction"]["type"]))
             hashes.append(hashlib.sha256(encoded).hexdigest())
             current = prior
@@ -213,15 +228,16 @@ def inspect_captured_suffix(db, owner_id, portfolio_id, transaction_id):
         guard = effects._encoded(dict(version=1, owner=owner_id, portfolio_id=portfolio_id,
             transaction_id=transaction_id, current_source=source.fingerprint, prefix_source=current.fingerprint,
             settings=settings, capture_hashes=list(reversed(hashes))), 262144)
-        return DependencyInspection(status="inspected", **base,
+        inspection = DependencyInspection(status="inspected", **base,
             transaction_ids=tuple(row[0] for row in steps), event_types=tuple(row[1] for row in steps),
             later_captured_operations=len(steps) - 1, unchanged_prefix_transactions=len(current.transactions),
             affected_holdings=len(touched), ordering=ordering,
             inspection_fingerprint=hashlib.sha256(guard.encode("utf-8")).hexdigest())
+        return _Trace(inspection, current, source, tuple(reversed(captures)))
     except InspectionUnavailable as error:
         issue = error.code
     except effects.CaptureUnavailable as error:
         issue = error.status
     except CorrectionError:
         issue = "account_source_unavailable"
-    return DependencyInspection(status="unavailable", **base, issues=(issue,))
+    return _Trace(DependencyInspection(status="unavailable", **base, issues=(issue,)))
