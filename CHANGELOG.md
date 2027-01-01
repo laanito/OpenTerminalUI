@@ -15,6 +15,9 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   no new financial writer or permission enabled.
 
 ### Added
+- Internal read-only Portfolio simulation for a single captured void or
+  same-placement amendment. It verifies the original replay and reports changes
+  to FIFO allocations and native lots. No broader write permission is enabled.
 - Portfolio migration 0044 reserves original ordering references for future
   history corrections. Internal v2 capture, FIFO, accounting and history use
   the recorded profile. Existing accounts keep v1 and no account is enrolled.

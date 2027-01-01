@@ -1,5 +1,24 @@
 # External-agent project context
 
+## Read-only counterfactual planning — 2027-01-01
+
+After #424 merged, portfolio_counterfactual.plan_counterfactual now shares
+the private v1 trace with the inspector. It verifies the original suffix
+forward, then simulates one void or complete same-kind/symbol/lot amendment
+in memory. Original-order references only. The result identifies affected
+steps, allocations and native lot changes. Unsupported placement, ambiguous
+order, missing evidence, impossible sales and budget failures return no
+partial simulation. No approval, enrollment, installed test or new migration.
+See docs/design/v4/DEPENDENCY_PLANNING.md for exact limits and semantics.
+
+721 related tests passed locally, followed by 183 focused checks with overlap.
+PostgreSQL execution remains in guarded CI. Next, define and review the
+separate authority, enrollment, identity, atomic commit and recovery contract
+before any broader writer. Existing grants and the five protected installed
+fixtures remain unchanged. New installed acceptance needs separate authorization.
+
+Earlier checkpoints below are historical.
+
 ## Recorded order and versioned captures — 2027-01-01
 
 After #423 merged, the original-transition inspector remained private and
