@@ -400,3 +400,20 @@ def test_unknown_cost_history_uses_independent_entry_valuation_and_repair(market
     assert repaired['equity_curve'][-1]['cash_balance'] == 1000
     assert repaired['equity_curve'][-1]['portfolio'] == 100
     assert row.price is None  # entry valuation never becomes cost
+
+
+def test_recorded_history_uses_original_wall_order_and_rejects_ties(market):
+    account = portfolio()
+    account.order_profile = 2
+    buy = tx("buy", "2026-11-02", "A", 1, 100)
+    sell = tx("sell", "2026-11-02", "A", 1, 120)
+    buy.created_at = datetime(2026, 11, 12)
+    buy.original_id = str(uuid4())
+    buy.original_created_at = "2026-11-02T08:00:00"
+    sell.created_at = datetime(2026, 11, 2, 9)
+    for rows in ([sell, buy], [buy, sell]):
+        result = asyncio.run(history.reconstruct_portfolio_history(account, [], rows, today=END))
+        assert result["equity_curve"] and not result["excluded_transactions"]
+    sell.created_at = datetime(2026, 11, 2, 8)
+    result = asyncio.run(history.reconstruct_portfolio_history(account, [], [sell, buy], today=END))
+    assert not result["equity_curve"] and result["issues"][0]["code"] == "ledger_date_or_value_invalid"

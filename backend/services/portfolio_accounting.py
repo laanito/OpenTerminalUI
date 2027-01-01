@@ -11,6 +11,7 @@ import asyncio
 from datetime import date, datetime, time, timezone
 from typing import Any, Awaitable, Callable, Iterable
 
+from backend.services import portfolio_ordering as ordering
 
 RateResolver = Callable[[str, str, date | None], Awaitable[dict[str, Any]]]
 
@@ -57,6 +58,7 @@ async def calculate_portfolio_accounting(
     quotes: dict[str, dict[str, Any]],
     resolve_rate: RateResolver,
     as_of: datetime | None = None,
+    order_profile: int | None = None,
 ) -> dict[str, Any]:
     """Calculate auditable portfolio totals in ``base_currency``.
 
@@ -69,6 +71,8 @@ async def calculate_portfolio_accounting(
     base = _currency(base_currency) or "USD"
     holding_rows = list(holdings)
     transaction_rows = list(transactions)
+    ordering.validate_profile(order_profile, holding_rows, transaction_rows)
+    sort_key = ordering.transaction_key if order_profile == ordering.RECORDED else _tx_sort_key
     valued_at = as_of or datetime.now(timezone.utc)
     opening_dates = {
         (str(getattr(tx, "symbol", "")), str(getattr(tx, "lot_id", ""))): ((getattr(tx, "operation_data", None) or {}).get("opening") or {}).get("acquisition_date")
@@ -353,7 +357,7 @@ async def calculate_portfolio_accounting(
     trade_symbols: set[str] = set()
     incomplete_trade_symbols: set[str] = set()
     unknown_basis_symbols: set[str] = set()
-    for tx, unit_price_base, fees_base in sorted(converted_transactions, key=lambda row: _tx_sort_key(row[0])):
+    for tx, unit_price_base, fees_base in sorted(converted_transactions, key=lambda row: sort_key(row[0])):
         tx_type = str(getattr(tx, "type", "") or "").strip().lower()
         if tx_type not in _TRADE_TYPES:
             continue

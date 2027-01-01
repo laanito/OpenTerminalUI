@@ -10,6 +10,7 @@ from typing import Any, Iterable
 import pandas as pd
 
 from backend.api.deps import fetch_stock_snapshot_coalesced
+from backend.services import portfolio_ordering as ordering
 from backend.services.forex_service import service as forex_service
 from backend.services.portfolio_accounting import calculate_portfolio_accounting
 from backend.services.portfolio_opening_cash import value_opening_cash, cached_rate_resolver
@@ -71,7 +72,10 @@ async def reconstruct_portfolio_history(
         return payload
 
     rows = []
+    profile = getattr(portfolio, "order_profile", None)
+    holdings, transactions = list(holdings), list(transactions)
     try:
+        ordering.validate_profile(profile, holdings, transactions)
         opening_cash = _finite(portfolio.starting_cash)
         created = _day(portfolio.created_at)
         for tx in transactions:
@@ -88,7 +92,10 @@ async def reconstruct_portfolio_history(
             if kind in {"buy", "sell", "opening"} and (not symbol or shares <= 0):
                 return fail("ledger_value_invalid", symbol)
             rows.append((occurred, tx))
-        rows.sort(key=lambda row: (row[0], str(getattr(row[1], "created_at", "")), str(getattr(row[1], "id", ""))))
+        if profile == ordering.RECORDED:
+            rows.sort(key=lambda row: ordering.transaction_key(row[1]))
+        else:
+            rows.sort(key=lambda row: (row[0], str(getattr(row[1], "created_at", "")), str(getattr(row[1], "id", ""))))
     except (ValueError, TypeError, OverflowError):
         return fail("ledger_date_or_value_invalid")
 
@@ -206,7 +213,7 @@ async def reconstruct_portfolio_history(
     # Reuse transaction-date conversion, fee-currency and cash conventions.
     accounting = await calculate_portfolio_accounting(
         base_currency=base, starting_cash=opening_cash, holdings=[], transactions=[tx for _, tx in rows],
-        quotes={}, resolve_rate=resolve_cash_rate,
+        quotes={}, resolve_rate=resolve_cash_rate, order_profile=profile,
     )
     if any(item["cash_delta_base"] is None for item in accounting["transactions"]):
         return fail("ledger_fx_or_currency_unavailable")

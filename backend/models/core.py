@@ -4,7 +4,7 @@ import enum
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from sqlalchemy import BigInteger, Boolean, DateTime, Float, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
+from sqlalchemy import event, inspect, BigInteger, Boolean, DateTime, Float, ForeignKey, Integer, JSON, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.shared.db import Base
@@ -710,6 +710,8 @@ class PortfolioORM(Base):
     opening_cash_recorded_amount: Mapped[float | None] = mapped_column(Float, nullable=True)
     opening_cash_recorded_currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
     opening_cash_recorded_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # NULL keeps legacy ordering. There is no public enrollment field.
+    order_profile: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # Current later-recovered evidence; intentionally no FK to retained audit.
     opening_cash_recovery_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
@@ -730,6 +732,8 @@ class PortfolioHoldingORM(Base):
     purchase_date: Mapped[str] = mapped_column(String(16), default="")
     notes: Mapped[str] = mapped_column(Text, default="")
     lot_id: Mapped[str] = mapped_column(String(64), default="")
+    original_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    original_created_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
 
 
@@ -749,7 +753,17 @@ class PortfolioTransactionORM(Base):
     lot_id: Mapped[str] = mapped_column(String(64), default="")
     notes: Mapped[str] = mapped_column(Text, default="")
     operation_data: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    original_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    original_created_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=lambda: datetime.now(timezone.utc), index=True)
+
+
+@event.listens_for(PortfolioHoldingORM, "before_update")
+@event.listens_for(PortfolioTransactionORM, "before_update")
+def _protect_order_reference(mapper, connection, target):
+    attrs = inspect(target).attrs
+    if attrs.original_id.history.has_changes() or attrs.original_created_at.history.has_changes():
+        raise ValueError("Original ordering references are insert-only")
 
 
 class UserLayoutORM(Base):

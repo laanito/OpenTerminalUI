@@ -1,7 +1,8 @@
 # Captured history inspection and the next ordering contract
 
-Status: internal structural inspection implemented, 2026-12-30. No public tool,
-permission, migration, order-profile change, source rewrite or installed test.
+Status as of 2027-01-01. Migration 0044 adds nullable ordering fields.
+Internal capture and reduction support the recorded profile. No enrollment,
+history rewrite, public tool, permission change or installed test is included.
 This follows the [ordering/identity audit](DEPENDENT_HISTORY_AUDIT.md). The accepted
 [frontier correction contract](PORTFOLIO_CORRECTIONS.md) remains unchanged.
 
@@ -55,10 +56,42 @@ or reject the case. Do not backfill execution provenance or rewrite old audit.
 The future broader writer also requires a separately reviewed authority boundary;
 existing frontier correction grants must not expand automatically.
 
-This selects the identity/provenance direction. Storage/profile/version transition
-and consumer parity remain prerequisites, not implemented schema claims. A
-counterfactual replay preview and writer are later slices; the current inspector
-below does not calculate what changing or removing an operation would do.
+## Recorded profile and capture dispatch
+
+Apply Alembic revision `0044_portfolio_recorded_order` before running the new
+binary. Upgrade leaves all existing values untouched. Downgrade retains the
+columns. An older binary cannot safely operate on enrolled accounts. No current
+flow enrolls accounts or writes replacement references.
+
+- A NULL account `order_profile` selects legacy behavior and v1 capture. The
+  original field sets, canonical bytes and input-order accounting ties remain
+  unchanged. Even a single non-null reference makes a legacy snapshot invalid.
+- Profile 2 selects v2. Each holding and transaction either uses its own key
+  (both reference columns NULL) or carries an insert-only ORM pair
+  `original_id`, `original_created_at`. Stored labels preserve the original
+  ISO representation. New IDs and storage timestamps remain on the new rows.
+  Capture `recorded_at` dates the evidence. A future reconciliation commit
+  must retain its own audit time and old-to-new dispositions.
+- The private `captured_reference` lookup requires the exact owner, account,
+  transaction and expected effect version. A holding needs a creation postimage
+  from a buy or opening. Later merges cannot supply one. A replacement keeps
+  its root reference. This extracts candidate evidence only. A future planner
+  still has to verify active chain membership, matching placement and identity.
+- Profile 2 validates the complete bounded source. FIFO compares original wall
+  creation and identity. Accounting and history compare recorded date, original
+  wall creation and identity. Reject missing or noncanonical labels, duplicate
+  origins, active original IDs, partial pairs and same-day accounting wall-time
+  ties, even with different offsets. An unchanged lot can tie on creation time
+  because FIFO already had an identity tie-break. No time zone is inferred.
+- v2 hashes bind the profile and both reference fields on every image, including
+  null pairs. v2 effects carry these images and fail the whole recording on
+  invalid or oversized evidence. Retained v1 captures remain readable by exact
+  version. The frontier writer and original inspector request v1 only and reject
+  profile changes. No cross-version chain is accepted.
+- MCP reporting passes private keys through to shared accounting. UUID paging
+  for MCP source reads and reverse storage-time REST lists remain presentation
+  orders. Neither describes economic replay. A future export must distinguish
+  paging, storage and recorded order before claiming replay parity.
 
 ## Implemented original-transition inspector
 
@@ -134,8 +167,7 @@ No host scope, owner OAuth, discovery refresh or installed Hermes test is requir
 for this internal slice. Local PostgreSQL was not run and its safety guard was
 not bypassed; these cases join the migrated CI lane.
 
-Next: implement the chosen ordering/effect-version prerequisites and parity checks,
-then a bounded read-only COUNTERFACTUAL planner that can validate explicit target
+Next, build a bounded read-only counterfactual planner that can validate explicit target
 changes and unchanged later economic inputs. Only after that, define a separate
 reviewed permission/plan commit/recovery contract and new synthetic acceptance.
 Dependent-history correction and the broader v4 management/research/import/fund

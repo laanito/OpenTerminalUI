@@ -18,7 +18,7 @@ def _auth_headers(client: TestClient, email: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 
-def test_bulk_add_same_symbol_gets_distinct_lots() -> None:
+def test_bulk_add_same_symbol_gets_distinct_lots(isolated_portfolio_http_db) -> None:
     client = TestClient(app)
     headers = _auth_headers(client, "holding-lots@example.com")
     pid = client.post(
@@ -42,7 +42,7 @@ def test_bulk_add_same_symbol_gets_distinct_lots() -> None:
     assert len({h["lot_id"] for h in btc}) == 5
 
 
-def test_explicit_lot_id_still_enforced_unique() -> None:
+def test_explicit_lot_id_still_enforced_unique(isolated_portfolio_http_db) -> None:
     # An explicit duplicate lot_id for the same symbol is still a client error,
     # not a 500 — the constraint is intact, we just stopped auto-colliding.
     client = TestClient(app)

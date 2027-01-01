@@ -57,7 +57,7 @@ def _auth_headers(client: TestClient, email: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {login.json()['access_token']}"}
 
 
-def test_portfolio_cash_balance_reflects_transactions() -> None:
+def test_portfolio_cash_balance_reflects_transactions(isolated_portfolio_http_db) -> None:
     client = TestClient(app)
     headers = _auth_headers(client, "cash-ledger@example.com")
 
@@ -107,7 +107,7 @@ def test_portfolio_cash_balance_reflects_transactions() -> None:
     assert client.get(f"/api/portfolios/{pid}", headers=headers).json()["cash_balance"] == expected
 
 
-def test_deposit_requires_positive_amount() -> None:
+def test_deposit_requires_positive_amount(isolated_portfolio_http_db) -> None:
     client = TestClient(app)
     headers = _auth_headers(client, "cash-guard@example.com")
     pid = client.post(

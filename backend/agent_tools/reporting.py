@@ -173,7 +173,7 @@ class PortfolioReports:
         with self.sessions() as db:
             query = owned_accounts(db, owner).filter(Account.id == portfolio_id)
             if ids is not None: query = query.filter(Account.id.in_(ids))
-            row = query.with_entities(Account.id, func.substr(Account.currency, 1, 9).label("currency"), Account.starting_cash, Account.created_at, Account.opening_cash_recorded_amount,
+            row = query.with_entities(Account.id, func.substr(Account.currency, 1, 9).label("currency"), Account.starting_cash, Account.created_at, Account.order_profile, Account.opening_cash_recorded_amount,
                 func.substr(Account.opening_cash_recorded_currency,1,9).label("opening_cash_recorded_currency"), Account.opening_cash_recorded_at,
                 func.substr(Account.opening_cash_recovery_id,1,37).label("opening_cash_recovery_id")).first()
             if row is None: return None
@@ -184,12 +184,15 @@ class PortfolioReports:
             def sources(model, columns, maximum):
                 return db.query(*columns).join(Account, Account.id == model.portfolio_id).filter(
                     Account.user_id == owner, Account.id == portfolio_id).order_by(model.id).limit(maximum+1).all()
-            holdings = sources(Holding, [Holding.id, Holding.portfolio_id, Holding.shares, Holding.cost_basis_per_share,
+            def references(model):
+                return [func.substr(model.original_id, 1, 37).label("original_id"),
+                        func.substr(model.original_created_at, 1, 41).label("original_created_at")]
+            holdings = sources(Holding, [Holding.id, Holding.created_at, *references(Holding), Holding.portfolio_id, Holding.shares, Holding.cost_basis_per_share,
                 func.substr(Holding.symbol, 1, 65).label("symbol"), func.substr(Holding.cost_basis_currency, 1, 9).label("cost_basis_currency"),
                 func.substr(Holding.purchase_date, 1, 17).label("purchase_date"), func.substr(Holding.lot_id, 1, 65).label("lot_id")], MAX_HOLDINGS)
             # Select only the acquisition-date leaf needed by shared accounting,
             # never embedded opening/repair histories, hashes or narratives.
-            transactions = sources(Transaction, [Transaction.id, Transaction.portfolio_id, Transaction.shares, Transaction.price, Transaction.fees, Transaction.created_at,
+            transactions = sources(Transaction, [Transaction.id, Transaction.portfolio_id, Transaction.shares, Transaction.price, Transaction.fees, Transaction.created_at, *references(Transaction),
                 *[func.substr(getattr(Transaction, name), 1, limit+1).label(name) for name, limit in (("symbol",64),("type",16),("currency",8),("fees_currency",8),("date",16),("lot_id",64))],
                 func.substr(Transaction.operation_data["opening"]["acquisition_date"].as_string(), 1, 17).label("acquisition_date")], MAX_TRANSACTIONS)
             if len(holdings)>MAX_HOLDINGS or len(transactions)>MAX_TRANSACTIONS: raise ScopeTooLarge()

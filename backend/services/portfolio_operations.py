@@ -105,7 +105,7 @@ class PortfolioTransactionCreateRequest(BaseModel):
 
 def record_operation(db: Session, owner_id: str, portfolio_id: str, payload: PortfolioTransactionCreateRequest, *, max_lots: int | None = None):
     lock_account_owner(db, owner_id)
-    owned_account(db, portfolio_id, owner_id, lock=True)
+    account = owned_account(db, portfolio_id, owner_id, lock=True)
     fingerprint = hashlib.sha256(json.dumps(payload.model_dump(mode="json"), sort_keys=True).encode()).hexdigest()
     compatible_fingerprints = {fingerprint}
     if payload.opening and payload.opening.basis_status == "known":
@@ -123,8 +123,25 @@ def record_operation(db: Session, owner_id: str, portfolio_id: str, payload: Por
         from backend.models import PortfolioOperationEffect
         if db.scalar(select(PortfolioOperationEffect.transaction_id).where(PortfolioOperationEffect.transaction_id == str(payload.operation_id))) is not None:
             raise PortfolioOperationError(status_code=409, detail="Operation identity has retained effect evidence; inspect the original outcome")
-    from backend.services.portfolio_operation_effects import begin_capture, finish_capture
-    before_effect = begin_capture(db, owner_id, portfolio_id)
+    from backend.services import portfolio_operation_effects as effects, portfolio_ordering as ordering
+    profile = account.order_profile
+    if profile is None:
+        version = effects.VERSION
+    elif profile == ordering.RECORDED:
+        version = effects.RECORDED_VERSION
+    else:
+        raise PortfolioOperationError(status_code=409, detail="Unsupported order profile")
+    try:
+        before_effect = effects.begin_capture(db, owner_id, portfolio_id, version=version)
+    except effects.CaptureUnavailable:
+        raise PortfolioOperationError(status_code=409, detail="Recorded order unavailable") from None
+    if isinstance(before_effect, str):
+        # Even when legacy capture exceeded its budget, do not silently use
+        # storage FIFO if any provenance exists without an account profile.
+        for model in (PortfolioHoldingORM, PortfolioTransactionORM):
+            if db.query(model.id).filter(model.portfolio_id == portfolio_id,
+                    model.original_id.isnot(None) | model.original_created_at.isnot(None)).first():
+                raise PortfolioOperationError(status_code=409, detail="Unexpected ordering evidence")
     allocations = []
     invalidate_account_research(db, owner_id, portfolio_id, children=True)
     symbol = payload.symbol.strip().upper()
@@ -145,6 +162,9 @@ def record_operation(db: Session, owner_id: str, portfolio_id: str, payload: Por
         lots = query.limit(max_lots+1).all() if max_lots is not None else query.all()
         if max_lots is not None and len(lots)>max_lots:
             raise PortfolioOperationError(status_code=413,detail="Operation source exceeds bounded lot scan")
+        if profile == ordering.RECORDED:
+            # The full source already passed the v2 size and identity checks.
+            lots.sort(key=ordering.reference)
         if sum(float(lot.shares) for lot in lots) + 1e-9 < payload.shares:
             raise PortfolioOperationError(status_code=409, detail="Sale exceeds available quantity in the selected portfolio/lot")
         remaining_to_check = float(payload.shares)
@@ -200,5 +220,8 @@ def record_operation(db: Session, owner_id: str, portfolio_id: str, payload: Por
     )
     db.add(tx)
     db.flush()
-    finish_capture(db, owner_id, portfolio_id, tx.id, before_effect, allocations)
+    try:
+        effects.finish_capture(db, owner_id, portfolio_id, tx.id, before_effect, allocations)
+    except effects.CaptureUnavailable:
+        raise PortfolioOperationError(status_code=409, detail="Recorded order unavailable") from None
     return tx
