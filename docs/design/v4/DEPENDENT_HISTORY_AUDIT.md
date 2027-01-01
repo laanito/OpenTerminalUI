@@ -1,7 +1,9 @@
 # Dependent-history correction: ordering and identity audit
 
-Status: source audit and next-work boundary, 2026-12-30. No replay planner,
-reconciliation writer, schema, permission or installed-source mutation is added.
+Status: source audit, 2026-12-30. Its follow-up now selects new source identities
+plus original-order provenance and implements internal bounded structural
+inspection; see [the planning contract](DEPENDENCY_PLANNING.md). No counterfactual
+replay, reconciliation writer, schema, permission or installed mutation is enabled.
 The [frontier contract](PORTFOLIO_CORRECTIONS.md) and its installed acceptance
 remain valid; this audit does not broaden what existing correction consent allows.
 Dependent-history coverage stays an explicit v4 management gap.
@@ -75,9 +77,11 @@ tax-lot allocation or an instruction to redesign the accounting engine in v4.
 
 ## Next deliverable and acceptance gate
 
-The next implementation decision is the ordering/effect-identity contract above,
-followed by a bounded **read-only planner on disposable fixtures**. Before enabling
-any broader writer, demonstrate unchanged-prefix preservation and cases covering:
+The ordering/effect-identity direction and original-transition inspector are now
+recorded in DEPENDENCY_PLANNING.md. Implementing ordering provenance/version
+transitions and counterfactual planning remains ahead of any broader writer.
+Before enabling that writer, demonstrate unchanged-prefix preservation and cases
+covering:
 
 - A buy amended before a partial/exhausting multi-lot sale; explicit versus empty
   lot labels; unknown and known-zero opening basis; independent fee currencies.
