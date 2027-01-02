@@ -1,5 +1,27 @@
 # External-agent project context
 
+## Private reconciliation evidence — 2027-01-02
+
+After #426 merged, migration 0045 adds owner-retained reconciliation manifests.
+portfolio_reconciliation.prove_bridge compares complete v1 and v2 prefixes.
+stage_manifest verifies existing capture chains, original and projected replay,
+identity dispositions and source endpoints, then flushes only the manifest.
+recover_manifest checks retained evidence without active source membership.
+It is private verification only. No live enrollment, common receipt, authorized
+delivery, new scope, financial writer or installed test. Never adopt an internal
+manifest through a retry. See docs/design/v4/PORTFOLIO_RECONCILIATION.md.
+
+761 related tests passed locally. A new disposable SQLite database upgraded
+to sole head 0045. PostgreSQL DDL tested locally, execution in guarded CI.
+Compile, API inventory, generated reference and mock checks passed.
+
+Next, prove profile 2 frontier correction continuity privately. Keep existing
+v1 public grants, receipt semantics and version checks intact. Broader follow-up
+planning, verified crossings, authority and acceptance remain gated. All five
+installed fixtures remain protected.
+
+Earlier checkpoints below are historical.
+
 ## Dependent-history contract review — 2027-01-02
 
 After #425 merged, docs/design/v4/PORTFOLIO_RECONCILIATION.md proposes

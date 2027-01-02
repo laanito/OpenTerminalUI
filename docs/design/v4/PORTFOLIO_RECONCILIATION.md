@@ -1,6 +1,6 @@
 # Proposed dependent-history correction contract
 
-**Review draft · 2027-01-02 · no runtime changes**
+**2027-01-02 · private evidence storage implemented · writer remains proposed**
 
 A recorded mistake can affect several later lots. The proposed action removes
 or replaces one target, then records the entire verified later sequence under
@@ -11,8 +11,51 @@ to existing references before choosing to proceed.
 Today the [frontier tools](PORTFOLIO_CORRECTIONS.md) correct one reversible
 operation. The [internal planner](DEPENDENCY_PLANNING.md) can simulate a
 bounded change on a legacy account. Neither authorizes this proposal. No new
-scope, tool, table, profile enrollment, host setup or installed test ships with
-this document. Merging this draft grants no financial authority.
+scope, tool, profile enrollment, host setup or installed test ships with
+the evidence layer. Migration 0045 adds one retained table. The consent,
+commit and delivery sections below describe future work.
+
+## Implemented evidence boundary
+
+Apply `0045_portfolio_reconciliation` after 0044. The new
+`portfolio_reconciliations` table has a unique owner and operation ID pair
+and a foreign key only to the owner. It starts empty. Downgrade preserves
+evidence. ORM updates and deletes are blocked. As with other private audit
+records, database access control remains necessary. The content checksum
+detects inconsistency and cannot authenticate a privileged database writer.
+
+`backend/services/portfolio_reconciliation.py` provides three private helpers
+for a trusted caller with existing authority and locks.
+
+- `prove_bridge` recomputes the two complete owner/account fingerprints.
+  The v2 prefix must consist of the identical v1 rows with two null reference
+  fields added to each. Even an internally consistent change to a note,
+  quantity, original reference or identity fails. Only counts, profiles and
+  fingerprints enter the retained bridge.
+- `stage_manifest` requires a clean session, both bounded prefix snapshots,
+  two ordered lists of already flushed effects and the independently observed
+  initial and final fingerprints. It checks each generation's header budget
+  before loading its bodies. It verifies all transitions from the supplied
+  prefixes, replays the original and changed sequences in memory, compares
+  allocations and native lot images in original identity order, and checks
+  successor references against captured creation images. The stored request
+  uses the common canonical hash format. The helper flushes one manifest and
+  leaves commit or rollback to the caller.
+- `recover_manifest` loads by owner, account and operation ID. It checks size
+  before loading private JSON, verifies the canonical envelope and rechecks
+  both retained chains, mappings and content hashes. It returns only the
+  original dispositions and identifying metadata. Missing records return
+  `None`. Invalid evidence raises an error without a partial result. Private
+  verification can run after source deletion. Delivery still requires live
+  authorization and the corresponding common receipt.
+
+No production caller currently stages these records. Only disposable tests
+supply synthetic successor captures. The helper records a supplied review
+fingerprint, actor and revisions. It cannot establish consent, authenticate a
+review, prove a storage clock, acquire the writer's locks, verify current live
+membership or issue a common receipt. Those responsibilities remain with the
+future commit boundary. Keep internal-only evidence ineligible for adoption
+by a public retry.
 
 ## Eligibility and failure boundary
 
@@ -212,10 +255,9 @@ invalid evidence is an error, never a new write opportunity.
 
 ## Gates before enabling any writer
 
-- **Storage and transition proof first.** Implement isolated manifest and
-  bridge validation with repeatable additive migration tests. Demonstrate
-  round-trip recovery without a live suffix, including corrupt, oversized and
-  foreign evidence. No enrollment in this first implementation slice.
+- **Storage and transition proof implemented privately.** Disposable tests
+  cover repeated migration, rollback, reconstruction with no live suffix,
+  corrupt or oversized bodies and foreign evidence. No enrollment is enabled.
 - **Preserve account capabilities.** Today the inspector and frontier writer
   request v1. Switching profiles would block their normal path. Before enabling
   enrollment, prove v2 frontier correction under its existing narrow authority
