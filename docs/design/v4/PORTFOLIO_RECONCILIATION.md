@@ -258,11 +258,11 @@ invalid evidence is an error, never a new write opportunity.
 - **Storage and transition proof implemented privately.** Disposable tests
   cover repeated migration, rollback, reconstruction with no live suffix,
   corrupt or oversized bodies and foreign evidence. No enrollment is enabled.
-- **Preserve account capabilities.** Today the inspector and frontier writer
-  request v1. Switching profiles would block their normal path. Before enabling
-  enrollment, prove v2 frontier correction under its existing narrow authority
-  and a bounded v2 follow-up path under the new authority. Reject crossings of
-  an unverified bridge. Test direct holding additions, repairs, reporting,
+- **Preserve account capabilities.** The [private v2 frontier](PORTFOLIO_CORRECTIONS.md)
+  can now restore and amend one exact v2 effect. The public correction tools
+  and original inspector remain v1-only. Before enrollment, prove authorized
+  delivery under the existing narrow frontier policy and a bounded v2
+  follow-up path under the new authority. Reject unverified bridge crossings. Test direct holding additions, repairs, reporting,
   history, exports, deletion and ordinary recording on enrolled accounts.
   Document profile limits and prevent incompatible older binaries from writing.
 - **Atomicity and isolation.** Test injected failures after each step, parallel

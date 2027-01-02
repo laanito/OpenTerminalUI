@@ -61,7 +61,8 @@ existing frontier correction grants must not expand automatically.
 Apply Alembic revision `0044_portfolio_recorded_order` before running the new
 binary. Upgrade leaves all existing values untouched. Downgrade retains the
 columns. An older binary cannot safely operate on enrolled accounts. No current
-flow enrolls accounts or writes replacement references.
+flow enrolls accounts. Private profile 2 frontier amendments carry forward
+the original references under the [frontier contract](PORTFOLIO_CORRECTIONS.md).
 
 - A NULL account `order_profile` selects legacy behavior and v1 capture. The
   original field sets, canonical bytes and input-order accounting ties remain
@@ -86,8 +87,9 @@ flow enrolls accounts or writes replacement references.
 - v2 hashes bind the profile and both reference fields on every image, including
   null pairs. v2 effects carry these images and fail the whole recording on
   invalid or oversized evidence. Retained v1 captures remain readable by exact
-  version. The frontier writer and original inspector request v1 only and reject
-  profile changes. No cross-version chain is accepted.
+  version. The public correction tools and original inspector request v1 only.
+  Separate private frontier functions require profile 2 and a v2 effect.
+  No cross-version chain is accepted.
 - MCP reporting passes private keys through to shared accounting. UUID paging
   for MCP source reads and reverse storage-time REST lists remain presentation
   orders. Neither describes economic replay. A future export must distinguish
@@ -215,8 +217,8 @@ not bypassed; these cases join the migrated CI lane.
 The [proposed reconciliation contract](PORTFOLIO_RECONCILIATION.md) covers
 separate consent, enrollment, atomic commit and original-outcome recovery.
 Migration 0045 and the private evidence helpers implement isolated storage
-and prefix transition proof. Frontier correction continuity on profile 2
-remains a prerequisite for enrollment.
+and prefix transition proof. The private domain supports the profile 2
+frontier. Public delivery and bounded v2 follow-up planning remain open.
 No broader writer is enabled. Fresh synthetic acceptance remains required.
 Dependent-history correction and the broader v4 management/research/import/fund
 scope remain open. Journal CSV installed acceptance remains separately deferred.

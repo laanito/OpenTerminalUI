@@ -17,6 +17,9 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
   no new financial writer or permission enabled.
 
 ### Added
+- Private profile 2 Portfolio frontier corrections preserve original ordering
+  references through voids and same-placement amendments. Public tools and
+  grants remain unchanged. No account enrollment or migration is included.
 - Portfolio migration 0045 stores private reconciliation evidence. Internal
   checks verify the v1 and v2 prefix, both capture chains and original outcomes
   after source deletion. No account enrollment or broader correction is enabled.

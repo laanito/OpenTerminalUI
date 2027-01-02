@@ -237,6 +237,7 @@ jobs:
           backend/tests/test_portfolio_corrections.py
           backend/tests/test_portfolio_dependency_plan.py
           backend/tests/test_portfolio_recorded_order.py
+          backend/tests/test_portfolio_recorded_frontier.py
           backend/tests/test_portfolio_counterfactual.py
           backend/tests/test_portfolio_reconciliation.py
           backend/tests/test_mcp_corrections.py

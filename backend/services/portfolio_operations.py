@@ -104,8 +104,31 @@ class PortfolioTransactionCreateRequest(BaseModel):
 
 
 def record_operation(db: Session, owner_id: str, portfolio_id: str, payload: PortfolioTransactionCreateRequest, *, max_lots: int | None = None):
+    return _record_operation(db, owner_id, portfolio_id, payload, max_lots=max_lots)
+
+
+def _record_operation(db, owner_id, portfolio_id, payload, *, max_lots=None, amendment=None):
+    """Only the locked v2 frontier domain supplies a verified original capture."""
     lock_account_owner(db, owner_id)
     account = owned_account(db, portfolio_id, owner_id, lock=True)
+    tx_reference, lot_reference = {}, {}
+    if amendment is not None:
+        from backend.services import portfolio_operation_effects as effects, portfolio_ordering as ordering
+
+        if (account.order_profile != ordering.RECORDED or amendment["version"] != effects.RECORDED_VERSION
+                or amendment["portfolio_id"] != portfolio_id or amendment["status"] != "captured"):
+            raise PortfolioOperationError(status_code=409, detail="Invalid recorded amendment")
+        original = amendment["payload"]["transaction"]
+        if (payload.type, payload.symbol, payload.lot_id) != (original["type"], original["symbol"], original["lot_id"]):
+            raise PortfolioOperationError(status_code=409, detail="Recorded amendment requires the same placement")
+        tx_reference = effects.captured_reference(db, owner_id, portfolio_id, original["id"],
+                                                 version=effects.RECORDED_VERSION)
+        created = [c["holding_id"] for c in amendment["payload"]["holdings"] if c["before"] is None]
+        if created:
+            if len(created) != 1:
+                raise PortfolioOperationError(status_code=409, detail="Ambiguous holding placement")
+            lot_reference = effects.captured_reference(db, owner_id, portfolio_id, original["id"],
+                version=effects.RECORDED_VERSION, created_holding_id=created[0])
     fingerprint = hashlib.sha256(json.dumps(payload.model_dump(mode="json"), sort_keys=True).encode()).hexdigest()
     compatible_fingerprints = {fingerprint}
     if payload.opening and payload.opening.basis_status == "known":
@@ -164,7 +187,12 @@ def record_operation(db: Session, owner_id: str, portfolio_id: str, payload: Por
             raise PortfolioOperationError(status_code=413,detail="Operation source exceeds bounded lot scan")
         if profile == ordering.RECORDED:
             # The full source already passed the v2 size and identity checks.
-            lots.sort(key=ordering.reference)
+            try:
+                expected = ordering.recorded_sale_allocations(lots, payload.shares)
+            except ValueError:
+                raise PortfolioOperationError(status_code=409, detail="Recorded sale allocation unavailable") from None
+            by_id = {lot.id: lot for lot in lots}
+            lots = [by_id[item["holding_id"]] for item in expected]
         if sum(float(lot.shares) for lot in lots) + 1e-9 < payload.shares:
             raise PortfolioOperationError(status_code=409, detail="Sale exceeds available quantity in the selected portfolio/lot")
         remaining_to_check = float(payload.shares)
@@ -181,6 +209,8 @@ def record_operation(db: Session, owner_id: str, portfolio_id: str, payload: Por
     if payload.type in {"buy", "opening"}:
         lot_id = lot_id or str(uuid4())
         row = db.query(PortfolioHoldingORM).filter_by(portfolio_id=portfolio_id, symbol=symbol, lot_id=lot_id).first()
+        if amendment is not None and (row is None) != bool(lot_reference):
+            raise PortfolioOperationError(status_code=409, detail="Recorded holding placement changed")
         if row is not None and payload.type == "opening":
             raise PortfolioOperationError(status_code=409, detail="Opening positions require a new lot")
         if row is not None and (row.cost_basis_per_share is None or row.cost_basis_currency != payload.currency):
@@ -190,7 +220,7 @@ def record_operation(db: Session, owner_id: str, portfolio_id: str, payload: Por
                 portfolio_id=portfolio_id, symbol=symbol, shares=float(payload.shares),
                 cost_basis_per_share=payload.price, cost_basis_currency=payload.currency,
                 purchase_date=payload.date,
-                notes="", lot_id=lot_id,
+                notes="", lot_id=lot_id, **lot_reference,
             ))
         else:
             new_shares = float(row.shares) + float(payload.shares)
@@ -216,7 +246,7 @@ def record_operation(db: Session, owner_id: str, portfolio_id: str, payload: Por
         id=str(payload.operation_id or uuid4()), portfolio_id=portfolio_id, symbol=symbol,
         type=payload.type, shares=float(payload.shares), price=payload.price, currency=payload.currency,
         date=payload.date, fees=float(payload.fees), fees_currency=payload.fees_currency,
-        lot_id=lot_id, notes=payload.notes, operation_data=data,
+        lot_id=lot_id, notes=payload.notes, operation_data=data, **tx_reference,
     )
     db.add(tx)
     db.flush()
