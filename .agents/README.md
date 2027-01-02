@@ -1,5 +1,23 @@
 # External-agent project context
 
+## Dependent-history contract review — 2027-01-02
+
+After #425 merged, docs/design/v4/PORTFOLIO_RECONCILIATION.md proposes
+separate review and write consent, the profile transition, original-to-new
+identity handling, atomic commit and recovery. Documentation only. Candidate
+tools and scopes remain unregistered. No new migration, authority, enrollment
+or installed acceptance. All five existing installed fixtures remain protected.
+
+Next after review, implement the isolated retained manifest and v1/v2 prefix
+bridge proof with additive migration and bounded verification tests. Keep that
+slice private and independent of live enrollment. Current frontier correction
+is v1-only. Before enabling enrollment, prove v2 correction continuity, replay,
+recovery, access control and compatibility with other financial writers.
+179 related checks, API inventory, generated reference and local links passed.
+PostgreSQL execution remains in guarded CI.
+
+Earlier checkpoints below are historical.
+
 ## Read-only counterfactual planning — 2027-01-01
 
 After #424 merged, portfolio_counterfactual.plan_counterfactual now shares
