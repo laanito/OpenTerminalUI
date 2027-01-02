@@ -1,6 +1,6 @@
 # Current project state and backlog
 
-## Private reconciliation evidence — 2027-01-02
+## Private profile 2 frontier — 2027-01-02
 
 - [x] #423 merged with internal captured-suffix inspection.
 - [x] #424 merged. Add migration 0044, recorded-order keys and explicit v1/v2 capture
@@ -8,9 +8,12 @@
 - [x] #425 merged. Plan bounded counterfactual changes read-only, including impossible lot
       sales and unresolved ordering. No automatic enrollment or expanded grant.
 - [x] #426 merged. Reconciliation contract recorded in PORTFOLIO_RECONCILIATION.md.
-- [x] Add migration 0045, private manifest storage, prefix transition
+- [x] #427 merged. Add migration 0045, private manifest storage, prefix transition
       verification and recovery tests. No live enrollment or new permission.
-- [ ] Prove v2 correction continuity before exposing broader commit authority.
+- [x] Verify private v2 frontier correction, reversible replacement and recovery.
+- [ ] Extend bounded private inspection and read-only simulation to v2 follow-up
+      sequences. Reject unverified crossings and preserve v1 contracts.
+- [ ] Verify authorized delivery and other writers before profile enrollment.
       Separate consent, atomicity tests and fresh acceptance remain required.
       Keep all five installed fixtures protected. Broader research, evidence,
       import/export, funds and deferred Journal CSV acceptance remain open.

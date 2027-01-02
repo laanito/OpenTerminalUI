@@ -1,5 +1,6 @@
 """Recorded wall labels only. No execution time or time zone is inferred."""
 from datetime import date, datetime
+import math
 
 RECORDED = 2
 REFERENCE_FIELDS = ("original_id", "original_created_at")
@@ -72,3 +73,23 @@ def validate_profile(profile, holdings, transactions):
                 dates.add(order[:2])
         if replacements & ids:
             raise ValueError("Original identity still active")
+
+
+def recorded_sale_allocations(eligible, shares):
+    """Allocate against exact selected lots in recorded order. Never fund a shortfall with dust."""
+    if not shares or shares <= 0:
+        raise ValueError("Invalid sale quantity")
+    remaining, allocations = shares, []
+    for row in sorted(eligible, key=reference):
+        quantity = _field(row, "shares")
+        if not quantity or quantity <= 0:
+            raise ValueError("Invalid holding quantity")
+        take = min(quantity, remaining)
+        allocations.append(dict(holding_id=_field(row, "id"), quantity=take))
+        remaining -= take
+        if remaining <= 1e-9:
+            break
+    if (not allocations or remaining > 1e-9
+            or not math.isclose(math.fsum(item["quantity"] for item in allocations), shares, rel_tol=1e-14)):
+        raise ValueError("Incomplete recorded allocation")
+    return allocations

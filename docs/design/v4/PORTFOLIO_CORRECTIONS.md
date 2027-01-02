@@ -152,7 +152,45 @@ checks demonstrate that exact pre-state reconstruction for all six events withou
 implementing restoration. Hash agreement is an internal consistency guard, not
 independent financial verification.
 
-## Implemented shared correction domain
+## Private recorded-order frontier
+
+The profile 2 path is available only to trusted internal callers in
+`backend/services/portfolio_corrections.py`. It adds no tool, permission,
+migration, enrollment or installed acceptance. The public MCP contract and
+the v1 entry points below still accept only v1. A v1 capture cannot be used to
+reverse through a profile transition.
+
+- `review_recorded_correction` checks the exact active v2 frontier under the
+  same owner and account locks. It verifies both source headers, the stored
+  order references and the reconstructed v2 preimage. For sales it also
+  compares FIFO allocation order, quantities and remaining holdings with
+  the preimage. The allocation list is separate from the native source hash.
+  Profile 2 recording and review share the allocation check so the absolute
+  lot cleanup tolerance cannot cover a shortfall in the selected quantity.
+- `correct_recorded_operation` requires a strict `RecordedCorrectionRequest`
+  with integer effect version 2. A void restores exact holding images,
+  including exhausted IDs, null basis, storage dates and reference pairs.
+  An amendment must retain the event kind, stored symbol and lot label,
+  including an empty FIFO selector. The new transaction and any newly
+  created lot get fresh IDs and storage timestamps. Their original references
+  come from the verified capture. Repeated amendments keep the root reference.
+  An existing merged lot keeps its identity. An unsupported change of
+  placement or a failed replacement rolls back the correction savepoint.
+  The successor must itself pass the v2 frontier review before audit insertion.
+- `recorded_correction_operation_get` and exact retries verify retained v2
+  evidence even after a replacement is removed. The existing correction
+  table stores audit format 2, with a checksum over the audit fields, holding
+  dispositions and retained effect bodies and timestamps. Both links must
+  agree with the recorded before and after fingerprints. The immutable
+  outcome revision stays 1. This private result confers no delivery rights.
+
+The caller still owns authority, receipt handling and commit. No profile
+transition is attempted. If reversing the last v2 event exposes an older
+v1 prefix, neither frontier path can change that prefix. Broader follow-up
+planning and explicit bridge verification remain separate work under the
+[reconciliation contract](PORTFOLIO_RECONCILIATION.md).
+
+## Implemented shared v1 correction domain
 
 `backend/services/portfolio_corrections.py` supplies `review_correction`,
 `correct_operation` and `correction_operation_get` to trusted transaction-owning

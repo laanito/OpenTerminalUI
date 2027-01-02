@@ -1,5 +1,25 @@
 # External-agent project context
 
+## Private profile 2 frontier — 2027-01-02
+
+After #427 merged, the correction domain gained separate private profile 2
+review, void, same-kind/symbol/lot amendment and outcome recovery. It verifies
+the v2 frontier and sale allocations, preserves root creation references and
+checks the replacement is still reversible. Audit format 2 uses the existing
+table. Outcome revision stays 1. No public tool change, enrollment, broader
+permission, migration or installed calls. See PORTFOLIO_CORRECTIONS.md.
+
+797 related tests passed locally and 37 focused tests passed with overlap,
+including concurrent identical retries. Compile, inventory, reference, mock,
+139 relative links and diff checks passed. PostgreSQL execution stays in CI.
+
+Next, extend bounded private read-only inspection and counterfactual planning
+to v2 follow-up sequences. Keep v1 semantics and ordering evidence intact.
+Reject unverified profile crossings. Public delivery and reconciliation
+commit remain separate gates. The five installed fixtures remain protected.
+
+Earlier checkpoints below are historical.
+
 ## Private reconciliation evidence — 2027-01-02
 
 After #426 merged, migration 0045 adds owner-retained reconciliation manifests.
