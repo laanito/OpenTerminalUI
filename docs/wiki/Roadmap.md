@@ -244,8 +244,9 @@ is accepted after #401. [Opening repair writes and recovery](../design/v4/OPENIN
 The [dependent-history audit](../design/v4/DEPENDENT_HISTORY_AUDIT.md) led to
 recorded-order support in migration 0044 and a bounded [read-only simulator](../design/v4/DEPENDENCY_PLANNING.md).
 The [proposed reconciliation contract](../design/v4/PORTFOLIO_RECONCILIATION.md)
-covers separate consent, identity changes, atomic commit and recovery. Storage
-and transition verification come next. No account is enrolled. Broader
+covers separate consent, identity changes, atomic commit and recovery. Migration
+0045 adds private manifest storage and transition verification. Profile 2
+correction continuity comes next. No account is enrolled. Broader
 corrections and full Portfolio management remain open v4 work.
 Broader source/domain research and explicit
 Brain synthesis remain work;

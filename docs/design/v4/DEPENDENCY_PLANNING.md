@@ -214,7 +214,9 @@ not bypassed; these cases join the migrated CI lane.
 
 The [proposed reconciliation contract](PORTFOLIO_RECONCILIATION.md) covers
 separate consent, enrollment, atomic commit and original-outcome recovery.
-Its first implementation gate is isolated storage and transition proof.
+Migration 0045 and the private evidence helpers implement isolated storage
+and prefix transition proof. Frontier correction continuity on profile 2
+remains a prerequisite for enrollment.
 No broader writer is enabled. Fresh synthetic acceptance remains required.
 Dependent-history correction and the broader v4 management/research/import/fund
 scope remain open. Journal CSV installed acceptance remains separately deferred.

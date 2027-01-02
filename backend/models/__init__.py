@@ -78,11 +78,13 @@ from backend.models.note_revision import NoteRevisionORM
 from backend.models.portfolio_cash_recovery import PortfolioCashRecovery
 from backend.models.portfolio_funded_base import PortfolioFundedBaseChange
 from backend.models.portfolio_correction import PortfolioCorrection
+from backend.models.portfolio_reconciliation import PortfolioReconciliation
 from backend.models.portfolio_operation_effect import PortfolioOperationEffect
 from backend.models.notification import Notification
 
 __all__ = [
     "PortfolioCorrection",
+    "PortfolioReconciliation",
     "PortfolioCashRecovery",
     "PortfolioFundedBaseChange",
     "PortfolioOperationEffect",

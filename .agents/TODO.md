@@ -1,14 +1,14 @@
 # Current project state and backlog
 
-## Dependent-history contract review — 2027-01-02
+## Private reconciliation evidence — 2027-01-02
 
 - [x] #423 merged with internal captured-suffix inspection.
 - [x] #424 merged. Add migration 0044, recorded-order keys and explicit v1/v2 capture
       dispatch. Keep legacy enrollment unchanged and reject unproved transitions.
 - [x] #425 merged. Plan bounded counterfactual changes read-only, including impossible lot
       sales and unresolved ordering. No automatic enrollment or expanded grant.
-- [x] Draft PORTFOLIO_RECONCILIATION.md for review, without runtime changes.
-- [ ] After review, add isolated immutable manifest storage, prefix transition
+- [x] #426 merged. Reconciliation contract recorded in PORTFOLIO_RECONCILIATION.md.
+- [x] Add migration 0045, private manifest storage, prefix transition
       verification and recovery tests. No live enrollment or new permission.
 - [ ] Prove v2 correction continuity before exposing broader commit authority.
       Separate consent, atomicity tests and fresh acceptance remain required.
