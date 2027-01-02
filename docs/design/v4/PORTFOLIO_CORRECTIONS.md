@@ -8,7 +8,9 @@ recording, existing grants and independent evidence/unit/base repairs retain the
 limits. Maintainer/Hermes installed captured-frontier acceptance is complete after
 #421 on 2026-12-30. Dependent-history coverage remains an explicit v4 gap; see the
 [ordering/identity audit](DEPENDENT_HISTORY_AUDIT.md) and its
-[structural inspection follow-up](DEPENDENCY_PLANNING.md).
+[read-only simulation](DEPENDENCY_PLANNING.md). The
+[proposed reconciliation contract](PORTFOLIO_RECONCILIATION.md) does not
+expand this permission.
 This is v4 management work, not permission to repair an installed source.
 
 ## Problem and current evidence

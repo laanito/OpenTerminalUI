@@ -1,13 +1,17 @@
 # Current project state and backlog
 
-## Read-only counterfactual planning — 2027-01-01
+## Dependent-history contract review — 2027-01-02
 
 - [x] #423 merged with internal captured-suffix inspection.
 - [x] #424 merged. Add migration 0044, recorded-order keys and explicit v1/v2 capture
       dispatch. Keep legacy enrollment unchanged and reject unproved transitions.
-- [x] Plan bounded counterfactual changes read-only, including impossible lot
+- [x] #425 merged. Plan bounded counterfactual changes read-only, including impossible lot
       sales and unresolved ordering. No automatic enrollment or expanded grant.
-- [ ] Separately review broader commit authority, recovery and new acceptance.
+- [x] Draft PORTFOLIO_RECONCILIATION.md for review, without runtime changes.
+- [ ] After review, add isolated immutable manifest storage, prefix transition
+      verification and recovery tests. No live enrollment or new permission.
+- [ ] Prove v2 correction continuity before exposing broader commit authority.
+      Separate consent, atomicity tests and fresh acceptance remain required.
       Keep all five installed fixtures protected. Broader research, evidence,
       import/export, funds and deferred Journal CSV acceptance remain open.
 

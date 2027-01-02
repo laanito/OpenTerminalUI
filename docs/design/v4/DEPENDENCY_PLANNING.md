@@ -212,8 +212,9 @@ No host scope, owner OAuth, discovery refresh or installed Hermes test is requir
 for this internal slice. Local PostgreSQL was not run and its safety guard was
 not bypassed; these cases join the migrated CI lane.
 
-Next, define and review a separate permission, enrollment, atomic commit and
-original-outcome recovery contract. Specify identity dispositions and require
-fresh synthetic acceptance before any broader writer can be accepted.
+The [proposed reconciliation contract](PORTFOLIO_RECONCILIATION.md) covers
+separate consent, enrollment, atomic commit and original-outcome recovery.
+Its first implementation gate is isolated storage and transition proof.
+No broader writer is enabled. Fresh synthetic acceptance remains required.
 Dependent-history correction and the broader v4 management/research/import/fund
 scope remain open. Journal CSV installed acceptance remains separately deferred.

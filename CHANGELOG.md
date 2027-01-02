@@ -7,6 +7,8 @@ adopt [Semantic Versioning](https://semver.org/spec/v2.0.0.html) from `1.0.0`.
 ## [Unreleased]
 
 ### Documentation
+- Propose separate consent, review, atomic profile transition and receipt
+  recovery for dependent Portfolio corrections. No new tool or grant is active.
 - Record installed MCP captured-frontier correction acceptance, correct the
   zero-opening creation example and audit ordering/identity prerequisites for
   dependent-history correction. No new replay writer or grant is enabled.
